@@ -37,11 +37,16 @@ _is_ssh() { [[ -n $SSH_CONNECTION || -n $SSH_TTY ]]; }
 # Уведомление: системное (notify-send / osascript) + звонок терминала + OSC 9.
 # OSC 9 доходит до твоего компьютера даже через SSH и tmux (iTerm2, WezTerm, Windows Terminal, kitty).
 _notify() {                          # _notify "текст" ["заголовок"]
-  local msg=$1 title=${2:-zsh}
+  local msg=${1//[[:cntrl:]]/} title=${2:-zsh}
+  title=${title//[[:cntrl:]]/}
   if (( $+commands[notify-send] )) && [[ -n $DISPLAY$WAYLAND_DISPLAY ]]; then
-    notify-send -a zsh "$title" "$msg" 2>/dev/null
+    notify-send -a zsh -- "$title" "$msg" 2>/dev/null
   elif (( $+commands[osascript] )); then
-    osascript -e "display notification \"${msg//\"/\\\"}\" with title \"${title//\"/\\\"}\"" 2>/dev/null
+    osascript - "$msg" "$title" 2>/dev/null <<'APPLESCRIPT'
+on run argv
+  display notification (item 1 of argv) with title (item 2 of argv)
+end run
+APPLESCRIPT
   fi
   {
     print -n '\a'

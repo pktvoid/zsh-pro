@@ -8,11 +8,14 @@ say() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 die() { printf 'Ошибка: %s\n' "$*" >&2; exit 1; }
 
 WITH_ROOT=ask
+APT_QUIET=keep
 for a in "$@"; do
   case $a in
+    --apt-quiet) APT_QUIET=yes ;;
+    --apt-default) APT_QUIET=no ;;
     --root) WITH_ROOT=yes ;;
     --no-root) WITH_ROOT=no ;;
-    -h|--help) echo "Использование: bash install.sh [--root | --no-root]"; exit 0 ;;
+    -h|--help) echo "Использование: bash install.sh [--root | --no-root] [--apt-quiet | --apt-default]"; exit 0 ;;
     *) die "Неизвестный параметр: $a" ;;
   esac
 done
@@ -29,7 +32,7 @@ for name in "${plugin_names[@]}"; do
 done
 verify_bundle "$plugin_src" || die "Повреждён комплект плагинов."
 verify_bundle "$HERE/fonts/JetBrainsMono" || die "Повреждён комплект шрифтов."
-for f in zshrc starship.toml tmux.conf pro/00-core.zsh apt/90zsh-pro-output ptyxis/zsh-pro-vs-dark.palette; do
+for f in zshrc starship.toml tmux.conf pro/{00-core,10-guard,20-history,30-dirs,40-sys,45-welcome,50-work,60-clip,90-palette}.zsh fonts/install-windows.ps1 apt/90zsh-pro-output ptyxis/zsh-pro-vs-dark.palette; do
   [[ -s "$HERE/$f" ]] || die "В репозитории отсутствует $f"
 done
 
@@ -81,9 +84,11 @@ done
 
 if command -v apt-get >/dev/null; then
   apt_output=/etc/apt/apt.conf.d/90zsh-pro-output
-  if [[ ! -e $apt_output ]]; then
+  if [[ $APT_QUIET == no ]] && cmp -s "$HERE/apt/90zsh-pro-output" "$apt_output"; then
+    $SUDO rm -f -- "$apt_output"
+  elif [[ $APT_QUIET == yes && ! -e $apt_output ]]; then
     $SUDO install -m 644 "$HERE/apt/90zsh-pro-output" "$apt_output"
-  elif ! cmp -s "$HERE/apt/90zsh-pro-output" "$apt_output"; then
+  elif [[ $APT_QUIET != keep && -e $apt_output ]] && ! cmp -s "$HERE/apt/90zsh-pro-output" "$apt_output"; then
     echo "  Сохранены локальные настройки $apt_output"
   fi
   mkdir -p "$HOME/.local/bin"
@@ -98,6 +103,15 @@ fi
 
 # Шрифт устанавливается рядом с терминалом пользователя, в том числе на стороне Windows в WSL.
 say "Устанавливаю JetBrainsMono Nerd Font Mono"
+set_ptyxis_pair() {
+  local schema=$1 old
+  old=$(gsettings get "$schema" "$2") || return 1
+  gsettings set "$schema" "$2" "$3" || return 1
+  if ! gsettings set "$schema" "$4" "$5"; then
+    gsettings set "$schema" "$2" "$old" || echo "Не удалось восстановить $schema $2" >&2
+    return 1
+  fi
+}
 install_terminal_font() {
   local src="$HERE/fonts/JetBrainsMono" dst style name current size
   for style in Regular Bold Italic BoldItalic; do
@@ -134,15 +148,14 @@ install_terminal_font() {
     fi
     size=${current%\'}; size=${size##* }
     if [[ $size =~ ^[0-9]+([.][0-9]+)?$ ]] &&
-       gsettings set org.gnome.Ptyxis font-name "JetBrainsMono Nerd Font Mono $size" &&
-       gsettings set org.gnome.Ptyxis use-system-font false; then
+       set_ptyxis_pair org.gnome.Ptyxis font-name "JetBrainsMono Nerd Font Mono $size" use-system-font false; then
       echo "  ✓ Ptyxis использует JetBrainsMono Nerd Font Mono $size"
       return 0
     fi
   fi
   echo "  В профиле терминала выбери JetBrainsMono Nerd Font Mono."
 }
-install_terminal_font || echo "  ✗ Не удалось установить шрифт. Проверь папку fonts и запусти install.sh повторно."
+install_terminal_font || die "  ✗ Не удалось установить шрифт. Проверь папку fonts и запусти install.sh повторно."
 
 configure_ptyxis_colors() {
   local profile=${PTYXIS_PROFILE:-} palette=zsh-pro-vs-dark
@@ -155,7 +168,7 @@ configure_ptyxis_colors() {
   local schema="org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/$profile/"
   mkdir -p "$dir" || return 1
   install -m 644 "$HERE/ptyxis/$palette.palette" "$dir/$palette.palette" || return 1
-  gsettings set "$schema" palette "$palette" && gsettings set "$schema" opacity 0.86
+  set_ptyxis_pair "$schema" palette "$palette" opacity 0.86
 }
 if [[ -z ${SSH_CONNECTION:-} && -n ${PTYXIS_PROFILE:-}${PTYXIS_VERSION:-} ]] && command -v gsettings >/dev/null; then
   if configure_ptyxis_colors; then
@@ -192,29 +205,37 @@ say "Копирую конфиги"
 ts="$(date +%Y%m%d-%H%M%S)"
 
 # put <как запускать> <откуда> <куда> — копирует файл; если там уже лежит другой, делает бэкап рядом
-put() {
-  local r=$1 src=$2 dst=$3
-  if $r test -f "$dst" && ! $r cmp -s "$src" "$dst"; then
-    $r cp -a "$dst" "$dst.bak-$ts" && echo "  бэкап: $dst.bak-$ts"
+put() (
+  set -e
+  local r=$1 src=$2 dst=$3 tmp backup
+  if $r test -f "$dst" && $r cmp -s "$src" "$dst"; then return 0; fi
+  $r test ! -d "$dst" || die "Ожидался файл: $dst"
+  tmp=$($r mktemp "$dst.new.XXXXXXXX")
+  trap '$r rm -f -- "$tmp"' EXIT
+  $r install -m 600 "$src" "$tmp"
+  if $r test -f "$dst" || $r test -L "$dst"; then
+    backup=$($r mktemp "$dst.bak-$ts.XXXXXXXX")
+    $r cp -pL "$dst" "$backup"
+    echo "  бэкап: $backup"
   fi
-  $r cp "$src" "$dst"
-}
+  $r mv -f "$tmp" "$dst"
+)
 
 # deploy_configs <домашняя папка> [sudo] — конфиги, модули, tmux, ~/.zshrc.local, ~/notes
 deploy_configs() {
   local h=$1 r=${2:-} m n
   $r mkdir -p "$h/.config" "$h/.zsh/pro" "$h/notes"
   deploy_plugins "$h" "$r"
-  put "$r" "$HERE/zshrc" "$h/.zshrc"
   put "$r" "$HERE/starship.toml" "$h/.config/starship.toml"
   # Модули (защита, история проектов, sysbrief, заметки, буфер обмена, палитра)
   for m in "$HERE"/pro/*.zsh; do            # выключенные (имя.zsh.off) не включаем обратно
     n=$(basename "$m")
-    if $r test -e "$h/.zsh/pro/$n.off"; then echo "  пропускаю $n (выключен)"; else $r cp "$m" "$h/.zsh/pro/"; fi
+    if $r test -e "$h/.zsh/pro/$n.off"; then echo "  пропускаю $n (выключен)"; else put "$r" "$m" "$h/.zsh/pro/$n"; fi
   done
   echo "  модули: $(ls "$HERE"/pro/*.zsh | wc -l) шт. → $h/.zsh/pro/"
   if [[ -f "$HERE/tmux.conf" ]]; then put "$r" "$HERE/tmux.conf" "$h/.tmux.conf"; fi
   $r test -f "$h/.zshrc.local" || echo "# Личные настройки (не перезаписываются установщиком)" | $r tee "$h/.zshrc.local" >/dev/null
+  put "$r" "$HERE/zshrc" "$h/.zshrc"
 }
 
 deploy_configs "$HOME"

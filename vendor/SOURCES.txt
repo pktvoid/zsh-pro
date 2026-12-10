@@ -28,3 +28,5 @@ plugins/
       a0bdb0d47dbaba31dba2db7af8c48a5d9c74049a
     https://github.com/zsh-users/zsh-syntax-highlighting
       e6683f20e5c38d3e5447f45845d04ddda75d0f23
+      В комплект включена реализация на Zsh. Нативный модуль и его сборщик исключены.
+      Повторная сборка архива: bash packaging/bundle-fzf-tab.sh /путь/к/fzf-tab

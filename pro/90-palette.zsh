@@ -34,9 +34,9 @@ zpalette() {
   local k v
   for k v in "${(@kv)ZDOC}";  do printf 'cmd\t%-14s\t%s\n' "$k" "$v"; done | sort -t$'\t' -k2
   for k v in "${(@kv)ZKEYS}"; do printf 'key\t%-14s\t%s\n' "$k" "$v"; done | sort -t$'\t' -k2
-  for k v in "${(@kv)aliases}"; do (( $+ZDOC[$k] )) || printf 'alias\t%-14s\t= %s\n' "$k" "${v[1,70]}"; done | sort -t$'\t' -k2
+  for k v in "${(@kv)aliases}"; do (( $+ZDOC[$k] )) || printf 'alias\t%-14s\t= %s\n' "$k" "${${v[1,70]}//[[:cntrl:]]/ }"; done | sort -t$'\t' -k2
   if (( ${+ZSH_SNIPPETS} )); then
-    for k v in "${(@kv)ZSH_SNIPPETS}"; do printf 'snip\t%-14s\t%s\n' "$k" "${v[1,70]}"; done | sort -t$'\t' -k2
+    for k v in "${(@kv)ZSH_SNIPPETS}"; do printf 'snip\t%-14s\t%s\n' "$k" "${${v[1,70]}//[[:cntrl:]]/ }"; done | sort -t$'\t' -k2
   fi
 }
 

@@ -7,7 +7,7 @@ want() { local exp=$1 got=$2 what=$3; [[ $got == "$exp" ]] && ok "$what" || bad 
 
 print -r -- "-- программы"
 for c in zsh git fzf bat fd eza zoxide starship tmux grc rg jq; do
-  (( $+commands[$c] )) && ok "$c ${${(f)"$($c --version 2>/dev/null)"}[1]}" || print "  нет  $c"
+  (( $+commands[$c] )) && ok "$c ${${(f)"$($c --version 2>/dev/null)"}[1]}" || bad "нет обязательной программы $c"
 done
 
 print -r -- "-- старт: отложенные действия (ZPRO_ON_START)"
@@ -48,6 +48,9 @@ s=$(guard); [[ $s == *1* ]] && bad "guard печатает «1»: $s" || ok "с�
 guard off >/dev/null; s=$(guard); [[ $s == *выключена* && $s != *1* ]] && ok "guard off: ${s%%$'\n'*}" || bad "guard off: $s"
 guard on >/dev/null
 prod on >/dev/null; s=$(prod); [[ $s == *ВКЛ* && $s != *ВКЛ1* ]] && ok "prod on: $s" || bad "prod on: $s"
+want warn "$(gt 'dcr app')" "алиас Docker на PROD"
+want warn "$(gt 'sc restart nginx')" "алиас systemctl на PROD"
+want warn "$(gt 'gpl')" "алиас Git на PROD"
 want warn "$(gt 'systemctl restart nginx')" "в PROD предупредит: systemctl restart nginx"
 prod off >/dev/null; want pass "$(gt 'systemctl restart nginx')" "без PROD пропустит: systemctl restart nginx"
 ZSH_PROD_REGEX='(^|[^a-z])(myhost)([^a-z]|$)'; HOST_SAVE=$HOST; HOST=web-myhost-1
@@ -67,14 +70,20 @@ _hist_hook $'ls\n' >/dev/null; want 2 $? "ls → только в память с
 _hist_hook $'make build\n' >/dev/null; want 0 $? "обычная команда сохраняется (код 0)"
 _hist_hook $'export API_KEY=abcdef123456\n' >/dev/null; want 2 $? "секрет → не в файл (код 2)"
 want "make build" "$(_hist_list "$(_proj_root; print -r -- $REPLY)")" "история проекта содержит только make build"
-rm -f "$ZSH_DIRHIST"; ZSH_DIRHIST=$ZSH_DIRHIST_SAVE
+want 600 "$(stat -c %a "$ZSH_DIRHIST")" "права проектной истории"
+rm -f "$ZSH_DIRHIST" "$ZSH_DIRHIST.lock"; ZSH_DIRHIST=$ZSH_DIRHIST_SAVE
 
 print -r -- "-- папки: venv и сводка git"
 T=$(mktemp -d); cd $T
 git init -q repo && cd repo && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m 'первый коммит' && print x > f.txt
 _BRIEF_ROOT=""; out=$(_dirs_brief); [[ $out == *"$(git branch --show-current)"* && $out == *±1* ]] && ok "сводка git: ${out//$'\e'\[[0-9;]#m/}" || bad "сводка git: $out"
-mkdir -p .venv/bin && print 'VIRTUAL_ENV=$PWD/.venv; export VIRTUAL_ENV; deactivate(){ unset VIRTUAL_ENV; unfunction deactivate; }' > .venv/bin/activate
+mkdir -p .venv/bin && print 'export ZPRO_HOOK_RAN=1' > .venv/bin/activate
+_dirs_venv; want "" "$VIRTUAL_ENV" "авто-venv выключен по умолчанию"
+ZSH_AUTO_VENV=1
+_dirs_venv; want "" "$VIRTUAL_ENV" "каталог не добавлен в доверенные"
+ZSH_TRUSTED_PROJECTS=("$PWD" "$T/a[1]")
 _dirs_venv; want "$PWD/.venv" "$VIRTUAL_ENV" "venv включился"
+want "" "$ZPRO_HOOK_RAN" "activate не исполняется"
 cd $T; _dirs_venv; want "" "$VIRTUAL_ENV" "venv выключился при выходе"
 mkdir -p 'a[1]/.venv/bin' && cp repo/.venv/bin/activate 'a[1]/.venv/bin/' && cd 'a[1]'
 _dirs_venv; want "$PWD/.venv" "$VIRTUAL_ENV" "venv в папке со [скобками]"
@@ -93,11 +102,28 @@ print -r -- "-- заметки, напоминания, буфер"
 ZSH_NOTES_DIR=$T/notes; note "тестовая заметка" >/dev/null
 s=$(notes тестовая); [[ $s == *тестовая* ]] && ok "note/notes" || bad "note/notes: $s"
 s=$(remind 2x 2>&1); [[ $s == *формат* ]] && ok "remind проверяет формат" || bad "remind: $s"
-s=$(print -n привет | clip 2>&1); [[ $s == *6* ]] && ok "clip: $s" || bad "clip: $s"
+mkdir -p "$T/bin"
+printf '#!/bin/sh\ncat > "$CLIP_OUTPUT"\n' > "$T/bin/wl-copy"
+chmod 700 "$T/bin/wl-copy"
+(
+  export WAYLAND_DISPLAY=test CLIP_OUTPUT="$T/copied"
+  unset SSH_CONNECTION SSH_TTY
+  path=("$T/bin" "$path[@]")
+  printf 'привет\n\n' > "$T/input"
+  clip "$T/input" && cmp -s "$T/input" "$T/copied" || exit 1
+  CLIP_OUTPUT="$T/missing/output" clip "$T/input" 2>/dev/null && exit 1
+  exit 0
+) && ok "clip сохраняет переводы строк и код ошибки" || bad "clip"
+(
+  local host port authority scheme resource
+  _netcheck_target 'http://example.test/a?b=c' && [[ $port == 80 && $scheme == http && $resource == '/a?b=c' ]] &&
+  _netcheck_target 'https://[::1]:8443/page' && [[ $host == ::1 && $port == 8443 && $authority == '[::1]' ]] &&
+  ! _netcheck_target 'example.test:70000'
+) && ok "адреса netcheck" || bad "адреса netcheck"
 
 print -r -- "-- палитра"
 n=$(zpalette | wc -l); (( n > 50 )) && ok "палитра: $n строк" || bad "палитра: всего $n строк"
-zpalette | awk -F'\t' 'NF!=3' | head -3 | sed 's/^/  кривая строка: /'
+zpalette | awk -F'\t' 'NF!=3 {bad=1} END {exit bad}' && ok "формат палитры" || bad "формат палитры"
 
 print -r -- "-- snippets / cmd"
 (( ${#ZSH_SNIPPETS} > 10 )) && ok "сниппетов: ${#ZSH_SNIPPETS}" || bad "сниппеты не загрузились"

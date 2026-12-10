@@ -13,6 +13,7 @@
 
 # ── Стендап и статистика ─────────────────────────────────────────
 gstandup() {
+  setopt localoptions nopromptsubst
   local days="" base=${ZSH_PROJECTS:-$PWD} me since g repo out n=0
   local -a gits
   if [[ $1 == <-> ]]; then days=$1; [[ -n $2 ]] && base=$2
@@ -65,12 +66,14 @@ gfix() {
 : ${ZSH_NOTES_DIR:=$HOME/notes}
 
 note() {
-  mkdir -p "$ZSH_NOTES_DIR"
+  setopt localoptions nopromptsubst
+  mkdir -p "$ZSH_NOTES_DIR" || return 1
   local f now
-  strftime -s f "$ZSH_NOTES_DIR/%Y-%m.md" $EPOCHSECONDS
+  strftime -s f "%Y-%m.md" $EPOCHSECONDS || return 1
+  f="$ZSH_NOTES_DIR/$f"
   if (( $# )); then
     strftime -s now '%Y-%m-%d %H:%M' $EPOCHSECONDS
-    print -r -- "- $now · ${PWD/#$HOME/~} · $*" >> "$f"
+    print -r -- "- $now · ${PWD/#$HOME/~} · $*" >> "$f" || return 1
     print -P "%F{green}✓%f записано → ${${f/#$HOME/~}//\%/%%}"
   else
     ${EDITOR:-vi} "$f"
@@ -85,6 +88,7 @@ notes() {
 }
 
 remind() {
+  setopt localoptions nopromptsubst
   local t=${1:?"использование: remind 90s|10m|2h [текст]"} sec msg
   shift
   case $t in
@@ -148,14 +152,20 @@ _devsetup_ssh() {
   print "Что это даёт: повторные подключения к серверу — мгновенные (общее соединение 10 минут),"
   print "и соединение не «замерзает» при простое (keepalive каждые 30 с)."
   _ask "Дописать?" || return 1
-  mkdir -p ~/.ssh/cm && chmod 700 ~/.ssh ~/.ssh/cm
-  [[ -f $f ]] && cp -a "$f" "$f.bak-$EPOCHSECONDS"
-  { print; _ssh_block; } >> "$f"
-  chmod 600 "$f"
-  print -P "%F{green}✓ готово%f (копия прежнего конфига: ~/.ssh/config.bak-*)"
+  mkdir -p ~/.ssh/cm && chmod 700 ~/.ssh ~/.ssh/cm || return 1
+  local tmp
+  tmp=$(mktemp "$f.XXXXXXXX") || return 1
+  {
+    if [[ -f $f ]]; then
+      command cp -p "$f" "$tmp" && command cp -p "$f" "$tmp.bak" || return 1
+    fi
+    chmod 600 "$tmp" && { print; _ssh_block; } >> "$tmp" && command mv -f "$tmp" "$f" || return 1
+  } always { command rm -f -- "$tmp"; }
+  print -P "%F{green}✓ готово%f (копия прежнего конфига: ~/.ssh/config.*.bak)"
 }
 
 _devsetup_git() {
+  setopt localoptions nopromptsubst
   (( $+commands[git] )) || { print "git не найден"; return 1; }
   local -a gva want todo; gva=( $(git --version) ); local gv=${gva[3]} kv k v cur
   want=(
@@ -176,7 +186,7 @@ _devsetup_git() {
     "alias.br=branch -vv --sort=-committerdate"
     "alias.last=log -1 --stat"
     "alias.undo=reset --soft HEAD~1"
-    "alias.wip=!git add -A && git commit -qm wip --no-verify"
+    "alias.wip=commit -m wip"
     "alias.lg=log --graph --date=short --pretty=format:'%C(yellow)%h%Creset %C(green)%ad%Creset %s %C(cyan)<%an>%Creset%C(auto)%d%Creset' -25"
   )
   is-at-least 2.35 $gv && want+=("merge.conflictstyle=zdiff3")
@@ -185,12 +195,13 @@ _devsetup_git() {
   for kv in $want; do
     k=${kv%%=*}; v=${kv#*=}
     cur=$(git config --global --get "$k" 2>/dev/null)
+    [[ $k == alias.wip && $cur == '!git add -A && git commit -qm wip --no-verify' ]] && cur=""
     if [[ -n $cur ]]; then print -P "  %F{244}= $k уже задано: ${${cur[1,50]}//\%/%%}%f"
     else print -P "  %F{green}+ $k%f  ${v//\%/%%}"; todo+=("$kv"); fi
   done
   (( $#todo )) || { print "всё уже настроено"; return 0; }
   _ask "Записать ${#todo} настроек в ~/.gitconfig?" || return 1
-  for kv in $todo; do git config --global "${kv%%=*}" "${kv#*=}"; done
+  for kv in $todo; do git config --global "${kv%%=*}" "${kv#*=}" || return 1; done
   print -P "%F{green}✓ готово%f (откатить — отредактировать ~/.gitconfig)"
 }
 

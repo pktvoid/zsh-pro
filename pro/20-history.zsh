@@ -13,7 +13,22 @@
 # ══════════════════════════════════════════════════════════════════
 
 typeset -g ZSH_DIRHIST="${ZSH_CACHE:-$HOME/.cache/zsh}/dirhist.tsv"   # время<TAB>корень проекта<TAB>команда
-[[ -d ${ZSH_DIRHIST:h} ]] || mkdir -p "${ZSH_DIRHIST:h}"
+zmodload zsh/system
+_hist_store() (
+  umask 077
+  local fd tmp
+  : >> "$ZSH_DIRHIST.lock" || return 1
+  zsystem flock -t 3 -f fd "$ZSH_DIRHIST.lock" || return 1
+  : >> "$ZSH_DIRHIST" && chmod 600 "$ZSH_DIRHIST" || return 1
+  if (( $# )); then print -r -- "$1" >> "$ZSH_DIRHIST"
+  elif [[ -n $ZSH_DIRHIST(#qN.Lm+3) ]]; then
+    tmp=$(mktemp "$ZSH_DIRHIST.XXXXXXXX") || return 1
+    command tail -n 15000 "$ZSH_DIRHIST" >| "$tmp" && command mv -f "$tmp" "$ZSH_DIRHIST"
+    local rc=$?
+    command rm -f -- "$tmp"
+    return $rc
+  fi
+)
 
 typeset -ga ZSH_SECRET_PATTERNS ZSH_SECRET_PATTERNS_CI ZSH_HIST_IGNORE
 ZSH_SECRET_PATTERNS=(
@@ -58,20 +73,14 @@ _hist_hook() {
   [[ $line == cd || $line == cd\ * || ${ZSH_HIST_IGNORE[(Ie)$line]} -gt 0 ]] && return 2
   if [[ $line != *$'\n'* && $line != ' '* ]]; then       # история проекта: однострочные, без «пробельных»
     _proj_root
-    print -r -- "${EPOCHSECONDS}"$'\t'"${REPLY}"$'\t'"${line//$'\t'/ }" >>| "$ZSH_DIRHIST"
+    _hist_store "${EPOCHSECONDS}"$'\t'"${REPLY}"$'\t'"${line//$'\t'/ }"
   fi
   return 0
 }
 add-zsh-hook zshaddhistory _hist_hook
 
 # История проекта не растёт бесконечно: больше ~3 МБ — оставляем последние 15 000 строк.
-_hist_trim() {
-  setopt local_options extended_glob
-  if [[ -n $ZSH_DIRHIST(#qN.Lm+3) ]]; then
-    tail -n 15000 "$ZSH_DIRHIST" >| "$ZSH_DIRHIST.tmp" && mv -f "$ZSH_DIRHIST.tmp" "$ZSH_DIRHIST"
-  fi
-}
-_hist_trim; unfunction _hist_trim
+_hist_store
 
 # Список команд проекта: новые сверху, без повторов. $1 = корень (пусто — все проекты).
 _hist_list() {

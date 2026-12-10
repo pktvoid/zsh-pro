@@ -64,13 +64,14 @@ Put personal settings in `~/.zshrc.local`. For example:
 
 ```zsh
 ZSH_NO_WELCOME=1     # Skip the automatic first welcome screen
-ZSH_AUTO_VENV=       # Skip sourcing a project's virtualenv activation script
+ZSH_TRUSTED_PROJECTS=("$HOME/src/my-app")  # Directories you control
+ZSH_AUTO_VENV=1      # Add a trusted project's virtualenv bin directory to PATH
 ZSH_REPO_BRIEF=      # Skip the Git summary when entering a directory
 ```
 
-By default, entering a project can source its virtualenv activation script and display its latest commit subject using Zsh prompt formatting. Disable the last two features above when working with untrusted checkouts. The command guard is an interactive confirmation aid.
+Automatic virtualenv selection is off by default. When enabled, it sets `VIRTUAL_ENV` and adjusts `PATH` for the listed projects and their subdirectories. Activation scripts are never sourced. Capistrano and Bundler use file completion outside trusted directories. Commit subjects appear as literal text. The command guard asks for confirmation interactively, and `please` places the previous command in the input line for review. Set `ZSH_GLOBAL_ALIASES=1` to enable the optional single-letter pipeline aliases.
 
-The installer backs up changed Zsh, Starship and tmux configuration files. Its own plugin releases live in `~/.zsh/zsh-pro-vendor/`. On APT systems it also installs `/etc/apt/apt.conf.d/90zsh-pro-output` to reduce progress-line redraws during terminal resizing. The [Russian guide](README.txt) covers additional switches and modules.
+The installer backs up changed Zsh modules and configuration files. Plugin releases live in `~/.zsh/zsh-pro-vendor/`. To reduce APT progress redraws when resizing a terminal, install with `--apt-quiet`. This setting applies to every APT user and subcommand. Upgrading preserves the existing setting. Use `--apt-default` to remove the project's unmodified configuration. The [Russian guide](README.txt) covers additional switches and modules.
 
 ## Run the tests
 

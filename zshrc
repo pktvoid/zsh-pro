@@ -34,11 +34,12 @@ if [[ -r "$ZSH_DIR/zsh-pro-vendor/active" ]]; then
   unset _release
 fi
 ZSH_CACHE="$HOME/.cache/zsh"
-mkdir -p "$ZSH_CACHE"
+(umask 077; mkdir -p "$ZSH_CACHE") && chmod 700 "$ZSH_CACHE"
 
 # ───────────────────────── 2. ИСТОРИЯ ───────────────────────────
 HISTFILE="$ZSH_CACHE/history"
 [[ ! -e $HISTFILE && -r $HOME/.zsh_history ]] && cp "$HOME/.zsh_history" "$HISTFILE"   # переносим старую историю
+(umask 077; : >> "$HISTFILE") && chmod 600 "$HISTFILE"
 HISTSIZE=200000
 SAVEHIST=200000
 setopt EXTENDED_HISTORY          # хранить время и длительность команды
@@ -66,14 +67,20 @@ SPROMPT="zsh: исправить '%R' на '%r'? [y/n/e/a] "
 fpath=("$ZSH_PLUGINS/zsh-completions/src" $fpath)
 
 autoload -Uz compinit
-# Пересобираем кеш раз в сутки — старт терминала остаётся мгновенным
-_zcomp="$ZSH_CACHE/zcompdump-${ZSH_PLUGINS:t}"
-if [[ ! -s $_zcomp || -n ${_zcomp}(#qN.mh+24) ]]; then
-  compinit -i -d "$_zcomp" && touch "$_zcomp"
-else
-  compinit -C -d "$_zcomp"
-fi
-unset _zcomp
+compinit -i -D
+
+_zpro_project_completion() {
+  local root
+  for root in "${ZSH_TRUSTED_PROJECTS[@]}"; do
+    if [[ -n $root && ( ${PWD:A} == "${root:A}" || ${PWD:A} == "${root:A}/"* ) ]]; then
+      case $service in
+        cap) _cap; return ;; bundle|bundler) _bundle; return ;; mix) _mix; return ;; thor) _thor; return ;;
+      esac
+    fi
+  done
+  _files
+}
+compdef _zpro_project_completion cap bundle bundler mix thor
 
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*'  # регистр не важен, a-b находит app-bar
@@ -120,10 +127,12 @@ ZSH_HIGHLIGHT_STYLES[path]='underline'
 # ───────────────────────── 6. КЛАВИШИ ───────────────────────────
 bindkey -e                                           # emacs-стиль (Ctrl+A/E/W/K/U)
 
-bindkey '^[[A'  history-substring-search-up          # ↑ ищет по уже набранному началу
-bindkey '^[[B'  history-substring-search-down
-bindkey '^[OA'  history-substring-search-up
-bindkey '^[OB'  history-substring-search-down
+_up=up-line-or-history _down=down-line-or-history
+(( $+widgets[history-substring-search-up] )) && _up=history-substring-search-up
+(( $+widgets[history-substring-search-down] )) && _down=history-substring-search-down
+bindkey '^[[A' "$_up"; bindkey '^[OA' "$_up"
+bindkey '^[[B' "$_down"; bindkey '^[OB' "$_down"
+unset _up _down
 bindkey '^[[1;5C' forward-word                       # Ctrl+→
 bindkey '^[[1;5D' backward-word                      # Ctrl+←
 bindkey '^[[H'  beginning-of-line                    # Home
@@ -132,7 +141,7 @@ bindkey '^[[3~' delete-char                          # Delete
 bindkey '^[[3;5~' kill-word                          # Ctrl+Delete
 bindkey '^H'    backward-kill-word                   # Ctrl+Backspace
 bindkey '^[[Z'  reverse-menu-complete                # Shift+Tab
-bindkey '^ '    autosuggest-accept                   # Ctrl+Space принять подсказку целиком
+(( $+widgets[autosuggest-accept] )) && bindkey '^ ' autosuggest-accept                   # Ctrl+Space принять подсказку целиком
 bindkey '^[[1;5A' up-line-or-history
 
 # Alt+S — дописать sudo в начало строки (или в предыдущую команду, если строка пустая)
@@ -233,14 +242,18 @@ alias dcl='docker compose logs -f --tail=100'  dcr='docker compose restart'
 # systemd / логи
 alias sc='sudo systemctl'  scs='systemctl status'  scu='systemctl --user'
 alias jc='journalctl -e'  jcf='journalctl -f'  jcu='journalctl -u'
-# повторить прошлую команду с sudo. Прошлую команду запоминаем сами (preexec), а не берём из истории:
-# так работает и для строк, которые в историю не попали (секреты, мусор), и не зависит от fc/HIST-настроек
+# Подготовить предыдущую команду перед запуском с sudo.
 typeset -g _PREV_CMD=""
-_please_preexec() { [[ $1 == please || $1 == please\ * ]] || _PREV_CMD=$1; }
+_please_preexec() {
+  [[ $1 == please || $1 == please\ * ]] && return 0
+  _PREV_CMD=""
+  [[ $1 != ' '* && $1 != *$'\n'* ]] && (( $+functions[_hist_is_secret] )) && ! _hist_is_secret "$1" && _PREV_CMD=$1
+  return 0
+}
 preexec_functions+=(_please_preexec)
 please() {
   [[ -n $_PREV_CMD ]] || { print "please: ещё нет предыдущей команды"; return 1; }
-  print -r -- "sudo $_PREV_CMD"; eval "sudo $_PREV_CMD"
+  print -z -- "sudo $_PREV_CMD"
 }
 
 # Пакеты
@@ -250,7 +263,7 @@ elif command -v pacman >/dev/null; then alias upd='sudo pacman -Syu'     ins='su
 fi
 
 # Глобальные алиасы (работают в любом месте строки):  ps aux G nginx
-alias -g G='| grep -i'  L='| less'  H='| head'  T='| tail'  W='| wc -l'  J='| jq .'
+
 
 # ───────────────────────── 9. ФУНКЦИИ ───────────────────────────
 mkcd()  { mkdir -p -- "$1" && cd -- "$1"; }                       # создать папку и зайти
@@ -263,8 +276,12 @@ killp() {                                                          # убить 
   [[ -n $pid ]] && echo "$pid" | xargs kill "${1:--15}"
 }
 fkill() { killp "$@"; }
-cheat() { curl -s "cheat.sh/$1"; }                                 # cheat tar
-weather() { curl -s "wttr.in/${1:-}?lang=ru&format=3"; }
+_zpro_web_text() {
+  setopt localoptions pipefail
+  curl -fgsSL --max-time 15 --proto '=https' --proto-redir '=https' -- "$1" | LC_ALL=C tr -d '\000-\010\013-\037\177'
+}
+cheat() { _zpro_web_text "https://cheat.sh/$1"; }
+weather() { _zpro_web_text "https://wttr.in/$1?lang=ru&format=3"; }
 
 extract() {                                                        # extract любой_архив
   [[ -f $1 ]] || { echo "extract: '$1' не файл"; return 1; }
@@ -305,7 +322,6 @@ if [[ -n $_bat ]]; then
   help()    { "$@" --help 2>&1 | "$_bat" --language=help --style=plain --paging=auto; }
   tailf()   { tail -f "$@" | "$_bat" --paging=never --language=log; }     # tailf /var/log/syslog
   batdiff() { git diff --name-only --relative --diff-filter=d | xargs "$_bat" --diff; }
-  alias -g -- --help="--help 2>&1 | $_bat --language=help --style=plain"  # любая_команда --help → в цвете
 fi
 
 # grc раскрашивает ping, ss, df, ps, dig и т.д. Только когда вывод идёт в терминал —
@@ -414,7 +430,7 @@ ${b}Git${r}   gs gd gds ga gaa gc gcm gca gl gla gp gpl gf gco gsw gb gst gstp  
 ${b}Docker${r} dk dps dpa dim dc dcu dcd dcl dcr
 ${b}Система${r} sc scs jc jcf jcu ports myip upd ins killp please   ${c}psg имя${r} найти процесс
 ${b}Прочее${r}  reload (перезапуск zsh)  zshrc (правка конфига)  cheat tar  weather
-${b}Цвет и справка${r}  ${c}git --help${r} / ${c}help git${r} цветная справка   ${c}tailf файл${r} цветные логи   ${c}t${r} tmux-сессия «work»
+${b}Цвет и справка${r}  ${c}help git${r} цветная справка   ${c}tailf файл${r} цветные логи   ${c}t${r} tmux-сессия «work»
 ${b}Сниппеты${r}  ${c}Ctrl+G${r} или ${c}cmd${r} + Tab — готовые команды (disk_top20, port_who, cert_check, git_undo …)
 
 ${b}${y}── Модули pro ──${r}   ${c}Alt+/${r} — палитра: ВСЕ команды и клавиши с поиском
@@ -428,7 +444,7 @@ ${b}Git${r}      ${c}gstandup${r} что делал вчера во всех р�
 ${b}Работа${r}   ${c}note "…"${r}/${c}notes${r} заметки · ${c}remind 10m "…"${r} · уведомление после команд дольше 30 с
 ${b}Буфер${r}    ${c}cmd | clip${r} (и по SSH) · ${c}copypath${r} · ${c}copylast${r} · ${c}Ctrl+X Y${r} копировать строку
 ${b}Скорость${r} ${c}zshtime${r} · ${c}zshprof${r}
-${b}Глобальные алиасы${r}: ps aux ${c}G${r} nginx  |  cmd ${c}L${r}  |  cmd ${c}W${r}  |  curl url ${c}J${r}
+${b}Глобальные алиасы (ZSH_GLOBAL_ALIASES=1)${r}: ps aux ${c}G${r} nginx  |  cmd ${c}L${r}  |  cmd ${c}W${r}  |  curl url ${c}J${r}
 EOF
 }
 
@@ -451,11 +467,17 @@ else
 fi
 
 # Заголовок окна терминала = текущая папка
-precmd_title() { print -Pn "\e]0;%n@%m: %~\a"; }
+precmd_title() {
+  local title="${(%):-%n@%m: %~}"
+  printf '\e]0;%s\a' "${title//[[:cntrl:]]/}"
+}
 precmd_functions+=(precmd_title)
 
 # ───────────────────────── 11. ЛОКАЛЬНЫЕ ПРАВКИ ─────────────────
 [[ -r "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+if [[ $ZSH_GLOBAL_ALIASES == 1 ]]; then
+  alias -g G='| grep -i' L='| less' H='| head' T='| tail' W='| wc -l' J='| jq .'
+fi
 
 # Плашка «кто я» для промпта — её рисует starship.toml (env_var ZSH_WHO_ROOT / ZSH_WHO_USER):
 #   root → красная «⚡ root»,  обычный пользователь → тёмная « user».

@@ -83,7 +83,7 @@ detect_files = ["Chart.yaml", "kustomization.yaml", "skaffold.yaml", "helmfile.y
 detect_folders = ["k8s", "kubernetes", "helm", "charts", "manifests"]
 
 [[kubernetes.contexts]]
-context_pattern = ".*(prod|prd|production|live).*"
+context_pattern = "(?i)(?:.*[^a-z])?(?:prod|prd|production|live)(?:[^a-z].*)?"
 style = "bold fg:#eceff4 bg:#bf616a"
 symbol = "☸ ⚠ "
 

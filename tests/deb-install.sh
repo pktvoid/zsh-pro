@@ -14,8 +14,14 @@ dpkg -i /src/dist/zsh-pro_amd64.deb
 test "$(dpkg-query -W -f='${Version}' zsh-pro)" = "$(cat /src/packaging/version)"
 test ! -e "$HOME/.zsh/zsh-pro-vendor/active"
 zsh-pro-install --no-root
+apt_conf=/etc/apt/apt.conf.d/90zsh-pro-output
+test ! -e "$apt_conf"
 release=$(cat "$HOME/.zsh/zsh-pro-vendor/active")
-zsh-pro-install --no-root
+zsh-pro-install --no-root --apt-quiet
+cmp /src/apt/90zsh-pro-output "$apt_conf"
+zsh-pro-install --no-root --apt-default
+test ! -e "$apt_conf"
+test ! -e "$HOME/.zsh/zsh-pro-vendor/$release/fzf-tab/modules"
 test "$release" = "$(cat "$HOME/.zsh/zsh-pro-vendor/active")"
 backups=("$HOME"/.zshrc.bak-*)
 test "${#backups[@]}" -eq 1

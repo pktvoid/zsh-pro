@@ -19,9 +19,21 @@ drain() {                       # подождать $1 с и собрать в�
 }
 send() { zpty -n -w Z "$1"; }
 
-TMPD=$(mktemp -d)
+SRC=${0:A:h:h}
+TMPD=$(mktemp -d) || exit 1
+trap 'rm -rf -- "$TMPD"' EXIT
+export HOME=$TMPD ZDOTDIR=$TMPD
+export PATH="/usr/local/bin:/usr/bin:/bin"
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_CONFIG_GLOBAL GIT_CONFIG_COUNT STARSHIP_CONFIG XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME XDG_STATE_HOME
+mkdir -p "$HOME/.config" "$HOME/.zsh/zsh-pro-vendor/release.test" "$HOME/bin" || exit 1
+cp -R "$SRC/pro" "$HOME/.zsh/" && cp "$SRC/starship.toml" "$HOME/.config/" || exit 1
+print -r -- release.test > "$HOME/.zsh/zsh-pro-vendor/active"
+for archive in "$SRC"/vendor/plugins/*.tar.gz; do tar -xzf "$archive" -C "$HOME/.zsh/zsh-pro-vendor/release.test" || exit 1; done
+cp "$SRC/zshrc" "$HOME/profile.zsh" || exit 1
+printf '#!/bin/sh\nexit 1\n' > "$HOME/bin/git"
+chmod 700 "$HOME/bin/git"
 cat > "$TMPD/.zshrc" <<'FIXTURES'
-source "$HOME/.zshrc"
+source "$HOME/profile.zsh"
 zpro_fixture() { print -r -- "$1"; }
 ZSH_DANGER_PATTERNS+=('^zpro_fixture@@fixture')
 sudo() { [[ $1 == echo ]] && builtin echo "${@:2}"; }
@@ -55,7 +67,9 @@ send 'echo CNT-$(grep -c "ghp_""abcdefghij" $HISTFILE)'$'\r'; drain
 print -r -- "-- please: повторить прошлую команду с sudo"
 send 'echo P-$((2+3))'$'\r'; drain
 send 'please'$'\r'; drain 2
-[[ $OUT == *"sudo echo P-"* && $OUT == *P-5* ]] && ok "please выполнил «sudo echo P-…»" || bad "please: ${OUT[1,300]}"
+[[ $OUT == *"sudo echo P-"* && $OUT != *P-5* ]] && ok "please подготовил команду" || bad "please: ${OUT[1,300]}"
+send $'\r'; drain
+[[ $OUT == *P-5* ]] && ok "Enter выполнил подготовленную команду" || bad "please Enter: ${OUT[1,300]}"
 
 print -r -- "-- Alt+S добавляет sudo"
 send 'echo AS-$((5+5))'; send $'\es'; send $'\r'; drain 2
@@ -76,12 +90,11 @@ send 'mkdir -p d1 && touch d1/hello.txt && cd d1'$'\r'; drain
 [[ $OUT == *hello.txt* ]] && ok "после cd показан список файлов" || bad "нет списка файлов: ${OUT[1,200]}"
 
 print -r -- "-- промпт starship"
-send 'prod on'$'\r'; drain 2
+send 'prod on >/dev/null'$'\r'; drain 2
 [[ $OUT == *PROD* ]] && ok "после prod on в промпте плашка PROD" || bad "нет плашки PROD"
-send 'prod off'$'\r'; drain 1
+send 'prod off >/dev/null'$'\r'; drain 1
 
 send 'exit'$'\r'; sleep 1
 zpty -d Z 2>/dev/null
-rm -rf $TMPD
 print; (( FAILS )) && print "ИТОГ ZLE: $FAILS проверок не прошло" || print "ИТОГ ZLE: все проверки прошли"
 (( FAILS == 0 ))

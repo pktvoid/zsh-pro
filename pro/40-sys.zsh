@@ -103,10 +103,38 @@ sysbrief() {
 }
 
 # ── netcheck ─────────────────────────────────────────────────────
+# Parse into the caller's host, port, authority, scheme and resource.
+_netcheck_target() {
+  local input=$1 explicit=$2 endpoint regex
+  [[ -n $input && $input != *[[:cntrl:][:space:]]* ]] || return 2
+  scheme=""
+  case $input in http://*|https://*) scheme=${input%%:*}; input=${input#*://} ;; *://*) return 2 ;; esac
+  endpoint=${input%%[/?#]*}; resource=${input#"$endpoint"}
+  [[ $resource == /* ]] || resource="/$resource"
+  port=""; host=$endpoint
+  if [[ $endpoint == \[* ]]; then
+    regex='^\[([a-fA-F0-9:.]+)\](:([0-9]+))?$'
+    [[ $endpoint =~ $regex ]] || return 2
+    host=$match[1]; port=$match[3]
+  elif [[ $endpoint == *:* && $endpoint != *:*:* ]]; then
+    host=${endpoint%%:*}; port=${endpoint#*:}; [[ -n $port ]] || return 2
+  fi
+  if [[ $host == *:* ]]; then
+    [[ $host != *[^a-fA-F0-9:.]* ]] || return 2
+    authority="[$host]"
+  else
+    [[ $host =~ '^[[:alnum:]][[:alnum:].-]*$' ]] || return 2
+    authority=$host
+  fi
+  [[ -z $explicit || -z $port || $explicit == $port ]] || return 2
+  port=${explicit:-$port}
+  if [[ -z $port ]]; then [[ $scheme == http ]] && port=80 || port=443; fi
+  [[ $port == <1-65535> ]] || return 2
+}
+
 netcheck() {
-  local host=${1:?"использование: netcheck хост [порт]   (по умолчанию 443; можно вставить URL)"} port=${2:-443} mode=${3:-}
-  host=${host#*://}; host=${host%%/*}
-  if [[ $host == *:* && $host != *:*:* ]]; then port=${host##*:}; host=${host%%:*}; fi
+  local host port authority scheme resource mode=${3:-} failed=0
+  _netcheck_target "$1" "$2" || { print -u2 'использование: netcheck хост|URL [порт] [tls|http]'; return 2; }
   local OK=$'\e[32m✓\e[0m' NO=$'\e[31m✗\e[0m' IN=$'\e[33m•\e[0m' D=$'\e[2m' R=$'\e[0m'
   [[ -t 1 ]] || { OK='[ok]'; NO='[fail]'; IN='[-]'; D=""; R=""; }
   local -a tmo pargs f; local ips po loss avg rc t0 sc cert end endts days vr w code k url
@@ -136,15 +164,18 @@ netcheck() {
   # TCP-порт
   t0=$EPOCHREALTIME
   if   (( $+commands[nc] ));      then nc -z -w 3 "$host" "$port" >/dev/null 2>&1; rc=$?
-  elif (( $+commands[timeout] )); then timeout 3 bash -c "exec 3<>/dev/tcp/$host/$port" >/dev/null 2>&1; rc=$?
+  elif (( $+commands[timeout] )); then timeout 3 bash -c 'exec 3<>"/dev/tcp/$1/$2"' zsh-pro "$host" "$port" >/dev/null 2>&1; rc=$?
   else rc=2; fi
   if   (( rc == 0 )); then print -r -- "  $OK порт $port   открыт ($(_ms $(( EPOCHREALTIME - t0 ))) мс до соединения)"
-  elif (( rc == 2 )); then print -r -- "  $IN порт $port   проверить нечем (нет nc и timeout)"
+  elif (( ! $+commands[nc] && ! $+commands[timeout] )); then failed=1; print -r -- "  $IN порт $port   проверить нечем (нет nc и timeout)"
   else print -r -- "  $NO порт $port   закрыт или фильтруется"; return 1; fi
 
   # TLS-сертификат
-  if [[ $port == (443|8443|9443|993|995|465|636) || $mode == tls ]] && (( $+commands[openssl] )); then
-    sc=$(print | ${tmo[@]} openssl s_client -connect "$host:$port" -servername "$host" 2>/dev/null)
+  if [[ $scheme == https || ( -z $scheme && $port == (443|8443|9443|993|995|465|636) ) || $mode == tls ]]; then
+    (( $+commands[openssl] )) || { print -u2 "TLS: нужен openssl"; return 1; }
+    local -a verify=(-verify_hostname "$host")
+    [[ $host == *:* || $host == <->.<->.<->.<-> ]] && verify=(-verify_ip "$host")
+    sc=$(print | ${tmo[@]} openssl s_client -connect "$authority:$port" -servername "$host" -verify_return_error "${verify[@]}" 2>/dev/null) || failed=1
     cert=$(print -r -- "$sc" | openssl x509 -noout -issuer -enddate 2>/dev/null)
     if [[ -n $cert ]]; then
       end=${${(f)cert}[(r)notAfter=*]#notAfter=}
@@ -159,23 +190,23 @@ netcheck() {
       else print -r -- "  $IN сертификат  действует до $end"; fi
       print -r -- "  ${D}             издатель: ${${(f)cert}[(r)issuer=*]#issuer=}${R}"
       print -r -- "  ${D}             проверка цепочки: ${vr:-?}${R}"
-    else print -r -- "  $IN TLS         рукопожатие не удалось (порт без TLS?)"; fi
+    else failed=1; print -r -- "  $NO TLS         рукопожатие не удалось (порт без TLS?)"; fi
   fi
 
   # HTTP(S): тайминги по стадиям
-  if [[ $port == (80|443|8080|8443) || $mode == http ]] && (( $+commands[curl] )); then
-    url="http://$host:$port"
-    [[ $port == 80 ]] && url="http://$host"
-    [[ $port == (443|8443) ]] && url="https://$host:$port"
-    w=$(curl -so /dev/null -m 10 -w '%{http_code} dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total} ip=%{remote_ip} ver=%{http_version}' "$url" 2>/dev/null)
+  if [[ -n $scheme || $port == (80|443|8080|8443) || $mode == http ]]; then
+    (( $+commands[curl] )) || { print -u2 "HTTP: нужен curl"; return 1; }
+    if [[ -z $scheme ]]; then [[ $port == (443|8443) ]] && scheme=https || scheme=http; fi
+    url="$scheme://$authority:$port$resource"
+    w=$(curl -gso /dev/null -m 10 -w '%{http_code} dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total} ip=%{remote_ip} ver=%{http_version}' -- "$url" 2>/dev/null) || failed=1
     f=( ${=w} ); code=${f[1]}
     for k in ${f[2,-1]}; do m[${k%%=*}]=${k#*=}; done
     if [[ $code == [23]* ]]; then print -r -- "  $OK HTTP       $code · HTTP/${m[ver]} · $url"
-    elif [[ $code == 000 || -z $code ]]; then print -r -- "  $NO HTTP       нет ответа от $url"
-    else print -r -- "  $IN HTTP       $code · $url"; fi
+    elif [[ $code == 000 || -z $code ]]; then failed=1; print -r -- "  $NO HTTP       нет ответа от $url"
+    else failed=1; print -r -- "  $NO HTTP       $code · $url"; fi
     [[ -n $code && $code != 000 ]] && print -r -- "  ${D}             dns $(_ms ${m[dns]}) · tcp $(_ms ${m[tcp]}) · tls $(_ms ${m[tls]}) · ответ $(_ms ${m[ttfb]}) · всего $(_ms ${m[total]}) мс${R}"
   fi
-  return 0
+  return $failed
 }
 
 # ── killport ─────────────────────────────────────────────────────

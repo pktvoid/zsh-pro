@@ -11,41 +11,34 @@
 #  в tmux включено в tmux.conf из этого набора.
 # ══════════════════════════════════════════════════════════════════
 
-_clip_osc52() {
-  local b64; b64=$(print -rn -- "$1" | base64 | tr -d '\n')
-  {
-    printf '\e]52;c;%s\a' "$b64"
-    [[ -n $TMUX ]] && printf '\ePtmux;\e\e]52;c;%s\a\e\\' "$b64"
-    return 0
-  } 2>/dev/null >/dev/tty
+_clip_write() {
+  setopt localoptions pipefail
+  if ! _is_ssh; then
+    if [[ -n $WAYLAND_DISPLAY ]] && (( $+commands[wl-copy] )); then command wl-copy; return
+    elif [[ -n $DISPLAY ]] && (( $+commands[xclip] )); then command xclip -selection clipboard; return
+    elif [[ -n $DISPLAY ]] && (( $+commands[xsel] )); then command xsel -ib; return
+    elif (( $+commands[pbcopy] )); then command pbcopy; return
+    elif (( $+commands[clip.exe] && $+commands[iconv] )); then iconv -f UTF-8 -t UTF-16LE | clip.exe; return
+    fi
+  fi
+  local b64
+  b64=$(base64 | tr -d '\n') || return 1
+  if [[ -n $TMUX ]]; then printf '\ePtmux;\e\e]52;c;%s\a\e\\' "$b64" >/dev/tty
+  else printf '\e]52;c;%s\a' "$b64" >/dev/tty; fi
 }
 
 clip() {
-  local data
-  if (( $# )); then
-    [[ -r $1 ]] || { print "clip: нет файла: $1"; return 1; }
-    data=$(<"$1")
-  elif [[ -t 0 ]]; then
-    print "использование:  команда | clip     или     clip файл"; return 1
-  else
-    data=$(command cat)
-  fi
-  if   _is_ssh;                                                    then _clip_osc52 "$data"
-  elif (( $+commands[wl-copy] ))  && [[ -n $WAYLAND_DISPLAY ]];    then print -rn -- "$data" | wl-copy
-  elif (( $+commands[xclip] ))    && [[ -n $DISPLAY ]];            then print -rn -- "$data" | xclip -selection clipboard
-  elif (( $+commands[xsel] ))     && [[ -n $DISPLAY ]];            then print -rn -- "$data" | xsel -ib
-  elif (( $+commands[pbcopy] ));                                   then print -rn -- "$data" | pbcopy
-  elif (( $+commands[clip.exe] && $+commands[iconv] ));            then print -rn -- "$data" | iconv -f UTF-8 -t UTF-16LE | clip.exe   # WSL: без UTF-16 кириллица ломается
-  else _clip_osc52 "$data"; fi
-  print -P "%F{244}скопировано: ${#data} симв.%f"
+  if (( $# == 1 )); then _clip_write < "$1"
+  elif (( $# == 0 )) && [[ ! -t 0 ]]; then _clip_write
+  else print -u2 'использование: команда | clip или clip файл'; return 1; fi
 }
 
 copypath() { print -rn -- "$PWD" | clip; }
 copylast() { print -rn -- "$(fc -ln -2 -2 | sed 's/^[[:space:]]*//')" | clip; }
 
 copy-buffer() {
-  print -rn -- "$BUFFER" | clip >/dev/null 2>&1
-  zle -M "строка скопирована в буфер обмена"
+  if print -rn -- "$BUFFER" | clip >/dev/null 2>&1; then zle -M "запрос на копирование отправлен"
+  else zle -M "ошибка буфера обмена"; fi
 }
 zle -N copy-buffer
 bindkey '^Xy' copy-buffer

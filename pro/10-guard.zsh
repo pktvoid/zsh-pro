@@ -16,7 +16,7 @@
 # ══════════════════════════════════════════════════════════════════
 
 # «Боевое» имя: слово prod / prd / production, отделённое не-буквами (preprod и product — не считаются).
-: ${ZSH_PROD_REGEX:='(^|[^a-z])(prod|prd|production)([^a-z]|$)'}
+: ${ZSH_PROD_REGEX:='(^|[^a-z])(prod|prd|production|live)([^a-z]|$)'}
 # Проверяем после ~/.zshrc.local, чтобы работал свой ZSH_PROD_REGEX
 _guard_detect_prod() { [[ -z $ZSH_PROD && ${(L)HOST} =~ $ZSH_PROD_REGEX ]] && export ZSH_PROD=1; return 0; }
 ZPRO_ON_START+=(_guard_detect_prod)
@@ -89,14 +89,28 @@ _guard_ctx_name() {
   REPLY=""
   case $kind in
     kube)
-      if [[ $line =~ '--context[= ]+([^[:space:]]+)' ]]; then ctx=$match[1]
-      else
-        f=${KUBECONFIG%%:*}; f=${f:-$HOME/.kube/config}
-        if [[ -r $f ]]; then
+      local -a words opts
+      words=(${(z)line})
+      local i w
+      for (( i=1; i<=${#words}; i++ )); do
+        w=${(Q)words[i]}
+        case $w in
+          --context|--kube-context) (( i++ )); ctx=${(Q)words[i]} ;;
+          --context=*|--kube-context=*) ctx=${w#*=} ;;
+          --kubeconfig) (( i++ )); opts=(--kubeconfig "${(Q)words[i]}") ;;
+          --kubeconfig=*) opts=(--kubeconfig "${w#*=}") ;;
+        esac
+      done
+      if [[ -z $ctx ]] && (( $+commands[kubectl] )); then ctx=$(command kubectl "${opts[@]}" config current-context 2>/dev/null)
+      elif [[ -z $ctx ]]; then
+        local configs=${KUBECONFIG:-$HOME/.kube/config}
+        [[ -n $opts[2] ]] && configs=$opts[2]
+        for f in "${(@s.:.)configs}"; do
+          [[ -r $f ]] || continue
           while IFS= read -r l; do
-            if [[ $l == current-context:* ]]; then ctx=${l#current-context:}; ctx=${ctx// /}; ctx=${ctx//\"/}; break; fi
+            if [[ $l == current-context:* ]]; then ctx=${l#current-context:}; ctx=${ctx//[\'\"[:space:]]/}; [[ -n $ctx ]] && break 2; fi
           done < "$f"
-        fi
+        done
       fi ;;
     terraform)
       ctx=${TF_WORKSPACE:-}
@@ -111,6 +125,21 @@ _guard_ctx_name() {
 
 # Главная проверка. Код 0 — команда рискованная, причина в $REPLY.
 _guard_reason() {
+  local line=$1
+  _guard_match "$line" && return 0
+  local -a tokens expanded
+  local token next=1
+  tokens=(${(z)line})
+  for token in "${tokens[@]}"; do
+    if (( next )) && [[ -n ${aliases[$token]} ]]; then expanded+=("${aliases[$token]}")
+    else expanded+=("$token"); fi
+    case $token in '|'|'||'|'&&'|';'|sudo|command) next=1 ;; *) next=0 ;; esac
+  done
+  local resolved="${(j: :)expanded}"
+  [[ $resolved != "$line" ]] && _guard_match "$resolved"
+}
+
+_guard_match() {
   local line=$1 lc=${(L)1} e re msg kind sqlre first=${1%%[[:space:]]*}
   REPLY=""
   # Справочные команды (man, echo, grep…) не проверяем, но только если в строке нет цепочек и перенаправлений.
@@ -175,7 +204,7 @@ guard() {
     on)   unset ZSH_GUARD_OFF; print -P "%F{green}защита включена%f" ;;
     test) shift
           [[ $# -gt 0 ]] || { print "использование: guard test 'команда'"; return 1; }
-          if _guard_reason "$*"; then print -P "%F{red}⚠ сработает:%f $REPLY"
+          if _guard_reason "$*"; then print -r -- "⚠ сработает: ${REPLY//[[:cntrl:]]/}"
           else print -P "%F{green}✓ пропустит без вопросов%f"; fi ;;
     *)    local gs="%F{green}включена%f" ps="выкл"          # ${x:-…} при заданном x печатал «1»
           [[ -n $ZSH_GUARD_OFF ]] && gs="%F{yellow}выключена%f"
