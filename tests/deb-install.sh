@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Invoked by tests/run.sh with a read-only checkout in a disposable container.
+set -euo pipefail
+if [[ ! -f /.dockerenv || $EUID -ne 0 || ! -f /src/dist/zsh-pro_amd64.deb ]]; then
+  echo "Use bash tests/run.sh to run the package tests inside Docker." >&2
+  exit 2
+fi
+export SHELL=/usr/bin/zsh
+cd /tmp
+mkdir -p "$HOME/.zsh/plugins/personal"
+echo '# user settings' > "$HOME/.zshrc.local"
+echo '# original profile' > "$HOME/.zshrc"
+dpkg -i /src/dist/zsh-pro_amd64.deb
+test "$(dpkg-query -W -f='${Version}' zsh-pro)" = "$(cat /src/packaging/version)"
+test ! -e "$HOME/.zsh/zsh-pro-vendor/active"
+zsh-pro-install --no-root
+release=$(cat "$HOME/.zsh/zsh-pro-vendor/active")
+zsh-pro-install --no-root
+test "$release" = "$(cat "$HOME/.zsh/zsh-pro-vendor/active")"
+backups=("$HOME"/.zshrc.bak-*)
+test "${#backups[@]}" -eq 1
+grep -Fxq '# original profile' "${backups[0]}"
+test -d "$HOME/.zsh/plugins/personal"
+grep -Fxq '# user settings' "$HOME/.zshrc.local"
+for font in /src/fonts/JetBrainsMono/*.ttf; do
+  cmp "$font" "$HOME/.local/share/fonts/JetBrainsMonoNerdFontMono/${font##*/}"
+done
+printf x >> /usr/share/zsh-pro/vendor/plugins/fzf-tab.tar.gz
+if zsh-pro-install --no-root >/tmp/bad-bundle.log 2>&1; then
+  echo 'Installer accepted a damaged plugin archive' >&2; exit 1
+fi
+grep -Fq 'Повреждён комплект плагинов' /tmp/bad-bundle.log
+test "$release" = "$(cat "$HOME/.zsh/zsh-pro-vendor/active")"
+for f in /src/zshrc /src/pro/*.zsh /src/tests/*.zsh; do zsh -n "$f"; done
+script -qec 'zsh -ic "(( \$+functions[enable-fzf-tab] && \$+widgets[autosuggest-accept] && \$+widgets[history-substring-search-up] ))"' /dev/null
+script -qec 'zsh -i /src/tests/checks.zsh' /dev/null
+zsh /src/tests/zle.zsh
+echo 'PASS: offline install, upgrade, integrity, shell functions and ZLE'

@@ -43,6 +43,11 @@ install_debs() (
   $SUDO chmod 755 "$work"
   $SUDO mkdir -p "$work/repo" "$work/lists/partial" "$work/cache/partial"
   $SUDO cp "$src/Packages" "$src"/*.deb "$work/repo/"
+  # Перечисляем единственный доступный индекс, чтобы APT не искал сжатые копии.
+  {
+    printf 'Date: %s\nSHA256:\n' "$(LC_ALL=C date -Ru)"
+    printf ' %s %s Packages\n' "$(sha256sum < "$src/Packages" | cut -d' ' -f1)" "$(wc -c < "$src/Packages")"
+  } | $SUDO tee "$work/repo/Release" >/dev/null
   printf 'deb [trusted=yes] file:%s/repo ./\n' "$work" | $SUDO tee "$work/sources.list" >/dev/null
   # Используем только локальный индекс. Системные списки, кеш и фоновые
   # обработчики apt update (например Ubuntu Pro apt-news) здесь не нужны.
