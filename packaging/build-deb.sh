@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+out=${1:-dist}
+version=$(cat packaging/version)
+dpkg --validate-version "$version"
+stage=$(mktemp -d)
+trap 'rm -rf -- "$stage"' EXIT
+
+install -d "$stage/DEBIAN" "$stage/usr/bin" "$stage/usr/share/zsh-pro"
+cp -R apt fonts pro ptyxis vendor install.sh zshrc tmux.conf starship.toml "$stage/usr/share/zsh-pro/"
+install -Dm644 README.md "$stage/usr/share/doc/zsh-pro/README.md"
+install -m644 README.txt "$stage/usr/share/doc/zsh-pro/README.ru.txt"
+install -d "$stage/usr/share/doc/zsh-pro/docs"
+cp -R docs/images "$stage/usr/share/doc/zsh-pro/docs/"
+cat > "$stage/usr/bin/zsh-pro-install" <<'WRAPPER'
+#!/bin/sh
+exec /bin/bash /usr/share/zsh-pro/install.sh "$@"
+WRAPPER
+chmod 755 "$stage/usr/bin/zsh-pro-install"
+cat > "$stage/DEBIAN/control" <<CONTROL
+Package: zsh-pro
+Version: $version
+Architecture: amd64
+Maintainer: pktvoid <pktvoid@users.noreply.github.com>
+Section: shells
+Priority: optional
+Depends: bash, apt, coreutils, tar, gzip
+Homepage: https://github.com/pktvoid/zsh-pro
+Description: Offline Zsh terminal setup for Ubuntu 26.04 LTS
+ Bundled Ubuntu packages, plugins, fonts and a Ptyxis theme.
+ Run zsh-pro-install as the user whose terminal you want to configure.
+CONTROL
+mkdir -p "$out"
+dpkg-deb --root-owner-group -Zxz -z1 --build "$stage" "$out/zsh-pro_amd64.deb"
+(cd "$out" && sha256sum zsh-pro_amd64.deb > zsh-pro_amd64.deb.sha256)

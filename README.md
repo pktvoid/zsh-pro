@@ -6,28 +6,25 @@ A Zsh terminal setup for Ubuntu 26.04 LTS (amd64), with a Starship prompt, searc
 
 ## Install on Ubuntu with one command
 
-Paste this line into Bash as your **normal user**, in a directory where you want to keep the project. It downloads the repository, installs the bundled packages using `sudo`, and opens your new shell:
+Paste this line into Bash as your **normal user**. It downloads the latest Debian package, installs the bundle, configures your account and opens Zsh:
 
 ```bash
-git clone --depth 1 https://github.com/pktvoid/zsh-pro.git && bash zsh-pro/install.sh --no-root && exec zsh
+wget -N https://github.com/pktvoid/zsh-pro/releases/latest/download/zsh-pro_amd64.deb && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root && exec zsh
 ```
 
-<details>
-<summary>Fresh Ubuntu without Git? Install with wget instead.</summary>
-
-```bash
-(d=$(mktemp -d) && trap 'rm -rf -- "$d"' EXIT && wget -qO "$d/zsh-pro.tgz" https://github.com/pktvoid/zsh-pro/archive/refs/heads/main.tar.gz && tar -xzf "$d/zsh-pro.tgz" -C "$d" && bash "$d/zsh-pro-main/install.sh" --no-root) && exec zsh
-```
-
-</details>
-
-Only the initial GitHub download needs internet access. This command installs the profile for your account. The installer and the built-in command guide use Russian.
+Only the initial GitHub download needs internet access. Each [release](https://github.com/pktvoid/zsh-pro/releases) includes a SHA-256 checksum. The package puts the installer in `/usr/share/zsh-pro`; running `zsh-pro-install` selects the account to configure. The installer and the built-in command guide use Russian.
 
 ![The raccoon welcome screen and system information in a translucent Visual Studio Dark Ptyxis window on Ubuntu 26.04](docs/images/ubuntu-ptyxis.png)
 
 ## Offline installation and updates
 
-Download and extract the [repository ZIP](https://github.com/pktvoid/zsh-pro/archive/refs/heads/main.zip), or clone it once. You can then copy the entire directory to an offline machine. From the directory containing `install.sh` and `vendor/`, run:
+On an offline machine, copy the release’s `.deb` and `.sha256` files into one directory and run:
+
+```bash
+sha256sum -c zsh-pro_amd64.deb.sha256 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
+```
+
+You can also use a checkout or the [source ZIP](https://github.com/pktvoid/zsh-pro/archive/refs/heads/main.zip). From the directory containing `install.sh` and `vendor/`, run:
 
 ```bash
 bash install.sh --no-root
@@ -83,6 +80,8 @@ From a checkout, run:
 bash tests/run.sh
 ```
 
-The suite checks the installer arguments, Bash syntax and bundle checksums, then starts a disposable Ubuntu 26.04 amd64 Docker container with networking disabled. It installs twice, checks that personal settings survive, compares installed fonts, and exercises the shell functions and interactive key bindings. Docker needs the Ubuntu image locally or an internet connection to pull it first.
+The full suite requires Linux, `dpkg-deb` and Docker. It builds the release package, installs it in a disposable Ubuntu 26.04 amd64 container with networking disabled, checks repeat installation and rejection of a damaged archive, compares installed fonts, and exercises shell functions and interactive key bindings. Docker needs the Ubuntu image locally or an internet connection to pull it first.
 
 For the quick checks alone, run `bash tests/run.sh --check`. The [GitHub Actions workflow](.github/workflows/test.yml) runs the full suite on pushes and pull requests.
+
+To build the package locally, run `bash packaging/build-deb.sh`. The package and checksum appear in `dist/`. For a release, update `packaging/version` and push the matching `vX.Y.Z` tag. The workflow publishes the exact package that passed the tests.

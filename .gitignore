@@ -1,3 +1,4 @@
 /plugins/
+/dist/
 tests/queue/
 tests/vmtest.log
