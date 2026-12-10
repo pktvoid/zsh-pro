@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Invoked by tests/run.sh with a read-only checkout in a disposable container.
 set -euo pipefail
+trap 'echo "Package test failed at line $LINENO" >&2' ERR
 if [[ ! -f /.dockerenv || $EUID -ne 0 || ! -f /src/dist/zsh-pro_amd64.deb ]]; then
   echo "Use bash tests/run.sh to run the package tests inside Docker." >&2
   exit 2
@@ -31,6 +32,23 @@ grep -Fxq '# user settings' "$HOME/.zshrc.local"
 for font in /src/fonts/JetBrainsMono/*.ttf; do
   cmp "$font" "$HOME/.local/share/fonts/JetBrainsMonoNerdFontMono/${font##*/}"
 done
+# A simulated read-only opacity key must roll back the preceding palette write.
+mkdir -p /tmp/ptyxis-test
+cat > /tmp/ptyxis-test/gsettings <<'MOCK'
+#!/bin/sh
+case "$1/$3" in
+  get/palette) echo "'original'" ;;
+  get/use-system-font) echo false ;;
+  get/font-name) echo "'Monospace 12'" ;;
+  set/opacity|set/use-system-font) exit 1 ;;
+  set/palette|set/font-name) printf '%s\n' "$4" > "/tmp/ptyxis-test/$3" ;;
+  *) exit 2 ;;
+esac
+MOCK
+chmod +x /tmp/ptyxis-test/gsettings
+PATH="/tmp/ptyxis-test:$PATH" PTYXIS_PROFILE=abcd zsh-pro-install --no-root
+grep -Fxq "'original'" /tmp/ptyxis-test/palette
+grep -Fxq "'Monospace 12'" /tmp/ptyxis-test/font-name
 printf x >> /usr/share/zsh-pro/vendor/plugins/fzf-tab.tar.gz
 if zsh-pro-install --no-root >/tmp/bad-bundle.log 2>&1; then
   echo 'Installer accepted a damaged plugin archive' >&2; exit 1
@@ -50,20 +68,3 @@ script -qec 'zsh -ic "(( \$+functions[enable-fzf-tab] && \$+widgets[autosuggest-
 script -qec 'zsh -i /src/tests/checks.zsh' /dev/null
 zsh /src/tests/zle.zsh
 echo 'PASS: offline install, repeat install, integrity, welcome screen, shell functions and ZLE'
-# A simulated read-only opacity key must roll back the preceding palette write.
-mkdir -p /tmp/ptyxis-test
-cat > /tmp/ptyxis-test/gsettings <<'MOCK'
-#!/bin/sh
-case "$1/$3" in
-  get/palette) echo "'original'" ;;
-  get/use-system-font) echo false ;;
-  get/font-name) echo "'Monospace 12'" ;;
-  set/opacity|set/use-system-font) exit 1 ;;
-  set/palette|set/font-name) printf '%s\n' "$4" > "/tmp/ptyxis-test/$3" ;;
-  *) exit 2 ;;
-esac
-MOCK
-chmod +x /tmp/ptyxis-test/gsettings
-PATH="/tmp/ptyxis-test:$PATH" PTYXIS_PROFILE=abcd zsh-pro-install --no-root
-grep -Fxq "'original'" /tmp/ptyxis-test/palette
-grep -Fxq "'Monospace 12'" /tmp/ptyxis-test/font-name

@@ -259,6 +259,24 @@ install_for_root() {
     rsh=$(getent passwd root | cut -d: -f7)
   fi
   [[ $rh == /* && $rh != / ]] || die "Не удалось определить домашний каталог root."
+  # Resolve the system shell and verify its ownership and directory permissions.
+  local real candidate owner mode item
+  if command -v realpath >/dev/null; then real=$(realpath "$ZSH_BIN") || die "realpath: $ZSH_BIN"
+  elif [[ ! -L $ZSH_BIN ]]; then real="$(cd -P "$(dirname "$ZSH_BIN")" && pwd)/${ZSH_BIN##*/}"
+  else die "Не удалось проверить системную ссылку $ZSH_BIN"; fi
+  for candidate in "$real" "$ZSH_BIN"; do
+    item=$candidate
+    while :; do
+      if [[ $(uname -s) == Darwin ]]; then
+        read -r owner mode < <(/usr/bin/stat -Lf '%u %Lp' "$item")
+      else
+        read -r owner mode < <(/usr/bin/stat -Lc '%u %a' "$item")
+      fi
+      [[ $owner == 0 && $mode =~ ^[0-7]+$ ]] && (( (8#$mode & 022) == 0 )) || die "Небезопасные права: $item"
+      [[ $item == / ]] && break
+      item=${item%/*}; item=${item:-/}
+    done
+  done
   say "Устанавливаю root-профиль из файлов репозитория ($rh)"
   deploy_configs "$rh" "$SUDO"
   if [[ ${rsh##*/} != zsh ]]; then
@@ -282,21 +300,3 @@ say "Готово! Открой новый терминал или выполн�
 echo "Шпаргалка: zhelp     Палитра всех команд и клавиш: Alt+/  (или F1)"
 [[ $EUID -eq 0 || $WITH_ROOT == yes ]] || echo "Для root (sudo -i) отдельно:  bash install.sh --root"
 echo "По желанию:  devsetup git   devsetup ssh   — рекомендуемые настройки git и ssh"
-  # Resolve the system shell and verify its ownership and directory permissions.
-  local real candidate owner mode item
-  if command -v realpath >/dev/null; then real=$(realpath "$ZSH_BIN") || die "realpath: $ZSH_BIN"
-  elif [[ ! -L $ZSH_BIN ]]; then real="$(cd -P "$(dirname "$ZSH_BIN")" && pwd)/${ZSH_BIN##*/}"
-  else die "Не удалось проверить системную ссылку $ZSH_BIN"; fi
-  for candidate in "$real" "$ZSH_BIN"; do
-    item=$candidate
-    while :; do
-      if [[ $(uname -s) == Darwin ]]; then
-        read -r owner mode < <(/usr/bin/stat -Lf '%u %Lp' "$item")
-      else
-        read -r owner mode < <(/usr/bin/stat -Lc '%u %a' "$item")
-      fi
-      [[ $owner == 0 && $mode =~ ^[0-7]+$ ]] && (( (8#$mode & 022) == 0 )) || die "Небезопасные права: $item"
-      [[ $item == / ]] && break
-      item=${item%/*}; item=${item:-/}
-    done
-  done

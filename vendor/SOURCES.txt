@@ -18,6 +18,8 @@ plugins/
 
     https://github.com/Aloxaf/fzf-tab
       24105b15714bfec37989ed5c5b6e60f572253019
+      В комплект включена реализация на Zsh. Нативный модуль и его сборщик исключены.
+      Повторная сборка архива: bash packaging/bundle-fzf-tab.sh /путь/к/fzf-tab
     https://github.com/hlissner/zsh-autopair
       449a7c3d095bc8f3d78cf37b9549f8bb4c383f3d
     https://github.com/zsh-users/zsh-autosuggestions
@@ -28,5 +30,3 @@ plugins/
       a0bdb0d47dbaba31dba2db7af8c48a5d9c74049a
     https://github.com/zsh-users/zsh-syntax-highlighting
       e6683f20e5c38d3e5447f45845d04ddda75d0f23
-      В комплект включена реализация на Zsh. Нативный модуль и его сборщик исключены.
-      Повторная сборка архива: bash packaging/bundle-fzf-tab.sh /путь/к/fzf-tab
