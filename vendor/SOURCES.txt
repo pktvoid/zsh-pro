@@ -1,0 +1,28 @@
+Состав локального комплекта
+
+ubuntu-26.04-amd64/
+    Оригинальные пакеты из Ubuntu 26.04 (resolute), amd64 и all.
+    Источник сборки — подписанный индекс archive.ubuntu.com/ubuntu,
+    разделы main и universe, карман resolute. APT проверил подпись
+    индексом ключей Ubuntu и контрольные суммы пакетов при получении.
+    Файл Packages перечисляет версии, зависимости, имена и SHA-256.
+    Базовая система Ubuntu и её пакетный менеджер уже должны быть установлены.
+    В этом комплекте зафиксированы версии программ. Обычные обновления
+    безопасности системы по-прежнему управляются её собственным APT.
+
+plugins/
+    Архивы git archive содержат файлы соответствующих коммитов и лицензии
+    авторов. Вложенные каталоги .git в архивы не входят.
+
+    https://github.com/Aloxaf/fzf-tab
+      24105b15714bfec37989ed5c5b6e60f572253019
+    https://github.com/hlissner/zsh-autopair
+      449a7c3d095bc8f3d78cf37b9549f8bb4c383f3d
+    https://github.com/zsh-users/zsh-autosuggestions
+      85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5
+    https://github.com/zsh-users/zsh-completions
+      989b23277ab33e8d5e82df6aed936e846db9d8b8
+    https://github.com/zsh-users/zsh-history-substring-search
+      a0bdb0d47dbaba31dba2db7af8c48a5d9c74049a
+    https://github.com/zsh-users/zsh-syntax-highlighting
+      e6683f20e5c38d3e5447f45845d04ddda75d0f23

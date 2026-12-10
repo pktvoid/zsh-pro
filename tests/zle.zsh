@@ -1,0 +1,81 @@
+# Проверка живой строки ввода (ZLE): запускает настоящий интерактивный zsh в псевдотерминале
+# (zsh/zpty), «нажимает» клавиши и смотрит, что произошло.   Запуск:  zsh tests/zle.zsh
+zmodload zsh/zpty
+setopt extendedglob
+integer FAILS=0
+ok()  { print -r -- "  ok   $*"; }
+bad() { print -r -- "  FAIL $*"; (( FAILS++ )); }
+
+OUT=""
+drain() {                       # подождать $1 с и собрать всё, что вывел терминал
+  local chunk t=${1:-1.5} pass
+  sleep $t; OUT=""
+  for pass in 1 2 3; do
+    while zpty -rt Z chunk 2>/dev/null; do OUT+=$chunk; done
+    # fzf спрашивает у терминала позицию курсора (ESC[6n) — в zpty ему некому ответить, отвечаем сами
+    if [[ $OUT == *$'\e[6n'* && $pass -lt 3 ]]; then zpty -n -w Z $'\e[20;1R'; OUT=${OUT//$'\e[6n'/}; sleep 1; else break; fi
+  done
+  OUT=${OUT//$'\e'\[[0-9;?]#[A-Za-z]/}          # без цветов и управляющих кодов
+}
+send() { zpty -n -w Z "$1"; }
+
+TMPD=$(mktemp -d)
+zpty -b Z "stty cols 200 rows 50 && cd ${(q)TMPD} && TERM=xterm-256color zsh -i"
+drain 4
+
+print -r -- "-- защита: первый Enter предупреждает, второй выполняет"
+send 'git push --force 2>/dev/null; echo RAN-$((40+2))'$'\r'
+drain
+[[ $OUT == *RAN-42* ]] && bad "выполнилось с первого Enter" || ok "первый Enter не выполнил"
+[[ $OUT == *push\ --force* && $OUT == *Enter\ ещё\ раз* ]] && ok "показано предупреждение" || bad "нет предупреждения: ${OUT[1,200]}"
+send $'\r'; drain
+[[ $OUT == *RAN-42* ]] && ok "второй Enter выполнил" || bad "второй Enter не выполнил: ${OUT[1,200]}"
+
+print -r -- "-- защита: изменённая строка снова требует подтверждения"
+send 'git push -f 2>/dev/null; echo RUN-$((1+2))'$'\r'; drain
+[[ $OUT == *RUN-3* ]] && bad "новая опасная команда прошла сразу" || ok "новая команда снова предупреждает"
+send $'\C-u'; send $'\r'; drain 1
+
+print -r -- "-- безопасные команды — с первого Enter"
+send 'echo SAFE-$((3+4))'$'\r'; drain
+[[ $OUT == *SAFE-7* ]] && ok "echo выполнился сразу" || bad "echo не выполнился: ${OUT[1,200]}"
+
+print -r -- "-- секреты не попадают в файл истории"
+send 'echo ghp_abcdefghijklmnopqrstuvwxyz0123456789ab >/dev/null; echo S-$((1+1))'$'\r'; drain
+[[ $OUT == *секрет* ]] && ok "предупреждение «похоже на секрет»" || bad "нет предупреждения о секрете"
+send 'echo CNT-$(grep -c "ghp_""abcdefghij" $HISTFILE)'$'\r'; drain
+[[ $OUT == *CNT-0* ]] && ok "токена нет в $HISTFILE" || bad "токен попал в файл истории: ${OUT[1,200]}"
+
+print -r -- "-- please: повторить прошлую команду с sudo"
+send 'echo P-$((2+3))'$'\r'; drain
+send 'please'$'\r'; drain 2
+[[ $OUT == *"sudo echo P-"* && $OUT == *P-5* ]] && ok "please выполнил «sudo echo P-…»" || bad "please: ${OUT[1,300]}"
+
+print -r -- "-- Alt+S добавляет sudo"
+send 'echo AS-$((5+5))'; send $'\es'; send $'\r'; drain 2
+[[ $OUT == *AS-10* ]] && ok "Alt+S: команда с sudo выполнилась" || bad "Alt+S: ${OUT[1,300]}"
+send 'print -r -- LAST=${history[$((HISTCMD-1))]}'$'\r'; drain
+[[ $OUT == *'LAST=sudo echo AS-$((5+5))'* ]] && ok "Alt+S → в строке было «sudo echo …»" || bad "Alt+S: ${OUT[1,300]}"
+
+print -r -- "-- Ctrl+G и Alt+/ открывают fzf"
+send $'\C-g'; drain 2
+[[ $OUT == *snippet\>* ]] && ok "Ctrl+G — библиотека команд" || bad "Ctrl+G: ${OUT[1,200]}"
+send $'\e'; drain 1
+send $'\e/'; drain 2
+[[ $OUT == *что\ умеет\ терминал* ]] && ok "Alt+/ — палитра" || bad "Alt+/: ${OUT[1,200]}"
+send $'\e'; drain 1
+
+print -r -- "-- автосписок файлов и сводка после cd"
+send 'mkdir -p d1 && touch d1/hello.txt && cd d1'$'\r'; drain
+[[ $OUT == *hello.txt* ]] && ok "после cd показан список файлов" || bad "нет списка файлов: ${OUT[1,200]}"
+
+print -r -- "-- промпт starship"
+send 'prod on'$'\r'; drain 2
+[[ $OUT == *PROD* ]] && ok "после prod on в промпте плашка PROD" || bad "нет плашки PROD"
+send 'prod off'$'\r'; drain 1
+
+send 'exit'$'\r'; sleep 1
+zpty -d Z 2>/dev/null
+rm -rf $TMPD
+print; (( FAILS )) && print "ИТОГ ZLE: $FAILS проверок не прошло" || print "ИТОГ ZLE: все проверки прошли"
+(( FAILS == 0 ))

@@ -1,0 +1,212 @@
+# ══════════════════════════════════════════════════════════════════
+#  50-work.zsh — рабочие мелочи тимлида
+#
+#   gstandup [дней] [папка]  что я коммитил за период во ВСЕХ репозиториях папки (готовый стендап;
+#                            по умолчанию вчера, в понедельник — с пятницы; ZSH_PROJECTS — папка по умолчанию)
+#   gteam [период]           кто сколько коммитил и какие файлы «горячие» (текущий репозиторий)
+#   gfix                     «поправить» старый коммит: выбираешь его в fzf → fixup + autosquash
+#   note "текст" | notes     заметки с датой и папкой в ~/notes/ГГГГ-ММ.md;  notes слово — поиск
+#   remind 10m "текст"       напоминание (уведомление дойдёт и по SSH)
+#   долгие команды           дольше 30 с — уведомление по окончании (ZSH_NOTIFY_AFTER=секунды, 0 — выкл)
+#   devsetup git | ssh       рекомендуемые настройки git / ssh (спрашивает, существующее не трогает)
+# ══════════════════════════════════════════════════════════════════
+
+# ── Стендап и статистика ─────────────────────────────────────────
+gstandup() {
+  local days="" base=${ZSH_PROJECTS:-$PWD} me since g repo out n=0
+  local -a gits
+  if [[ $1 == <-> ]]; then days=$1; [[ -n $2 ]] && base=$2
+  elif [[ -n $1 ]]; then base=$1; fi
+  [[ -d $base ]] || { print "нет папки: $base"; return 1; }
+  if [[ -z $days ]]; then [[ $(date +%u) == 1 ]] && days=3 || days=1; fi
+  me=$(git config user.email 2>/dev/null); [[ -n $me ]] || me=$(git config --global user.email 2>/dev/null)
+  [[ -n $me ]] || { print "не задан git user.email (git config --global user.email ...)"; return 1; }
+  since=$(date -d "-$days day" +%F 2>/dev/null || date -v-${days}d +%F)
+  gits=( ${(f)"$(find "$base" -maxdepth 3 -name .git -prune 2>/dev/null | sort)"} )
+  for g in $gits; do
+    [[ -n $g ]] || continue
+    repo=${g:h}
+    out=$(git -C "$repo" log --all --no-merges --since="$since 00:00" --author="$me" --color=always \
+          --date=format:'%a %H:%M' --pretty=format:'%C(green)%h%C(reset) %C(dim)%ad%C(reset)  %s' 2>/dev/null)
+    [[ -n $out ]] || continue
+    print -P "%B%F{cyan}${repo:t}%f%b %F{244}${${repo/#$HOME/~}//\%/%%}%f"
+    print -r -- "$out" | sed 's/^/  /'
+    (( n++ ))
+  done
+  (( n )) || print -P "%F{244}с $since коммитов от $me в ${${base/#$HOME/~}//\%/%%} не найдено%f"
+  return 0
+}
+
+gteam() {
+  local since=${1:-"1 week ago"}
+  git rev-parse --git-dir >/dev/null 2>&1 || { print "не git-репозиторий"; return 1; }
+  print -P "%B%F{cyan}коммиты за «${since//\%/%%}»%f%b"
+  git shortlog -sn --no-merges --since="$since" HEAD | head -15
+  print -P "\n%B%F{cyan}самые часто меняемые файлы%f%b"
+  git log --since="$since" --no-merges --name-only --pretty=format: | awk 'NF' | sort | uniq -c | sort -rn | head -10
+}
+
+gfix() {
+  git rev-parse --git-dir >/dev/null 2>&1 || { print "не git-репозиторий"; return 1; }
+  (( $+commands[fzf] )) || { print "нужен fzf"; return 1; }
+  git diff --cached --quiet && { print "нет проиндексированных изменений (сначала git add …)"; return 1; }
+  local sha
+  sha=$(git log --oneline -40 --color=always | fzf --ansi --reverse --height=50% --border=rounded \
+        --prompt='fixup к коммиту> ' --preview 'git show --stat --color=always {1}' | awk '{print $1}') || return 0
+  [[ -n $sha ]] || return 0
+  git commit --fixup="$sha" || return 1
+  _ask "Сразу схлопнуть в тот коммит (rebase --autosquash)?" || return 0
+  local base="${sha}~1"
+  git rev-parse -q --verify "$base" >/dev/null || base=--root     # правим самый первый коммит
+  GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash --autostash $base
+}
+
+# ── Заметки и напоминания ────────────────────────────────────────
+: ${ZSH_NOTES_DIR:=$HOME/notes}
+
+note() {
+  mkdir -p "$ZSH_NOTES_DIR"
+  local f now
+  strftime -s f "$ZSH_NOTES_DIR/%Y-%m.md" $EPOCHSECONDS
+  if (( $# )); then
+    strftime -s now '%Y-%m-%d %H:%M' $EPOCHSECONDS
+    print -r -- "- $now · ${PWD/#$HOME/~} · $*" >> "$f"
+    print -P "%F{green}✓%f записано → ${${f/#$HOME/~}//\%/%%}"
+  else
+    ${EDITOR:-vi} "$f"
+  fi
+}
+
+notes() {
+  local -a files; files=( $ZSH_NOTES_DIR/*.md(N) )
+  (( $#files )) || { print 'заметок пока нет (note "текст")'; return 0; }
+  if (( $# )); then command cat $files | grep -i --color=always -- "$*" | tail -n 40
+  else command cat $files | tail -n 25; fi
+}
+
+remind() {
+  local t=${1:?"использование: remind 90s|10m|2h [текст]"} sec msg
+  shift
+  case $t in
+    <->s|<->) sec=${t%s} ;;
+    <->m)     sec=$(( ${t%m} * 60 )) ;;
+    <->h)     sec=$(( ${t%h} * 3600 )) ;;
+    *) print "формат времени: 90s | 10m | 2h"; return 1 ;;
+  esac
+  msg="${*:-время вышло}"
+  ( sleep $sec; _notify "⏰ $msg" remind ) &>/dev/null &!
+  print -P "%F{green}✓%f напомню через $t: ${msg//\%/%%}"
+}
+
+# ── Уведомление о завершении долгих команд ───────────────────────
+: ${ZSH_NOTIFY_AFTER:=30}
+typeset -g _NT_START="" _NT_CMD=""
+
+_nt_preexec() { _NT_START=$EPOCHSECONDS; _NT_CMD=$1; }
+_nt_precmd() {
+  local rc=$?
+  [[ -n $_NT_START ]] || return 0
+  local el=$(( EPOCHSECONDS - _NT_START )) cmd=$_NT_CMD d first
+  _NT_START=""
+  (( ZSH_NOTIFY_AFTER > 0 && el >= ZSH_NOTIFY_AFTER )) || return 0
+  first=${${cmd#sudo }%%[[:space:]]*}
+  case $first in
+    vim|nvim|vi|nano|less|man|htop|btop|top|ssh|mosh|tmux|screen|watch|tail|journalctl|fzf|bat|psql|mysql|redis-cli|mc|ranger|lazygit|k9s|claude) return 0 ;;
+  esac
+  (( $+functions[_hist_is_secret] )) && _hist_is_secret "$cmd" && cmd="(команда скрыта)"
+  if (( el >= 60 )); then d="$(( el/60 ))м $(( el%60 ))с"; else d="${el}с"; fi
+  if (( rc == 0 )); then _notify "✅ ${cmd[1,60]} · $d" "zsh"
+  else _notify "❌ ${cmd[1,60]} · код $rc · $d" "zsh"; fi
+  return 0
+}
+add-zsh-hook preexec _nt_preexec
+# наш precmd — первым, чтобы $? ещё был кодом команды
+precmd_functions=(_nt_precmd ${precmd_functions:#_nt_precmd})
+
+# ── devsetup: рекомендуемые настройки git и ssh ──────────────────
+_ssh_block() {
+  command cat <<'EOF'
+# >>> zsh-pro defaults
+Host *
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
+    ControlMaster auto
+    ControlPath ~/.ssh/cm/%C
+    ControlPersist 10m
+    AddKeysToAgent yes
+# <<< zsh-pro defaults
+EOF
+}
+
+_devsetup_ssh() {
+  local f=~/.ssh/config
+  if [[ -f $f ]] && grep -qE 'zsh-pro defaults|^[[:space:]]*ControlMaster' "$f"; then
+    print "ControlMaster/zsh-pro уже есть в ~/.ssh/config — ничего не меняю"; return 0
+  fi
+  print -P "%F{cyan}Допишу в конец ~/.ssh/config (значения по умолчанию; конкретные Host выше имеют приоритет):%f"
+  print; _ssh_block; print
+  print "Что это даёт: повторные подключения к серверу — мгновенные (общее соединение 10 минут),"
+  print "и соединение не «замерзает» при простое (keepalive каждые 30 с)."
+  _ask "Дописать?" || return 1
+  mkdir -p ~/.ssh/cm && chmod 700 ~/.ssh ~/.ssh/cm
+  [[ -f $f ]] && cp -a "$f" "$f.bak-$EPOCHSECONDS"
+  { print; _ssh_block; } >> "$f"
+  chmod 600 "$f"
+  print -P "%F{green}✓ готово%f (копия прежнего конфига: ~/.ssh/config.bak-*)"
+}
+
+_devsetup_git() {
+  (( $+commands[git] )) || { print "git не найден"; return 1; }
+  local -a gva want todo; gva=( $(git --version) ); local gv=${gva[3]} kv k v cur
+  want=(
+    "init.defaultBranch=main"
+    "pull.rebase=true"
+    "fetch.prune=true"
+    "rebase.autoStash=true"
+    "rebase.autoSquash=true"
+    "rerere.enabled=true"
+    "diff.algorithm=histogram"
+    "diff.colorMoved=default"
+    "commit.verbose=true"
+    "branch.sort=-committerdate"
+    "tag.sort=version:refname"
+    "push.default=simple"
+    "column.ui=auto"
+    "alias.st=status -sb"
+    "alias.br=branch -vv --sort=-committerdate"
+    "alias.last=log -1 --stat"
+    "alias.undo=reset --soft HEAD~1"
+    "alias.wip=!git add -A && git commit -qm wip --no-verify"
+    "alias.lg=log --graph --date=short --pretty=format:'%C(yellow)%h%Creset %C(green)%ad%Creset %s %C(cyan)<%an>%Creset%C(auto)%d%Creset' -25"
+  )
+  is-at-least 2.35 $gv && want+=("merge.conflictstyle=zdiff3")
+  is-at-least 2.37 $gv && want+=("push.autoSetupRemote=true")
+  (( $+commands[delta] )) && want+=("core.pager=delta" "interactive.diffFilter=delta --color-only" "delta.navigate=true" "delta.line-numbers=true")
+  for kv in $want; do
+    k=${kv%%=*}; v=${kv#*=}
+    cur=$(git config --global --get "$k" 2>/dev/null)
+    if [[ -n $cur ]]; then print -P "  %F{244}= $k уже задано: ${${cur[1,50]}//\%/%%}%f"
+    else print -P "  %F{green}+ $k%f  ${v//\%/%%}"; todo+=("$kv"); fi
+  done
+  (( $#todo )) || { print "всё уже настроено"; return 0; }
+  _ask "Записать ${#todo} настроек в ~/.gitconfig?" || return 1
+  for kv in $todo; do git config --global "${kv%%=*}" "${kv#*=}"; done
+  print -P "%F{green}✓ готово%f (откатить — отредактировать ~/.gitconfig)"
+}
+
+devsetup() {
+  case $1 in
+    git) _devsetup_git ;;
+    ssh) _devsetup_ssh ;;
+    *)   print "devsetup git   — рекомендуемые настройки git (существующие не трогает)"
+         print "devsetup ssh   — keepalive и общие соединения: ssh быстрее и не обрывается" ;;
+  esac
+}
+
+zdoc gstandup "что я коммитил за вчера (пн — с пятницы) во всех репо папки: gstandup [дней] [папка]"
+zdoc gteam    "кто сколько коммитил и горячие файлы: gteam [\"2 weeks ago\"]"
+zdoc gfix     "поправить старый коммит: fzf → fixup → autosquash"
+zdoc note     "заметка с датой и папкой: note \"текст\"  (без аргументов — открыть файл месяца)"
+zdoc notes    "показать/найти заметки: notes [слово]"
+zdoc remind   "напоминание: remind 10m \"позвонить\" (придёт и по SSH)"
+zdoc devsetup "рекомендуемые настройки: devsetup git | ssh"

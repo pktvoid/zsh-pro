@@ -1,0 +1,244 @@
+# ══════════════════════════════════════════════════════════════════
+#  40-sys.zsh — серверные инструменты
+#
+#   sysbrief              сводка по машине: аптайм, нагрузка, память, диск, сеть, сбои
+#                         (по SSH показывается сама при входе;  ZSH_NO_BRIEF=1 — отключить)
+#   netcheck хост [порт]  DNS, ping, порт, TLS-сертификат и тайминги HTTP — одной командой
+#   killport порт         кто занял порт; завершить после подтверждения
+#   sshf [опции]          выбрать хост из ~/.ssh/config и known_hosts через fzf (с превью настроек)
+#   sshm [хост]           то же, но сразу в tmux-сессию «work» на сервере (обрыв связи ничего не убьёт)
+#   zshtime / zshprof     сколько стартует терминал и что именно тормозит
+# ══════════════════════════════════════════════════════════════════
+
+_ms() { printf '%.0f' $(( ${1:-0} * 1000 )); }
+
+# ── sysbrief ─────────────────────────────────────────────────────
+sysbrief() {
+  local R="" B="" D="" G="" Y="" E="" C=""
+  if [[ -t 1 ]]; then R=$'\e[0m' B=$'\e[1m' D=$'\e[2m' G=$'\e[32m' Y=$'\e[33m' E=$'\e[31m' C=$'\e[36m'; fi
+  local -a ut la warns tmo dd
+  local os up load mem disk ip dk cores lc mc dc k v rest dl dp full fu bad u2 w ws ids
+  local mt=0 ma=0 st=0 sf=0
+  integer s pct used
+  (( $+commands[timeout] )) && tmo=(timeout 2)
+
+  os=$(. /etc/os-release 2>/dev/null && print -r -- "$PRETTY_NAME")
+  [[ -n $os ]] || os="$(uname -s) $(uname -r)"
+
+  if [[ -r /proc/uptime ]]; then
+    ut=( $(</proc/uptime) ); s=${ut[1]%.*}
+    if (( s >= 86400 )); then up="$(( s/86400 ))д $(( s%86400/3600 ))ч"; else up="$(( s/3600 ))ч $(( s%3600/60 ))м"; fi
+  else
+    up=$(uptime | sed -E 's/.*up +([^,]+),.*/\1/')
+  fi
+
+  if [[ -r /proc/loadavg ]]; then
+    la=( $(</proc/loadavg) ); cores=$(nproc 2>/dev/null || echo 1)
+    lc=$G
+    if   (( la[1] > cores ));       then lc=$E
+    elif (( la[1] > cores * 0.7 )); then lc=$Y; fi
+    load="${lc}${la[1]} ${la[2]} ${la[3]}${R} ${D}(ядер: $cores)${R}"
+  else
+    load=$(uptime | sed -E 's/.*load averages?: *//')
+  fi
+
+  if [[ -r /proc/meminfo ]]; then
+    while IFS=': ' read -r k v rest; do
+      case $k in MemTotal) mt=$v;; MemAvailable) ma=$v;; SwapTotal) st=$v;; SwapFree) sf=$v;; esac
+    done < /proc/meminfo
+    if (( mt > 0 )); then
+      used=$(( mt - ma )); pct=$(( used * 100 / mt )); mc=$G
+      if   (( pct > 90 )); then mc=$E
+      elif (( pct > 75 )); then mc=$Y; fi
+      mem="${mc}$(( used/1024 ))M${R} / $(( mt/1024 ))M (${pct}%)"
+      (( st > 0 )) && mem+="  ${D}swap $(( (st-sf)/1024 ))M${R}"
+    fi
+  fi
+
+  dl=$(command df -hP / 2>/dev/null | awk 'NR==2{print $3, $2, $5}')
+  if [[ -n $dl ]]; then
+    dd=( ${=dl} ); dp=${dd[3]%\%}; dc=$G
+    if   (( dp > 90 )); then dc=$E
+    elif (( dp > 80 )); then dc=$Y; fi
+    disk="${dc}${dd[1]}${R} / ${dd[2]} (${dp}%)"
+  fi
+  # образы CD/ISO и snap (squashfs) всегда «полны на 100%» — их не считаем
+  full=$( { command df -hP -x squashfs -x iso9660 -x udf -x tmpfs -x devtmpfs -x overlay 2>/dev/null || command df -hP 2>/dev/null; }          | awk 'NR>1 && $5+0>=85 && $6!="/" && $1!~/^(tmpfs|devtmpfs|overlay|shm|udev)/ && $6!~/^\/(snap|media|run\/media)\// {printf "%s %s, ", $6, $5}')
+  [[ -n $full ]] && warns+=("диски почти полны: ${full%, }")
+
+  (( $+commands[hostname] )) && ip=$(hostname -I 2>/dev/null | awk '{print $1}')
+  [[ -z $ip ]] && (( $+commands[ip] )) && ip=$(command ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<NF;i++) if($i=="src") print $(i+1)}')
+  [[ -z $ip ]] && (( $+commands[ipconfig] )) && ip=$(ipconfig getifaddr en0 2>/dev/null)
+
+  if (( $+commands[docker] )) && [[ -z $SYSBRIEF_NO_DOCKER ]]; then
+    if ids=$(${tmo[@]} docker ps -q 2>/dev/null); then
+      dk="docker: $(print -r -- "$ids" | grep -c .) запущено"
+      bad=$(${tmo[@]} docker ps --format '{{.Names}}|{{.Status}}' 2>/dev/null | awk -F'|' '$2 ~ /unhealthy|Restarting/ {print $1}' | paste -sd' ')
+      [[ -n $bad ]] && warns+=("контейнеры с проблемами: $bad")
+    fi
+  fi
+
+  if (( $+commands[systemctl] )) && [[ -d /run/systemd/system ]]; then
+    fu=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | head -5 | paste -sd' ')
+    [[ -n $fu ]] && warns+=("упавшие службы: $fu")
+  fi
+  [[ -e /var/run/reboot-required ]] && warns+=("нужна перезагрузка (обновилось ядро или библиотеки)")
+  if [[ -r /var/lib/update-notifier/updates-available ]]; then
+    u2=$(awk 'NF{print $1; exit}' /var/lib/update-notifier/updates-available 2>/dev/null)
+    [[ $u2 == <-> ]] && (( u2 > 0 )) && warns+=("доступно обновлений: $u2")
+  fi
+  ws=$(who 2>/dev/null | wc -l)
+
+  print
+  print -r -- "${B}${C}${HOST}${R}  ${D}${os} · ядро $(uname -r)${R}"
+  print -r -- "  ${D}аптайм${R}    ${up}      ${D}нагрузка${R} ${load}"
+  [[ -n $mem  ]] && print -r -- "  ${D}память${R}    ${mem}"
+  [[ -n $disk ]] && print -r -- "  ${D}диск /${R}    ${disk}"
+  print -r -- "  ${D}сеть${R}      ${ip:-—}${dk:+      $dk}${ws:+      ${D}сессий: ${ws}${R}}"
+  if (( $#warns )); then
+    w="  ${E}⚠${R} "
+    print; print -rl -- "${(@)warns/#/$w}"
+  fi
+  print
+}
+
+# ── netcheck ─────────────────────────────────────────────────────
+netcheck() {
+  local host=${1:?"использование: netcheck хост [порт]   (по умолчанию 443; можно вставить URL)"} port=${2:-443} mode=${3:-}
+  host=${host#*://}; host=${host%%/*}
+  if [[ $host == *:* && $host != *:*:* ]]; then port=${host##*:}; host=${host%%:*}; fi
+  local OK=$'\e[32m✓\e[0m' NO=$'\e[31m✗\e[0m' IN=$'\e[33m•\e[0m' D=$'\e[2m' R=$'\e[0m'
+  [[ -t 1 ]] || { OK='[ok]'; NO='[fail]'; IN='[-]'; D=""; R=""; }
+  local -a tmo pargs f; local ips po loss avg rc t0 sc cert end endts days vr w code k url
+  local -A m
+  (( $+commands[timeout] )) && tmo=(timeout 6)
+  print -r -- "${D}── netcheck ${host}:${port} ──${R}"
+
+  # DNS
+  if [[ $host == <->.<->.<->.<-> || $host == *:*:* ]]; then ips=$host
+  elif (( $+commands[getent] )); then ips=$(getent ahosts "$host" 2>/dev/null | awk '{print $1}' | sort -u | head -6 | paste -sd' ')
+  elif (( $+commands[dig] ));    then ips=$(dig +short "$host" 2>/dev/null | grep -E '^[0-9a-f:.]+$' | head -6 | paste -sd' ')
+  elif (( $+commands[host] ));   then ips=$(host "$host" 2>/dev/null | awk '/has (IPv6 )?address/{print $NF}' | head -6 | paste -sd' ')
+  fi
+  if [[ -n $ips ]]; then print -r -- "  $OK DNS        $ips"
+  else print -r -- "  $NO DNS        имя не резолвится"; return 1; fi
+
+  # ping (ICMP часто закрыт — это не ошибка)
+  if (( $+commands[ping] )); then
+    [[ $OSTYPE == darwin* ]] && pargs=(-c 3 -t 5) || pargs=(-c 3 -W 2)
+    po=$(ping $pargs "$host" 2>&1)
+    loss=$(print -r -- "$po" | grep -oE '[0-9.]+% packet loss' | head -1)
+    avg=$(print -r -- "$po" | awk -F'/' '/^(rtt|round-trip)/{print $5}')
+    if [[ -n $avg ]]; then print -r -- "  $OK ping       ${avg} мс (${loss:-?})"
+    else print -r -- "  $IN ping       нет ответа (ICMP может быть закрыт)"; fi
+  fi
+
+  # TCP-порт
+  t0=$EPOCHREALTIME
+  if   (( $+commands[nc] ));      then nc -z -w 3 "$host" "$port" >/dev/null 2>&1; rc=$?
+  elif (( $+commands[timeout] )); then timeout 3 bash -c "exec 3<>/dev/tcp/$host/$port" >/dev/null 2>&1; rc=$?
+  else rc=2; fi
+  if   (( rc == 0 )); then print -r -- "  $OK порт $port   открыт ($(_ms $(( EPOCHREALTIME - t0 ))) мс до соединения)"
+  elif (( rc == 2 )); then print -r -- "  $IN порт $port   проверить нечем (нет nc и timeout)"
+  else print -r -- "  $NO порт $port   закрыт или фильтруется"; return 1; fi
+
+  # TLS-сертификат
+  if [[ $port == (443|8443|9443|993|995|465|636) || $mode == tls ]] && (( $+commands[openssl] )); then
+    sc=$(print | ${tmo[@]} openssl s_client -connect "$host:$port" -servername "$host" 2>/dev/null)
+    cert=$(print -r -- "$sc" | openssl x509 -noout -issuer -enddate 2>/dev/null)
+    if [[ -n $cert ]]; then
+      end=${${(f)cert}[(r)notAfter=*]#notAfter=}
+      endts=$(date -d "$end" +%s 2>/dev/null)
+      vr=${${(f)sc}[(r)*Verify return code*]}; vr=${vr##*: }
+      if [[ -n $endts ]]; then
+        days=$(( (endts - EPOCHSECONDS) / 86400 ))
+        if   (( days < 0 ));  then print -r -- "  $NO сертификат  ПРОСРОЧЕН ${days#-} дн. назад"
+        elif (( days < 14 )); then print -r -- "  $NO сертификат  истекает через $days дн. ($end)"
+        elif (( days < 30 )); then print -r -- "  $IN сертификат  истекает через $days дн. ($end)"
+        else print -r -- "  $OK сертификат  ещё $days дн. (до $end)"; fi
+      else print -r -- "  $IN сертификат  действует до $end"; fi
+      print -r -- "  ${D}             издатель: ${${(f)cert}[(r)issuer=*]#issuer=}${R}"
+      print -r -- "  ${D}             проверка цепочки: ${vr:-?}${R}"
+    else print -r -- "  $IN TLS         рукопожатие не удалось (порт без TLS?)"; fi
+  fi
+
+  # HTTP(S): тайминги по стадиям
+  if [[ $port == (80|443|8080|8443) || $mode == http ]] && (( $+commands[curl] )); then
+    url="http://$host:$port"
+    [[ $port == 80 ]] && url="http://$host"
+    [[ $port == (443|8443) ]] && url="https://$host:$port"
+    w=$(curl -so /dev/null -m 10 -w '%{http_code} dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total} ip=%{remote_ip} ver=%{http_version}' "$url" 2>/dev/null)
+    f=( ${=w} ); code=${f[1]}
+    for k in ${f[2,-1]}; do m[${k%%=*}]=${k#*=}; done
+    if [[ $code == [23]* ]]; then print -r -- "  $OK HTTP       $code · HTTP/${m[ver]} · $url"
+    elif [[ $code == 000 || -z $code ]]; then print -r -- "  $NO HTTP       нет ответа от $url"
+    else print -r -- "  $IN HTTP       $code · $url"; fi
+    [[ -n $code && $code != 000 ]] && print -r -- "  ${D}             dns $(_ms ${m[dns]}) · tcp $(_ms ${m[tcp]}) · tls $(_ms ${m[tls]}) · ответ $(_ms ${m[ttfb]}) · всего $(_ms ${m[total]}) мс${R}"
+  fi
+  return 0
+}
+
+# ── killport ─────────────────────────────────────────────────────
+killport() {
+  local port=${1:?"использование: killport порт"} p
+  local -a pids alive
+  if   (( $+commands[lsof] )); then pids=( $(lsof -t -iTCP:$port -sTCP:LISTEN 2>/dev/null | sort -u) )
+  elif (( $+commands[ss] ));   then pids=( $(ss -ltnp "sport = :$port" 2>/dev/null | grep -oE 'pid=[0-9]+' | cut -d= -f2 | sort -u) )
+  else print "нужен lsof или ss"; return 1; fi
+  (( $#pids )) || { print "порт $port никто не слушает"; return 0; }
+  ps -o pid,user,etime,args -p ${(j:,:)pids} 2>/dev/null
+  _ask "Завершить (SIGTERM)?" || return 1
+  kill $pids 2>/dev/null; sleep 1
+  for p in $pids; do kill -0 $p 2>/dev/null && alive+=$p; done
+  (( $#alive )) && _ask "Живы: ${alive[*]}. Добить (SIGKILL)?" && kill -9 $alive
+  return 0
+}
+
+# ── SSH ──────────────────────────────────────────────────────────
+_ssh_hosts() {
+  {
+    grep -hiE '^[[:space:]]*host[[:space:]]' ~/.ssh/config ~/.ssh/config.d/*(N) 2>/dev/null \
+      | sed -E 's/^[[:space:]]*[Hh][Oo][Ss][Tt][[:space:]]+//' | tr ' ' '\n' | grep -vE '[*?!]'
+    [[ -r ~/.ssh/known_hosts ]] && awk '{print $1}' ~/.ssh/known_hosts | tr ',' '\n' \
+      | grep -vE '^[|]' | sed -E 's/^\[([^]]+)\]:[0-9]+$/\1/'
+  } 2>/dev/null | grep -v '^$' | sort -u
+}
+_ssh_pick() {
+  (( $+commands[fzf] )) || { print "нужен fzf" >&2; return 1; }
+  _ssh_hosts | fzf --height=50% --reverse --border=rounded --prompt='ssh> ' \
+    --preview 'ssh -G {} 2>/dev/null | grep -iE "^(hostname|user|port|identityfile|proxyjump|localforward) "' \
+    --preview-window=right:50%
+}
+sshf() { local h; h=$(_ssh_pick) || return 0; [[ -n $h ]] || return 0; print -P "%F{cyan}→ ssh ${h//\%/%%}%f"; ssh "$h" "$@"; }
+sshm() {
+  local h=$1; [[ -n $h ]] && shift
+  [[ -n $h ]] || { h=$(_ssh_pick) || return 0; [[ -n $h ]] || return 0; }
+  ssh -t "$@" "$h" 'command -v tmux >/dev/null && exec tmux new-session -A -s work || exec "$SHELL" -l'
+}
+
+# ── Скорость старта терминала ────────────────────────────────────
+zshtime() {
+  local i TIMEFMT='%*E с'
+  print "5 запусков интерактивного zsh:"
+  for i in 1 2 3 4 5; do time (zsh -i -c exit &>/dev/null); done
+}
+zshprof() { ZSH_PROFILE=1 zsh -i -c exit 2>&1 | head -${1:-25}; }     # что именно тормозит (zprof)
+
+# Заходим по SSH — показываем сводку (один раз; в tmux и вложенных оболочках — нет)
+# (через ZPRO_ON_START — после ~/.zshrc.local, иначе ZSH_NO_BRIEF=1 оттуда не срабатывал)
+_sys_login_brief() {
+  if _is_ssh && [[ -z $ZSH_NO_BRIEF && -z $TMUX && -z $SYSBRIEF_SHOWN ]]; then
+    export SYSBRIEF_SHOWN=1
+    sysbrief
+  fi
+  return 0
+}
+ZPRO_ON_START+=(_sys_login_brief)
+
+zdoc sysbrief "сводка по машине: аптайм, нагрузка, память, диск, сеть, сбои"
+zdoc netcheck "DNS+ping+порт+TLS+HTTP-тайминги: netcheck хост [порт]"
+zdoc killport "кто слушает порт, завершить: killport 8080"
+zdoc sshf     "выбор SSH-хоста через fzf (с превью настроек)"
+zdoc sshm     "SSH сразу в tmux-сессию «work» на сервере: sshm [хост]"
+zdoc zshtime  "сколько стартует терминал (5 замеров)"
+zdoc zshprof  "профиль старта: что тормозит (zprof)"

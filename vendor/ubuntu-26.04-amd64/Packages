@@ -1,0 +1,1736 @@
+Package: bat
+Source: rust-bat
+Version: 0.25.0-5ubuntu1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 4768
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), libgit2-1.9 (>= 1.9.0), libonig5 (>= 6.8.1)
+Built-Using: rust-ansi-colours (= 1.2.3-2)
+Static-Built-Using: rust-adler (= 1.0.2-3), rust-aho-corasick (= 1.1.4-1), rust-ansi-colours (= 1.2.3-2), rust-anstream (= 0.6.21-1), rust-anstyle (= 1.0.13-1), rust-anstyle-parse (= 0.2.7-1), rust-anstyle-query (= 1.1.4-1), rust-arraydeque (= 0.5.1-1), rust-base64 (= 0.22.1-1), rust-bincode (= 1.3.3-1build1), rust-bitflags (= 2.10.0-1), rust-bitflags-1 (= 1.3.2-8), rust-bstr (= 1.12.0-1), rust-bytemuck (= 1.24.0-1), rust-bytesize (= 1.3.0-2), rust-cfg-if (= 1.0.4-1), rust-clap (= 4.5.53-1), rust-clap-builder (= 4.5.53-1), rust-clap-lex (= 0.7.4-1), rust-clircle (= 0.6.1-3), rust-colorchoice (= 1.0.0-1), rust-console (= 0.15.11-1), rust-content-inspector (= 0.2.4-1build1), rust-crc32fast (= 1.5.0-2), rust-defaults (= 1.93.0ubuntu1), rust-deranged (= 0.3.11-1), rust-encoding-rs (= 0.8.35-1), rust-equivalent (= 1.0.1-1), rust-etcetera (= 0.10.0-1), rust-flate2 (= 1.1.4-1), rust-fnv (= 1.0.7-1), rust-foldhash (= 0.2.0-2), rust-form-urlencoded (= 1.2.2-1), rust-git2 (= 0.20.1-1), rust-globset (= 0.4.18-1), rust-grep-cli (= 0.1.12-1), rust-hashbrown (= 0.16.1-2), rust-hashlink (= 0.10.0-2), rust-home (= 0.5.11-1), rust-idna (= 1.1.0-1), rust-idna-adapter (= 1.1.0-1), rust-idna-mapping (= 1.0.0-1), rust-indexmap (= 2.13.0-1), rust-is-terminal-polyfill (= 1.70.1-1), rust-itoa (= 1.0.15-1), rust-lazy-static (= 1.5.0-1), rust-libc (= 0.2.178-2), rust-libgit2-sys (= 0.18.1-1), rust-libz-sys (= 1.1.20-1), rust-linux-raw-sys (= 0.11.0-1), rust-log (= 0.4.29-1), rust-memchr (= 2.7.6-1), rust-miniz-oxide (= 0.7.1-2), rust-nu-ansi-term (= 0.50.1-1), rust-num-conv (= 0.2.0-1), rust-once-cell (= 1.21.3-1), rust-onig (= 6.3.2-2), rust-onig-sys (= 69.9.1-1), rust-path-abs (= 0.5.1-1build1), rust-percent-encoding (= 2.3.2-2), rust-plist (= 1.8.0-1), rust-powerfmt (= 0.2.0-1), rust-quick-xml (= 0.38.4-1), rust-regex (= 1.12.2-1), rust-regex-automata (= 0.4.13-1), rust-regex-syntax (= 0.8.6-1), rust-rgb (= 0.8.52-1), rust-rustix (= 1.1.3-1), rust-ryu (= 1.0.22-1), rust-same-file (= 1.0.6-2), rust-semver (= 1.0.26-1), rust-serde (= 1.0.228-3), rust-serde-core (= 1.0.228-2), rust-serde-json (= 1.0.145-2), rust-serde-yaml (= 0.9.34-1), rust-shell-words (= 1.1.0-1), rust-simd-adler32 (= 0.3.7-1), rust-smallvec (= 1.15.1-1), rust-std-prelude (= 0.2.12-1build1), rust-strsim (= 0.11.1-1), rust-syntect (= 5.2.0-2), rust-termcolor (= 1.4.1-2), rust-terminal-size (= 0.4.2-2), rust-thiserror-1 (= 1.0.69-1), rust-time (= 0.3.47-1), rust-time-core (= 0.1.8-1), rust-tinyvec (= 1.10.0-1), rust-tinyvec-macros (= 0.1.0-1), rust-unicode-bidi (= 0.3.17-1), rust-unicode-joining-type (= 1.0.0-1), rust-unicode-normalization (= 0.1.25-1), rust-unicode-width (= 0.2.2-1), rust-unicode-width-0.1 (= 0.1.14-2), rust-unsafe-libyaml (= 0.2.11-1), rust-url (= 2.5.8-1), rust-utf8-iter (= 1.0.4-1), rust-utf8parse (= 0.2.2-1), rust-walkdir (= 2.5.0-2), rust-wild (= 2.2.1-1), rust-yaml-rust2 (= 0.10.4-1)
+Section: utils
+Priority: optional
+Homepage: https://github.com/sharkdp/bat
+Description: cat(1) clone with syntax highlighting and git integration
+ bat is a drop-in cat(1) replacement featuring:
+ .
+  * syntax highlighting for a large number of languages;
+  * git integration;
+  * automatic paging;
+  * a user-friendly command-line interface.
+ .
+ In this package the executable and its manpage have been renamed from ‘bat’ to
+ ‘batcat’ because of a file name clash with another Debian package.
+Original-Maintainer: Debian Rust Maintainers <pkg-rust-maintainers@alioth-lists.debian.net>
+Filename: ./bat.deb
+Size: 2299320
+SHA256: 2bb9007b842debbf9766498128e3ecc28d6fe20d7fb46b346ffb13e09d2a24d1
+
+Package: curl
+Version: 8.18.0-1ubuntu2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 509
+Depends: libcurl4t64 (= 8.18.0-1ubuntu2), libc6 (>= 2.34), zlib1g (>= 1:1.1.4)
+Recommends: bash-completion
+Section: web
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://curl.se/
+Description: command line tool for transferring data with URL syntax
+ curl is a command line tool for transferring data with URL syntax, supporting
+ DICT, FILE, FTP, FTPS, GOPHER, HTTP, HTTPS, IMAP, IMAPS, LDAP, LDAPS, POP3,
+ POP3S, RTMP, RTSP, SCP, SFTP, SMTP, SMTPS, TELNET and TFTP.
+ .
+ curl supports SSL certificates, HTTP POST, HTTP PUT, FTP uploading, HTTP form
+ based upload, proxies, cookies, user+password authentication (Basic, Digest,
+ NTLM, Negotiate, kerberos...), file transfer resume, proxy tunneling and a
+ busload of other useful tricks.
+Original-Maintainer: Debian Curl Maintainers <team+curl@tracker.debian.org>
+Filename: ./curl.deb
+Size: 271898
+SHA256: e0848724d39a0519bc781697d9827cf87013a423632be2208e4afdef190ee788
+
+Package: eza
+Source: rust-eza
+Version: 0.23.4-1ubuntu1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1610
+Depends: libc6 (>= 2.34), libgcc-s1 (>= 4.2), libgit2-1.9 (>= 1.9.0)
+Breaks: exa (<< 0.14.1-1)
+Replaces: exa (<< 0.14.1-1)
+Built-Using: rust-fast-srgb8 (= 1.0.0-7), rust-option-ext (= 0.2.0-1)
+Static-Built-Using: rust-addr2line (= 0.24.2-2), rust-adler (= 1.0.2-3), rust-ansi-width (= 0.1.0-1), rust-backtrace (= 0.3.75-2), rust-base64 (= 0.22.1-1), rust-bitflags (= 2.10.0-1), rust-cfg-if (= 1.0.4-1), rust-chrono (= 0.4.42-1), rust-crossbeam-deque (= 0.8.6-1), rust-crossbeam-epoch (= 0.9.18-1), rust-crossbeam-utils (= 0.8.21-1), rust-defaults (= 1.93.0ubuntu1), rust-deranged (= 0.3.11-1), rust-dirs (= 6.0.0-2), rust-dirs-sys (= 0.5.0-2), rust-either (= 1.15.0-1), rust-equivalent (= 1.0.1-1), rust-fast-srgb8 (= 1.0.0-7), rust-form-urlencoded (= 1.2.2-1), rust-gimli (= 0.31.1-2), rust-git2 (= 0.20.1-1), rust-glob (= 0.3.3-1), rust-hashbrown (= 0.16.1-2), rust-iana-time-zone (= 0.1.64-1), rust-idna (= 1.1.0-1), rust-idna-adapter (= 1.1.0-1), rust-idna-mapping (= 1.0.0-1), rust-indexmap (= 2.13.0-1), rust-itoa (= 1.0.15-1), rust-libc (= 0.2.178-2), rust-libgit2-sys (= 0.18.1-1), rust-libz-sys (= 1.1.20-1), rust-linux-raw-sys (= 0.11.0-1), rust-locale (= 0.2.2-1build1), rust-log (= 0.4.29-1), rust-memchr (= 2.7.6-1), rust-miniz-oxide (= 0.7.1-2), rust-natord-plus-plus (= 2.0.0-1), rust-nu-ansi-term (= 0.50.1-1), rust-num-conv (= 0.2.0-1), rust-num-traits (= 0.2.19-2), rust-number-prefix (= 0.4.0-1build1), rust-object (= 0.36.5-4), rust-option-ext (= 0.2.0-1), rust-palette (= 0.7.6-2), rust-partition-identity (= 0.3.0-1), rust-path-clean (= 1.0.1-1), rust-percent-encoding (= 2.3.2-2), rust-phf (= 0.11.3-1), rust-phf-shared (= 0.11.3-1), rust-plist (= 1.8.0-1), rust-powerfmt (= 0.2.0-1), rust-proc-mounts (= 0.3.0-1), rust-quick-xml (= 0.38.4-1), rust-rayon (= 1.11.0-1), rust-rayon-core (= 1.13.0-1), rust-rustc-demangle (= 0.1.24-2), rust-rustix (= 1.1.3-1), rust-ryu (= 1.0.22-1), rust-serde (= 1.0.228-3), rust-serde-core (= 1.0.228-2), rust-serde-norway (= 0.9.38-1), rust-siphasher (= 1.0.1-1), rust-smallvec (= 1.15.1-1), rust-terminal-size (= 0.4.2-2), rust-thiserror-1 (= 1.0.69-1), rust-time (= 0.3.47-1), rust-time-core (= 0.1.8-1), rust-timeago (= 0.4.1-1), rust-tinyvec (= 1.10.0-1), rust-tinyvec-macros (= 0.1.0-1), rust-unicode-bidi (= 0.3.17-1), rust-unicode-joining-type (= 1.0.0-1), rust-unicode-normalization (= 0.1.25-1), rust-unicode-width (= 0.2.2-1), rust-unicode-width-0.1 (= 0.1.14-2), rust-unsafe-libyaml (= 0.2.11-1), rust-url (= 2.5.8-1), rust-utf8-iter (= 1.0.4-1), rust-uutils-term-grid (= 0.7.0-1), rust-uzers (= 0.12.2-1)
+Section: utils
+Priority: optional
+Homepage: https://github.com/eza-community/eza
+Description: Modern replacement for ls
+ eza is an improved file lister with more features and better defaults.
+ It uses colours to distinguish file types and metadata. It knows about
+ symlinks, extended attributes, and Git. And it’s small, fast, and just
+ one single binary.
+Original-Maintainer: Debian Rust Maintainers <pkg-rust-maintainers@alioth-lists.debian.net>
+Filename: ./eza.deb
+Size: 617914
+SHA256: b7fb0b45293ee5c45d165074ed1ff1f58df57f655fa26b4b37b27eaf4a54ea45
+
+Package: fd-find
+Source: rust-fd-find
+Version: 10.3.0-2ubuntu1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 3606
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2)
+Built-Using: rust-nix (= 0.30.1-3)
+Static-Built-Using: rust-aho-corasick (= 1.1.4-1), rust-anstream (= 0.6.21-1), rust-anstyle (= 1.0.13-1), rust-anstyle-parse (= 0.2.7-1), rust-anstyle-query (= 1.1.4-1), rust-anyhow (= 1.0.101-1), rust-argmax (= 0.4.0-1), rust-bitflags (= 2.10.0-1), rust-bitflags-1 (= 1.3.2-8), rust-bstr (= 1.12.0-1), rust-cfg-if (= 1.0.4-1), rust-clap (= 4.5.53-1), rust-clap-builder (= 4.5.53-1), rust-clap-complete (= 4.5.64-1), rust-clap-lex (= 0.7.4-1), rust-colorchoice (= 1.0.0-1), rust-crossbeam-channel (= 0.5.15-1), rust-crossbeam-deque (= 0.8.6-1), rust-crossbeam-epoch (= 0.9.18-1), rust-crossbeam-utils (= 0.8.21-1), rust-ctrlc (= 3.5.0-1), rust-defaults (= 1.93.1ubuntu1), rust-etcetera (= 0.10.0-1), rust-faccess (= 0.2.4-4), rust-globset (= 0.4.18-1), rust-home (= 0.5.11-1), rust-ignore (= 0.4.25-1), rust-is-terminal-polyfill (= 1.70.1-1), rust-jiff (= 0.2.15-2), rust-libc (= 0.2.178-2), rust-linux-raw-sys (= 0.11.0-1), rust-log (= 0.4.29-1), rust-lscolors (= 0.20.0-3), rust-memchr (= 2.7.6-1), rust-nix (= 0.30.1-3), rust-normpath (= 1.5.0-1), rust-nu-ansi-term (= 0.50.1-1), rust-once-cell (= 1.21.3-1), rust-regex (= 1.12.2-1), rust-regex-automata (= 0.4.13-1), rust-regex-syntax (= 0.8.6-1), rust-rustix (= 1.1.3-1), rust-same-file (= 1.0.6-2), rust-strsim (= 0.11.1-1), rust-terminal-size (= 0.4.2-2), rust-utf8parse (= 0.2.2-1), rust-walkdir (= 2.5.0-2)
+Section: utils
+Priority: optional
+Homepage: https://github.com/sharkdp/fd
+Description: Simple, fast and user-friendly alternative to find
+ While it does not seek to mirror all of find's powerful functionality,
+ fd provides sensible (opinionated) defaults for 80% of the use cases.
+ .
+ Features:
+ .
+  * Convenient syntax: ‘fd PATTERN’ instead of ‘find -iname '*PATTERN*'’.
+  * Colorized terminal output (similar to ls).
+  * It's fast, often faster than find.
+  * Smart case.
+  * Ignores hidden directories and files, by default.
+  * Ignores patterns from your .gitignore, by default.
+  * Regular expressions.
+  * Unicode-awareness.
+  * Parallel command execution with a syntax similar to GNU Parallel.
+ .
+  Please note: the executable and the associated manpage were renamed
+  from ‘fd’ to ‘fdfind’ because of a file name clash.
+Original-Maintainer: Debian Rust Maintainers <pkg-rust-maintainers@alioth-lists.debian.net>
+Filename: ./fd-find.deb
+Size: 1218062
+SHA256: cad0c40ef4b8beb4250fb4d7fa9cbe458f0c9d2994163a5e255e9be016023f2b
+
+Package: fzf
+Version: 0.67.0-1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian Go Packaging Team <team+pkg-go@tracker.debian.org>
+Installed-Size: 4709
+Depends: libc6 (>= 2.34)
+Built-Using: golang-1.25 (= 1.25.0-0ubuntu1), golang-github-charlievieth-fastwalk (= 1.0.14-1), golang-github-junegunn-go-shellwords (= 0.0~git20240813.a62c48c-2), golang-github-mattn-go-isatty (= 0.0.20-1), golang-github-rivo-uniseg (= 0.4.7-1), golang-golang-x-sys (= 0.38.0-1), golang-golang-x-term (= 0.35.0-1)
+Static-Built-Using: golang-1.25 (= 1.25.0-0ubuntu1), golang-github-charlievieth-fastwalk (= 1.0.14-1), golang-github-junegunn-go-shellwords (= 0.0~git20240813.a62c48c-2), golang-github-mattn-go-isatty (= 0.0.20-1), golang-github-rivo-uniseg (= 0.4.7-1), golang-golang-x-sys (= 0.38.0-1), golang-golang-x-term (= 0.35.0-1)
+Section: utils
+Priority: optional
+Homepage: https://github.com/junegunn/fzf
+Description: general-purpose command-line fuzzy finder
+ It's an interactive Unix filter for command-line that can be used with
+ any list; files, command history, processes, hostnames, bookmarks, git
+ commits, etc.
+ .
+ Refer /usr/share/doc/fzf/README.Debian for quick instructions on how to
+ add keybindings for Bash, Zsh, Fish to call fzf.
+Filename: ./fzf.deb
+Size: 1652680
+SHA256: ce101eefa71b357c777a3fc53fc08ff61133333d8eca58609b42efdd3bb070fc
+
+Package: git-man
+Source: git
+Version: 1:2.53.0-1ubuntu1
+Architecture: all
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+Installed-Size: 2376
+Section: doc
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://git-scm.com/
+Description: fast, scalable, distributed revision control system (manual pages)
+ Git is popular version control system designed to handle very large
+ projects with speed and efficiency; it is used for many high profile
+ open source projects, most notably the Linux kernel.
+ .
+ Git falls in the category of distributed source code management tools.
+ Every Git working directory is a full-fledged repository with full
+ revision tracking capabilities, not dependent on network access or a
+ central server.
+ .
+ This package provides reference documentation for use by the 'man'
+ utility and the 'git help' command.
+Filename: ./git-man.deb
+Size: 1202472
+SHA256: cc2870c52d3d6845bd792e861930dd6afc5fe165edb0c8c3700332c3bfbd666e
+
+Package: git
+Version: 1:2.53.0-1ubuntu1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+Installed-Size: 25264
+Depends: libc6 (>= 2.42), libcurl3t64-gnutls (>= 8.3.0), libexpat1 (>= 2.0.1), libpcre2-8-0 (>= 10.34), zlib1g (>= 1:1.2.2), perl, liberror-perl, git-man (>> 1:2.53.0), git-man (<< 1:2.53.0-.)
+Recommends: ca-certificates, patch, less, ssh-client
+Suggests: gettext-base, git-doc, git-email, git-gui, gitk, gitweb, git-cvs, git-svn
+Breaks: bash-completion (<< 1:1.90-1), cogito (<= 0.18.2+), dgit (<< 5.1~), git-buildpackage (<< 0.6.5), git-el (<< 1:2.32.0~rc2-1~), gitosis (<< 0.2+20090917-7), gitpkg (<< 0.15), guilt (<< 0.33), openssh-client (<< 1:6.8), stgit (<< 0.15), stgit-contrib (<< 0.15)
+Provides: git-completion, git-core
+Section: vcs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://git-scm.com/
+Description: fast, scalable, distributed revision control system
+ Git is popular version control system designed to handle very large
+ projects with speed and efficiency; it is used for many high profile
+ open source projects, most notably the Linux kernel.
+ .
+ Git falls in the category of distributed source code management tools.
+ Every Git working directory is a full-fledged repository with full
+ revision tracking capabilities, not dependent on network access or a
+ central server.
+ .
+ This package provides the git main components with minimal dependencies.
+ Additional functionality, e.g. a graphical user interface and revision
+ tree visualizer, tools for interoperating with other VCS's, or a web
+ interface, is provided as separate git* packages.
+Filename: ./git.deb
+Size: 4227374
+SHA256: c3b36d7357dea773eefe6c4f97ebff416e5afee22489dc1f729e31d6f47872e9
+
+Package: grc
+Version: 1.13.1-1build1
+Architecture: all
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Radovan Garabík <garabik@kassiopeia.juls.savba.sk>
+Installed-Size: 201
+Depends: python3:any
+Section: text
+Priority: optional
+Description: generic colouriser for everything
+ generic colouriser, can be used to colourise logfiles,
+ output of commands, arbitrary text....
+ configured via regexp's.
+Filename: ./grc.deb
+Size: 45454
+SHA256: ccda1933143124ae0de6ae6ac937d4b1a4976e2837087c8a78215ad36dad6a4e
+
+Package: jq
+Version: 1.8.1-4ubuntu1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 122
+Depends: libjq1 (= 1.8.1-4ubuntu1), libc6 (>= 2.38), libonig5 (>= 6.8.1)
+Section: utils
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://jqlang.github.io/jq
+Description: lightweight and flexible command-line JSON processor
+ jq is like sed for JSON data – you can use it to slice
+ and filter and map and transform structured data with
+ the same ease that sed, awk, grep and friends let you
+ play with text.
+ .
+ It is written in portable C, and it has minimal runtime
+ dependencies.
+ .
+ jq can mangle the data format that you have into the
+ one that you want with very little effort, and the
+ program to do so is often shorter and simpler than
+ you’d expect.
+Original-Maintainer: ChangZhuo Chen (陳昌倬) <czchen@debian.org>
+Filename: ./jq.deb
+Size: 72372
+SHA256: d27a393992f04732c98d74bf899d26f6afaf50da3ab1faa2d798cca82c8d7e95
+
+Package: libbrotli1
+Source: brotli
+Version: 1.2.0-3build1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Tomasz Buchert <tomasz@debian.org>
+Installed-Size: 886
+Depends: libc6 (>= 2.29)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/google/brotli
+Description: library implementing brotli encoder and decoder (shared libraries)
+ Brotli is a generic-purpose lossless compression algorithm
+ that compresses data using a combination of a modern variant
+ of the LZ77 algorithm, Huffman coding and 2nd order context modeling,
+ with a compression ratio comparable to the best currently available
+ general-purpose compression methods. It is similar in speed with
+ deflate but offers more dense compression.
+ .
+ This package installs shared libraries.
+Filename: ./libbrotli1.deb
+Size: 342830
+SHA256: 858242571fc2585c1f8eb83ae01d020f0f4a92679d0de8fe31146f6687bdd84a
+
+Package: libcap2
+Version: 1:2.75-10ubuntu2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 93
+Depends: libc6 (>= 2.38)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://sites.google.com/site/fullycapable/
+Description: POSIX 1003.1e capabilities (library)
+ Libcap implements the user-space interfaces to the POSIX 1003.1e capabilities
+ available in Linux kernels. These capabilities are a partitioning of the all
+ powerful root privilege into a set of distinct privileges.
+ .
+ This package contains the shared library.
+Original-Maintainer: Christian Kastner <ckk@debian.org>
+Filename: ./libcap2.deb
+Size: 29264
+SHA256: 150603a0792b1d22aa0bde0a26c27b413018c799284003e4b43cba587a5b3a18
+
+Package: libcurl3t64-gnutls
+Source: curl
+Version: 8.18.0-1ubuntu2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 993
+Depends: libbrotli1 (>= 0.6.0), libc6 (>= 2.34), libgnutls30t64 (>= 3.8.6), libgssapi-krb5-2 (>= 1.17), libidn2-0 (>= 2.0.0), libldap2 (>= 2.6.2), libnettle8t64, libnghttp2-14 (>= 1.50.0), libpsl5t64 (>= 0.16.0), librtmp1 (>= 2.3), libssh2-1t64 (>= 1.11.1), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.3.4)
+Recommends: ca-certificates
+Breaks: libcurl3-gnutls (<< 8.18.0-1ubuntu2)
+Replaces: libcurl3-gnutls
+Provides: libcurl3-gnutls (= 8.18.0-1ubuntu2)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://curl.se/
+Description: easy-to-use client-side URL transfer library (GnuTLS flavour)
+ libcurl is an easy-to-use client-side URL transfer library, supporting DICT,
+ FILE, FTP, FTPS, GOPHER, HTTP, HTTPS, IMAP, IMAPS, LDAP, LDAPS, POP3, POP3S,
+ RTMP, RTSP, SCP, SFTP, SMTP, SMTPS, TELNET and TFTP.
+ .
+ libcurl supports SSL certificates, HTTP POST, HTTP PUT, FTP uploading, HTTP
+ form based upload, proxies, cookies, user+password authentication (Basic,
+ Digest, NTLM, Negotiate, Kerberos), file transfer resume, http proxy tunneling
+ and more!
+ .
+ libcurl is free, thread-safe, IPv6 compatible, feature rich, well supported,
+ fast, thoroughly documented and is already used by many known, big and
+ successful companies and numerous applications.
+ .
+ SSL support is provided by GnuTLS.
+Original-Maintainer: Debian Curl Maintainers <team+curl@tracker.debian.org>
+Filename: ./libcurl3t64-gnutls.deb
+Size: 415382
+SHA256: 866fd07f5d3367fa42f1b0957007478b110f30918c08bedff566a2d6217bc3da
+
+Package: libcurl4t64
+Source: curl
+Version: 8.18.0-1ubuntu2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1018
+Depends: libbrotli1 (>= 0.6.0), libc6 (>= 2.34), libgssapi-krb5-2 (>= 1.17), libidn2-0 (>= 2.0.0), libldap2 (>= 2.6.2), libnghttp2-14 (>= 1.50.0), libpsl5t64 (>= 0.16.0), librtmp1 (>= 2.3), libssh2-1t64 (>= 1.11.1), libssl3t64 (>= 3.2.0), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.3.4)
+Recommends: ca-certificates
+Conflicts: libcurl3
+Breaks: libcurl4 (<< 8.18.0-1ubuntu2)
+Replaces: libcurl3, libcurl4
+Provides: libcurl4 (= 8.18.0-1ubuntu2)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://curl.se/
+Description: easy-to-use client-side URL transfer library (OpenSSL flavour)
+ libcurl is an easy-to-use client-side URL transfer library, supporting DICT,
+ FILE, FTP, FTPS, GOPHER, HTTP, HTTPS, IMAP, IMAPS, LDAP, LDAPS, POP3, POP3S,
+ RTMP, RTSP, SCP, SFTP, SMTP, SMTPS, TELNET and TFTP.
+ .
+ libcurl supports SSL certificates, HTTP POST, HTTP PUT, FTP uploading, HTTP
+ form based upload, proxies, cookies, user+password authentication (Basic,
+ Digest, NTLM, Negotiate, Kerberos), file transfer resume, http proxy tunneling
+ and more!
+ .
+ libcurl is free, thread-safe, IPv6 compatible, feature rich, well supported,
+ fast, thoroughly documented and is already used by many known, big and
+ successful companies and numerous applications.
+ .
+ SSL support is provided by OpenSSL.
+Original-Maintainer: Debian Curl Maintainers <team+curl@tracker.debian.org>
+Filename: ./libcurl4t64.deb
+Size: 424360
+SHA256: 858a1ddd299cff3932bcc7085d16535f5b5140d15f6d84bd1b94b4a2a6c456b2
+
+Package: liberror-perl
+Version: 0.17030-1
+Architecture: all
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian Perl Group <pkg-perl-maintainers@lists.alioth.debian.org>
+Installed-Size: 67
+Depends: perl:any
+Section: perl
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://metacpan.org/release/Error
+Description: Perl module for error/exception handling in an OO-ish way
+ The Error module provides two interfaces.  Firstly "Error" provides a
+ procedural interface to exception handling. Secondly "Error" is a base class
+ for errors/exceptions that can either be thrown, for subsequent catch, or can
+ simply be recorded.
+ .
+ Errors in the class "Error" should not be thrown directly, but the user
+ should throw errors from a sub-class of "Error".
+ .
+ Warning: Using the "Error" module is no longer recommended due to the
+ black-magical nature of its syntactic sugar, which often tends to break. Its
+ maintainers have stopped actively writing code that uses it, and discourage
+ people from doing so.
+ .
+ Recommended alternatives are Exception::Class (libexception-class-perl),
+ Error::Exception (not packaged), TryCatch (libtrycatch-perl), and Try::Tiny
+ (libtry-tiny-perl).
+Filename: ./liberror-perl.deb
+Size: 23518
+SHA256: cb85c869fe056e9e466efcfa3403408b0a87db1da1cafa585140a9be59fe58a1
+
+Package: libevent-core-2.1-7t64
+Source: libevent
+Version: 2.1.12-stable-10build2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Nicolas Mora <babelouest@debian.org>
+Installed-Size: 258
+Depends: libc6 (>= 2.38)
+Breaks: libevent-core-2.1-7 (<< 2.1.12-stable-10build2)
+Replaces: libevent-core-2.1-7
+Provides: libevent-core-2.1-7 (= 2.1.12-stable-10build2)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://libevent.org/
+Description: Asynchronous event notification library (core)
+ Libevent is an asynchronous event notification library that provides a
+ mechanism to execute a callback function when a specific event occurs
+ on a file descriptor or after a timeout has been reached.
+ .
+ It is meant to replace the asynchronous event loop found in
+ event driven network servers. Currently, libevent supports /dev/poll,
+ kqueue(2), event ports, select(2), poll(2) and epoll(4).
+ .
+ The libevent_core library includes event loops, timers, buffer code,
+ and various small compatibility functions.
+ .
+ If you're writing software that only uses libevent's event loop, you
+ should link against only the libevent_core library.
+Filename: ./libevent-core-2.1-7t64.deb
+Size: 93102
+SHA256: 1423e63d2cccebd31900ecdaceb366279231efb4aa6e4a29188657100166141f
+
+Package: libexpat1
+Source: expat
+Version: 2.7.4-1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>
+Installed-Size: 411
+Pre-Depends: libc6 (>= 2.38)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://libexpat.github.io/
+Description: XML parsing C library - runtime library
+ This package contains the runtime, shared library of expat, the C
+ library for parsing XML. Expat is a stream-oriented parser in
+ which an application registers handlers for things the parser
+ might find in the XML document (like start tags).
+Filename: ./libexpat1.deb
+Size: 93950
+SHA256: ef78089497946219cac03209d951bbfff93480104e791b770a7bf6429452e475
+
+Package: libffi8
+Source: libffi
+Version: 3.5.2-4
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian GCC Maintainers <debian-gcc@lists.debian.org>
+Installed-Size: 87
+Depends: libc6 (>= 2.38)
+Breaks: libffi8ubuntu1 (<< 3.4.2-1)
+Replaces: libffi8ubuntu1 (<< 3.4.2-1)
+Provides: libffi8ubuntu1 (= 3.5.2-4)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://sourceware.org/libffi/
+Description: Foreign Function Interface library runtime
+ A foreign function interface is the popular name for the interface that
+ allows code written in one language to call code written in another
+ language.
+Filename: ./libffi8.deb
+Size: 26348
+SHA256: 4a7423124bbd459c0aa38b7389ec7802fa6899654767a95fc27de70967fedd48
+
+Package: libgdbm-compat4t64
+Source: gdbm
+Version: 1.26-1build1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Nicolas Mora <babelouest@debian.org>
+Installed-Size: 35
+Depends: libc6 (>= 2.33), libgdbm6t64 (>= 1.16)
+Breaks: libgdbm-compat4 (<< 1.26-1build1)
+Replaces: libgdbm-compat4
+Provides: libgdbm-compat4 (= 1.26-1build1)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://gnu.org/software/gdbm
+Description: GNU dbm database routines (legacy support runtime version) 
+ GNU dbm ('gdbm') is a library of database functions that use extendible
+ hashing and works similarly to the standard UNIX 'dbm' functions.
+ .
+ The basic use of 'gdbm' is to store key/data pairs in a data file, thus
+ providing a persistent version of the 'dictionary' Abstract Data Type
+ ('hash' to perl programmers).
+ This package includes library files, required to run old programs,
+ that use legacy 'dbm' interface. For new programs, please use modern
+ interface, provided by libgdbm6t64 and libgdbm-dev.
+Filename: ./libgdbm-compat4t64.deb
+Size: 6796
+SHA256: e9ef750cc8ba426dee52f56aba0150e7e463b2658173bed8c4ca2927eec1c447
+
+Package: libgdbm6t64
+Source: gdbm
+Version: 1.26-1build1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Nicolas Mora <babelouest@debian.org>
+Installed-Size: 97
+Depends: libc6 (>= 2.38)
+Suggests: gdbm-l10n (= 1.26-1build1)
+Breaks: libgdbm6 (<< 1.26-1build1)
+Replaces: libgdbm6
+Provides: libgdbm6 (= 1.26-1build1)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://gnu.org/software/gdbm
+Description: GNU dbm database routines (runtime version) 
+ GNU dbm ('gdbm') is a library of database functions that use extendible
+ hashing and works similarly to the standard UNIX 'dbm' functions.
+ .
+ The basic use of 'gdbm' is to store key/data pairs in a data file, thus
+ providing a persistent version of the 'dictionary' Abstract Data Type
+ ('hash' to perl programmers).
+Filename: ./libgdbm6t64.deb
+Size: 36470
+SHA256: 0752eddff4c494d682f433cac2f1d25196f0a405eb8c6b0b10ec46432f6fec71
+
+Package: libgit2-1.9
+Source: libgit2
+Version: 1.9.1+ds-1ubuntu1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1391
+Depends: libc6 (>= 2.38), libgssapi-krb5-2 (>= 1.17), libpcre2-8-0 (>= 10.22), libssh2-1t64 (>= 1.7.0), libssl3t64 (>= 3.0.0), zlib1g (>= 1:1.1.4)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://libgit2.github.com/
+Description: low-level Git library
+ libgit2 is a portable, pure C implementation of the Git
+ distributed version control system core methods provided as a
+ re-entrant link-able library with a solid API.
+Original-Maintainer: Utkarsh Gupta <utkarsh@debian.org>
+Filename: ./libgit2-1.9.deb
+Size: 586720
+SHA256: dbd0062bea7f32c255dd8bd25c8df8a0737285ce26ee8da308ddbc78c462e322
+
+Package: libgnutls30t64
+Source: gnutls28
+Version: 3.8.12-2ubuntu1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 2452
+Depends: libc6 (>= 2.38), libgmp10 (>= 2:6.3.0+dfsg), libhogweed6t64 (>= 3.10), libidn2-0 (>= 2.0.0), libnettle8t64 (>= 3.10), libp11-kit0 (>= 0.25.1), libtasn1-6 (>= 4.14), libunistring5 (>= 1.1)
+Suggests: gnutls-bin
+Breaks: libgnutls30 (<< 3.8.12-2ubuntu1)
+Replaces: libgnutls30
+Provides: libgnutls30 (= 3.8.12-2ubuntu1)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.gnutls.org/
+Description: GNU TLS library - main runtime library
+ GnuTLS is a portable library which implements the Transport Layer
+ Security (TLS 1.0, 1.1, 1.2, 1.3) and Datagram
+ Transport Layer Security (DTLS 1.0, 1.2) protocols.
+ .
+ GnuTLS features support for:
+  - certificate path validation, as well as DANE and trust on first use.
+  - the Online Certificate Status Protocol (OCSP).
+  - public key methods, including RSA and Elliptic curves, as well as password
+    and key authentication methods such as SRP and PSK protocols.
+  - all the strong encryption algorithms, including AES and Camellia.
+  - CPU-assisted cryptography with VIA padlock and AES-NI instruction sets.
+  - HSMs and cryptographic tokens, via PKCS #11.
+ .
+ This package contains the main runtime library.
+Original-Maintainer: Debian GnuTLS Maintainers <pkg-gnutls-maint@lists.alioth.debian.org>
+Filename: ./libgnutls30t64.deb
+Size: 1033460
+SHA256: 0068e6a881ab327aff6c0f57357de7f397cb43302a39b10015123c1914f14d2e
+
+Package: libgssapi-krb5-2
+Source: krb5
+Version: 1.22.1-2ubuntu4
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 441
+Depends: libkrb5-3 (= 1.22.1-2ubuntu4), libc6 (>= 2.38), libcom-err2 (>= 1.43.9), libk5crypto3 (>= 1.20), libkrb5support0 (= 1.22.1-2ubuntu4)
+Suggests: krb5-doc, krb5-user
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://web.mit.edu/kerberos/
+Description: MIT Kerberos runtime libraries - krb5 GSS-API Mechanism
+ Kerberos is a system for authenticating users and services on a network.
+ Kerberos is a trusted third-party service.  That means that there is a
+ third party (the Kerberos server) that is trusted by all the entities on
+ the network (users and services, usually called "principals").
+ .
+ This is the MIT reference implementation of Kerberos V5.
+ .
+ This package contains the runtime library for the MIT Kerberos
+ implementation of GSS-API used by applications and Kerberos clients.
+Original-Maintainer: Sam Hartman <hartmans@debian.org>
+Filename: ./libgssapi-krb5-2.deb
+Size: 147034
+SHA256: e9329ba8c8c92b6cb10e3adf8bb75ed6289ada8e4f395550b3f1dc84f251f7ac
+
+Package: libhogweed6t64
+Source: nettle
+Version: 3.10.2-1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Magnus Holmgren <holmgren@debian.org>
+Installed-Size: 350
+Depends: libc6 (>= 2.14), libgmp10 (>= 2:6.3.0+dfsg), libnettle8t64
+Breaks: libhogweed6 (<< 3.10.2-1)
+Replaces: libhogweed6
+Provides: libhogweed6 (= 3.10.2-1)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.lysator.liu.se/~nisse/nettle/
+Description: low level cryptographic library (public-key cryptos)
+ Nettle is a cryptographic library that is designed to fit easily in more or
+ less any context: In crypto toolkits for object-oriented languages (C++,
+ Python, Pike, ...), in applications like LSH or GNUPG, or even in kernel
+ space.
+ .
+ It tries to solve a problem of providing a common set of cryptographic
+ algorithms for higher-level applications by implementing a
+ context-independent set of cryptographic algorithms. In that light, Nettle
+ doesn't do any memory allocation or I/O, it simply provides the
+ cryptographic algorithms for the application to use in any environment and
+ in any way it needs.
+ .
+ This package contains the asymmetric cryptographic algorithms, which,
+ require the GNU multiple precision arithmetic library (libgmp) for
+ their large integer computations.
+Filename: ./libhogweed6t64.deb
+Size: 200902
+SHA256: 1c8c808ab24ff3018ac886e3f311edee0f2d4d97d12d3908be52343e89807046
+
+Package: libidn2-0
+Source: libidn2
+Version: 2.3.8-4build1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian Libidn Team <help-libidn@gnu.org>
+Installed-Size: 228
+Depends: libc6 (>= 2.14), libunistring5 (>= 1.1)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.gnu.org/software/libidn/#libidn2
+Description: Internationalized domain names (IDNA2008/TR46) library
+ Libidn2 implements the revised algorithm for internationalized domain
+ names called IDNA2008/TR46.
+ .
+ This package contains runtime libraries.
+Filename: ./libidn2-0.deb
+Size: 67564
+SHA256: 92bdac0f443a648859d06dee3defb9c96864fd76df6cfe617ca70bb261344767
+
+Package: libjemalloc2
+Source: jemalloc
+Version: 5.3.0-4
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Faidon Liambotis <paravoid@debian.org>
+Installed-Size: 859
+Depends: libc6 (>= 2.34), libgcc-s1 (>= 3.3), libstdc++6 (>= 4.4)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://jemalloc.net/
+Description: general-purpose scalable concurrent malloc(3) implementation
+ A library providing a malloc(3) implementation for multi-threaded processes on
+ multi-processor systems.
+ .
+ Notable features are reduced lock contention, predictable low fragmentation,
+ and introspection with heap profiling.
+Filename: ./libjemalloc2.deb
+Size: 263476
+SHA256: df00a1d37c735bfb1830418efb721c2c0b79cd0a735c3d35e4015eb6a4d2683d
+
+Package: libjq1
+Source: jq
+Version: 1.8.1-4ubuntu1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 377
+Depends: libc6 (>= 2.39), libonig5 (>= 6.8.1)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://jqlang.github.io/jq
+Description: lightweight and flexible command-line JSON processor - shared library
+ jq is like sed for JSON data – you can use it to slice
+ and filter and map and transform structured data with
+ the same ease that sed, awk, grep and friends let you
+ play with text.
+ .
+ It is written in portable C, and it has minimal runtime
+ dependencies.
+ .
+ jq can mangle the data format that you have into the
+ one that you want with very little effort, and the
+ program to do so is often shorter and simpler than
+ you’d expect.
+ .
+ This package contains the shared library.
+Original-Maintainer: ChangZhuo Chen (陳昌倬) <czchen@debian.org>
+Filename: ./libjq1.deb
+Size: 145920
+SHA256: cd659a1afc56e433ba3ac2f1dcb9533f20eb3f3b950bc7a46da5bafb39b1f54a
+
+Package: libk5crypto3
+Source: krb5
+Version: 1.22.1-2ubuntu4
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 257
+Depends: libc6 (>= 2.38), libkrb5support0 (= 1.22.1-2ubuntu4)
+Suggests: krb5-doc, krb5-user
+Breaks: libgssapi-krb5-2 (<= 1.18~), libkrb5-3 (<= 1.18~)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://web.mit.edu/kerberos/
+Description: MIT Kerberos runtime libraries - Crypto Library
+ Kerberos is a system for authenticating users and services on a network.
+ Kerberos is a trusted third-party service.  That means that there is a
+ third party (the Kerberos server) that is trusted by all the entities on
+ the network (users and services, usually called "principals").
+ .
+ This is the MIT reference implementation of Kerberos V5.
+ .
+ This package contains the runtime cryptography libraries used by
+ applications and Kerberos clients.
+Original-Maintainer: Sam Hartman <hartmans@debian.org>
+Filename: ./libk5crypto3.deb
+Size: 82028
+SHA256: f8a985e1bc63f943db0ca9ada3309edfda4042a3023e36d80c6cf3e9591c557b
+
+Package: libkeyutils1
+Source: keyutils
+Version: 1.6.3-6ubuntu3
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 42
+Depends: libc6 (>= 2.38)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://git.kernel.org/pub/scm/linux/kernel/git/dhowells/keyutils.git
+Description: Linux Key Management Utilities (library)
+ Keyutils is a set of utilities for managing the key retention facility in the
+ kernel, which can be used by filesystems, block devices and more to gain and
+ retain the authorization and encryption keys required to perform secure
+ operations.
+ .
+ This package provides a wrapper library for the key management facility system
+ calls.
+Original-Maintainer: Christian Kastner <ckk@debian.org>
+Filename: ./libkeyutils1.deb
+Size: 10634
+SHA256: ea7d3cc642ffe2459c35a85c894f80e92499b9eba13bdcb225e0aa751c0970be
+
+Package: libkrb5-3
+Source: krb5
+Version: 1.22.1-2ubuntu4
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1050
+Depends: libkrb5support0 (= 1.22.1-2ubuntu4), libc6 (>= 2.38), libcom-err2 (>= 1.43.9), libk5crypto3 (>= 1.20), libkeyutils1 (>= 1.5.9), libssl3t64 (>= 3.0.0)
+Recommends: krb5-locales
+Suggests: krb5-doc, krb5-user
+Breaks: libapache2-mod-auth-kerb (<= 5.4-2.4)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://web.mit.edu/kerberos/
+Description: MIT Kerberos runtime libraries
+ Kerberos is a system for authenticating users and services on a network.
+ Kerberos is a trusted third-party service.  That means that there is a
+ third party (the Kerberos server) that is trusted by all the entities on
+ the network (users and services, usually called "principals").
+ .
+ This is the MIT reference implementation of Kerberos V5.
+ .
+ This package contains the runtime library for the main Kerberos v5 API
+ used by applications and Kerberos clients.
+Original-Maintainer: Sam Hartman <hartmans@debian.org>
+Filename: ./libkrb5-3.deb
+Size: 360752
+SHA256: bcba1775a914698ba5270f0febb1c47a3fceede86b17c574550d84e0b581dc0f
+
+Package: libkrb5support0
+Source: krb5
+Version: 1.22.1-2ubuntu4
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 136
+Depends: libc6 (>= 2.38)
+Breaks: krb5-admin-server (<< 1.20.1-4~), krb5-kdc (<< 1.20.1-4~), krb5-pkinit (<< 1.20.1-4~), krb5-user (<< 1.20.1-4~), libgssapi-krb5-2 (<< 1.20), libk5crypto3 (<< 1.20.1-4~), libkadm5clnt-mit9 (<< 1.13~alpha1-1), libkadm5srv-mit12 (<< 1.20.1-4~), libkadm5srv-mit9 (<< 1.13~alpha1-1), libkdb5-10t64 (<< 1.20.1-4~), libkdb5-8 (<< 1.16), libkrb5-3 (<< 1.20.1-4~)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://web.mit.edu/kerberos/
+Description: MIT Kerberos runtime libraries - Support library
+ Kerberos is a system for authenticating users and services on a network.
+ Kerberos is a trusted third-party service.  That means that there is a
+ third party (the Kerberos server) that is trusted by all the entities on
+ the network (users and services, usually called "principals").
+ .
+ This is the MIT reference implementation of Kerberos V5.
+ .
+ This package contains an internal runtime support library used by other
+ Kerberos libraries.
+Original-Maintainer: Sam Hartman <hartmans@debian.org>
+Filename: ./libkrb5support0.deb
+Size: 33284
+SHA256: f9cfb4ba27d0745cbfc7c064cc68f15ea3d6b144a4fd1da9c5f83fe30008aef7
+
+Package: libldap-common
+Source: openldap
+Version: 2.6.10+dfsg-1ubuntu5
+Architecture: all
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 99
+Section: libs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://www.openldap.org/
+Description: OpenLDAP common files for libraries
+ These are common files for the run-time libraries for the OpenLDAP
+ (Lightweight Directory Access Protocol) servers and clients.
+Original-Maintainer: Debian OpenLDAP Maintainers <pkg-openldap-devel@lists.alioth.debian.org>
+Filename: ./libldap-common.deb
+Size: 36036
+SHA256: 919b209f5040c1dca1d9c3912521e4bc476028c2e16905ab09347004a599a722
+
+Package: libldap2
+Source: openldap
+Version: 2.6.10+dfsg-1ubuntu5
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 568
+Depends: libc6 (>= 2.38), libsasl2-2 (>= 2.1.28+dfsg1), libssl3t64 (>= 3.0.0), libldap-common
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.openldap.org/
+Description: OpenLDAP libraries
+ These are the run-time libraries for the OpenLDAP (Lightweight Directory
+ Access Protocol) servers and clients.
+Original-Maintainer: Debian OpenLDAP Maintainers <pkg-openldap-devel@lists.alioth.debian.org>
+Filename: ./libldap2.deb
+Size: 204284
+SHA256: 8d3a361e8655a0ff4a390243059949fa6f22d42d0e266f58b57c124eb21d2993
+
+Package: libnettle8t64
+Source: nettle
+Version: 3.10.2-1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Magnus Holmgren <holmgren@debian.org>
+Installed-Size: 438
+Depends: libc6 (>= 2.17)
+Breaks: libnettle8 (<< 3.10.2-1)
+Replaces: libnettle8
+Provides: libnettle8 (= 3.10.2-1)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.lysator.liu.se/~nisse/nettle/
+Description: low level cryptographic library (symmetric and one-way cryptos)
+ Nettle is a cryptographic library that is designed to fit easily in more or
+ less any context: In crypto toolkits for object-oriented languages (C++,
+ Python, Pike, ...), in applications like LSH or GNUPG, or even in kernel
+ space.
+ .
+ It tries to solve a problem of providing a common set of cryptographic
+ algorithms for higher-level applications by implementing a
+ context-independent set of cryptographic algorithms. In that light, Nettle
+ doesn't do any memory allocation or I/O, it simply provides the
+ cryptographic algorithms for the application to use in any environment and
+ in any way it needs.
+ .
+ This package contains the symmetric and one-way cryptographic
+ algorithms. To avoid having this package depend on libgmp, the
+ asymmetric cryptos reside in a separate library, libhogweed.
+Filename: ./libnettle8t64.deb
+Size: 185378
+SHA256: 83a2a924c11759a2ed6e6f98f456d28e1b026974ce9e6e7ef12c9ac43b2d543e
+
+Package: libnghttp2-14
+Source: nghttp2
+Version: 1.68.0-2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Tomasz Buchert <tomasz@debian.org>
+Installed-Size: 195
+Depends: libc6 (>= 2.17)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://nghttp2.org/
+Description: library implementing HTTP/2 protocol (shared library)
+ This is an implementation of the Hypertext Transfer Protocol version
+ 2 in C. The framing layer of HTTP/2 is implemented as a reusable C
+ library.
+ .
+ This package installs a shared library.
+Filename: ./libnghttp2-14.deb
+Size: 70470
+SHA256: d2328ad5c97b9df2decbfdcd3a849cbf38f6c823aa96eef7fe2143b791aac96f
+
+Package: libonig5
+Source: libonig
+Version: 6.9.10-1build1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Jörg Frings-Fürst <debian@jff.email>
+Installed-Size: 652
+Depends: libc6 (>= 2.14)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/kkos/oniguruma
+Description: regular expressions library
+ Oniguruma is a library for working with regular expressions.
+ .
+ Different character encoding for every regular expression object can
+ be specified.
+Filename: ./libonig5.deb
+Size: 174350
+SHA256: 050ad79c8c02956d896407ff66fddcb24e114b307cde196a0226697cf643ef88
+
+Package: libp11-kit0
+Source: p11-kit
+Version: 0.26.2-2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian GnuTLS Maintainers <pkg-gnutls-maint@lists.alioth.debian.org>
+Installed-Size: 1931
+Depends: libc6 (>= 2.38), libffi8 (>= 3.4)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://p11-glue.github.io/p11-glue/p11-kit.html
+Description: library for loading and coordinating access to PKCS#11 modules - runtime
+ The p11-kit library provides a way to load and enumerate Public-Key
+ Cryptography Standard #11 modules, along with a standard configuration
+ setup for installing PKCS#11 modules so that they're discoverable. It
+ also solves problems with coordinating the use of PKCS#11 by different
+ components or libraries living in the same process.
+ .
+ This package contains the shared library required for applications loading
+ and accessing PKCS#11 modules.
+Filename: ./libp11-kit0.deb
+Size: 312508
+SHA256: e70d3422e24b267293215134458f340944bf10e92b27147594c69a7dd2823089
+
+Package: libperl5.40
+Source: perl
+Version: 5.40.1-7build1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Niko Tyni <ntyni@debian.org>
+Installed-Size: 29325
+Depends: libbz2-1.0, libc6 (>= 2.43), libcrypt1 (>= 1:4.1.0), libdb5.3t64, libgdbm-compat4t64 (>= 1.18-3), libgdbm6t64 (>= 1.21), zlib1g (>= 1:1.2.3.4), perl-modules-5.40 (>= 5.40.1-7build1)
+Suggests: sensible-utils
+Breaks: libcompress-raw-bzip2-perl (<< 2.212), libcompress-raw-zlib-perl (<< 2.212), libcompress-zlib-perl (<< 2.212), libdigest-md5-perl (<< 2.58.01), libdigest-sha-perl (<< 6.04), libencode-perl (<< 3.21), libfilter-perl (<< 1.64), libio-compress-base-perl (<< 2.212), libio-compress-bzip2-perl (<< 2.212), libio-compress-perl (<< 2.212), libio-compress-zlib-perl (<< 2.212), libmime-base64-perl (<< 3.16.01), libstorable-perl (<< 3.32), libsys-syslog-perl (<< 0.36), libthreads-perl (<< 2.40), libthreads-shared-perl (<< 1.69), libtime-hires-perl (<< 1.9777), libtime-piece-perl (<< 1.3401.01)
+Replaces: libarchive-tar-perl (<= 1.38-2), libcompress-raw-bzip2-perl (<< 2.212), libcompress-raw-zlib-perl (<< 2.212), libcompress-zlib-perl (<< 2.212), libdigest-md5-perl (<< 2.58.01), libdigest-sha-perl (<< 6.04), libencode-perl (<< 3.21), libio-compress-base-perl (<< 2.212), libio-compress-bzip2-perl (<< 2.212), libio-compress-perl (<< 2.212), libio-compress-zlib-perl (<< 2.212), libmime-base64-perl (<< 3.16.01), libmodule-corelist-perl (<< 2.14-2), libstorable-perl (<< 3.32), libsys-syslog-perl (<< 0.36), libthreads-perl (<< 2.40), libthreads-shared-perl (<< 1.69), libtime-hires-perl (<< 1.9777), libtime-piece-perl (<< 1.3401.01), perl (<< 5.22.0~), perl-base (<< 5.22.0~)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://dev.perl.org/perl5/
+Description: shared Perl library
+ This package contains the shared Perl library, used by applications
+ which embed a Perl interpreter.
+ .
+ It also contains the architecture-dependent parts of the standard
+ library (and depends on perl-modules-5.40 which contains the
+ architecture-independent parts).
+Filename: ./libperl5.40.deb
+Size: 4883628
+SHA256: 7562e7f3c551b2e005d71c5c20c5f34fa9d7926bf93e7eae4ab0a9f0ab061232
+
+Package: libpsl5t64
+Source: libpsl
+Version: 0.21.2-1.1build2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 108
+Depends: libidn2-0 (>= 0.16), libc6 (>= 2.38), libunistring5 (>= 1.1)
+Recommends: publicsuffix (>= 20150507)
+Breaks: libpsl5 (<< 0.21.2-1.1build2)
+Replaces: libpsl5
+Provides: libpsl5 (= 0.21.2-1.1build2)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/rockdaboot/libpsl
+Description: Library for Public Suffix List (shared libraries)
+ Libpsl allows checking domains against the Public Suffix List.
+ It can be used to avoid privacy-leaking 'super-cookies',
+ 'super domain' certificates, for domain highlighting purposes
+ sorting domain lists by site and more.
+ .
+ Please see https://publicsuffix.org for more detailed information.
+ .
+ This package contains runtime libraries.
+Original-Maintainer: Tim Rühsen <tim.ruehsen@gmx.de>
+Filename: ./libpsl5t64.deb
+Size: 59510
+SHA256: 1ae62705714f660ecdfd70273fce5b226b6cb7b9fe53776531799093edc99774
+
+Package: libpython3-stdlib
+Source: python3-defaults
+Version: 3.14.3-0ubuntu2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 26
+Depends: libpython3.14-stdlib (>= 3.14.3)
+Section: python
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.python.org/
+Description: interactive high-level object-oriented language (default python3 version)
+ This package contains the majority of the standard library for the Python
+ language (default python3 version).
+ .
+ This package is a dependency package, which depends on Debian's default
+ Python 3 version's standard library (currently v3.14).
+Original-Maintainer: Matthias Klose <doko@debian.org>
+Filename: ./libpython3-stdlib.deb
+Size: 8476
+SHA256: 75d0c4c28732f8e08d5da25a47676dbe923e4b15a8f7a77110ab370325889df5
+
+Package: libpython3.14-minimal
+Source: python3.14
+Version: 3.14.4-1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Matthias Klose <doko@debian.org>
+Installed-Size: 5642
+Depends: libc6 (>= 2.14), libssl3t64 (>= 3.4.0)
+Recommends: libpython3.14-stdlib
+Conflicts: binfmt-support (<< 1.1.2)
+Breaks: libpython3.14-stdlib (<< 3.13.1-3~)
+Replaces: libpython3.14-stdlib (<< 3.13.1-3~)
+Section: python
+Priority: optional
+Multi-Arch: same
+Description: Minimal subset of the Python language (version 3.14)
+ This package contains some essential modules. It is normally not
+ used on it's own, but as a dependency of python3.14-minimal.
+Filename: ./libpython3.14-minimal.deb
+Size: 915886
+SHA256: 3552dd7d4b8c6bf1b25dba129290fc46b6421197587e2e211aa0dbe5f8beea54
+
+Package: libpython3.14-stdlib
+Source: python3.14
+Version: 3.14.4-1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Matthias Klose <doko@debian.org>
+Installed-Size: 10093
+Depends: libpython3.14-minimal (= 3.14.4-1), media-types | mime-support, netbase, tzdata, libbz2-1.0, libc6 (>= 2.42), libdb5.3t64, libffi8 (>= 3.4), liblzma5 (>= 5.1.1alpha+20120614), libncursesw6 (>= 6.1), libreadline8t64 (>= 7.0~beta), libsqlite3-0 (>= 3.36.0), libtinfo6 (>= 6), libuuid1 (>= 2.20.1), libzstd1 (>= 1.5.5)
+Section: python
+Priority: optional
+Multi-Arch: same
+Description: Interactive high-level object-oriented language (standard library, version 3.14)
+ Python is a high-level, interactive, object-oriented language. Its 3.14 version
+ includes an extensive class library with lots of goodies for
+ network programming, system administration, sounds and graphics.
+ .
+ This package contains Python 3.14's standard library. It is normally not
+ used on its own, but as a dependency of python3.14.
+Filename: ./libpython3.14-stdlib.deb
+Size: 2405538
+SHA256: 3b73ea5df272886f6bca236798eea769b8bc2b99337a55a0ae5f779b310a918c
+
+Package: libreadline8t64
+Source: readline
+Version: 8.3-4
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Matthias Klose <doko@debian.org>
+Installed-Size: 494
+Depends: readline-common, libc6 (>= 2.38), libtinfo6 (>= 6)
+Breaks: libreadline8 (<< 8.3-4)
+Replaces: libreadline8
+Provides: libreadline8 (= 8.3-4)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://tiswww.case.edu/php/chet/readline/rltop.html
+Description: GNU readline and history libraries, run-time libraries
+ The GNU readline library aids in the consistency of user interface
+ across discrete programs that need to provide a command line
+ interface.
+ .
+ The GNU history library provides a consistent user interface for
+ recalling lines of previously typed input.
+Filename: ./libreadline8t64.deb
+Size: 164290
+SHA256: 260b3333e9f714252593b83fb31d2571097b64d337d0d7100aae7349029821fc
+
+Package: librtmp1
+Source: rtmpdump
+Version: 2.4+20151223.gitfa8646d.1-3
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+Installed-Size: 141
+Depends: libc6 (>= 2.38), libgmp10 (>= 2:6.3.0+dfsg), libgnutls30t64 (>= 3.8.1), libhogweed6t64, libnettle8t64, zlib1g (>= 1:1.1.4)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://rtmpdump.mplayerhq.hu/
+Description: toolkit for RTMP streams (shared library)
+ A small dumper for media content streamed over the RTMP protocol (like BBC's
+ iPlayer high quality streams). Supplying an RTMP URL will result in a dumped
+ flv file, which can be played/transcoded with standard tools.
+ .
+ This package contains the shared libraries, header files needed by
+ programs that want to use librtmp.
+Filename: ./librtmp1.deb
+Size: 58970
+SHA256: 77cbd0ddf7e7487079ec300ff7751322de5e7d67f0f46749591b78ff1442cbe8
+
+Package: libsasl2-2
+Source: cyrus-sasl2
+Version: 2.1.28+dfsg1-9ubuntu3
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 152
+Depends: libsasl2-modules-db (>= 2.1.28+dfsg1-9ubuntu3), libc6 (>= 2.38), libssl3t64 (>= 3.0.0)
+Recommends: libsasl2-modules (>= 2.1.28+dfsg1-9ubuntu3)
+Replaces: libsasl2
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.cyrusimap.org/sasl/
+Description: Cyrus SASL - authentication abstraction library
+ This is the Cyrus SASL API implementation, version 2.1.
+ .
+ SASL is the Simple Authentication and Security Layer, a method for
+ adding authentication support to connection-based protocols. To use
+ SASL, a protocol includes a command for identifying and
+ authenticating a user to a server and for optionally negotiating
+ protection of subsequent protocol interactions. If its use is
+ negotiated, a security layer is inserted between the protocol and the
+ connection. See RFC 2222 for more information.
+ .
+ Any of: ANONYMOUS, SCRAM, CRAM-MD5, DIGEST-MD5, GSSAPI (MIT or Heimdal
+ Kerberos 5), NTLM, OTP, PLAIN, or LOGIN can be used.
+Original-Maintainer: Debian Cyrus Team <team+cyrus@tracker.debian.org>
+Filename: ./libsasl2-2.deb
+Size: 53984
+SHA256: 11b9b2ce6702d86dd3dea60e08bd15255d7fd9545431a9e555eec47770404de0
+
+Package: libsasl2-modules-db
+Source: cyrus-sasl2
+Version: 2.1.28+dfsg1-9ubuntu3
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 75
+Depends: libc6 (>= 2.14), libdb5.3t64
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.cyrusimap.org/sasl/
+Description: Cyrus SASL - pluggable authentication modules (DB)
+ This is the Cyrus SASL API implementation, version 2.1. See package
+ libsasl2-2 and RFC 2222 for more information.
+ .
+ This package provides the DB plugin, which supports Berkeley DB lookups.
+Original-Maintainer: Debian Cyrus Team <team+cyrus@tracker.debian.org>
+Filename: ./libsasl2-modules-db.deb
+Size: 21098
+SHA256: 1de7b83844537091315210afb466ff2cd022874db5a6a785ce06b41bd3507eb3
+
+Package: libsqlite3-0
+Source: sqlite3
+Version: 3.46.1-9
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>
+Installed-Size: 1786
+Depends: libc6 (>= 2.38)
+Breaks: crowdsec (<< 1.4), python-migrate (<< 0.11.0-4~), python3-migrate (<< 0.11.0-4~)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.sqlite.org/
+Description: SQLite 3 shared library
+ SQLite is a C library that implements an SQL database engine.
+ Programs that link with the SQLite library can have SQL database
+ access without running a separate RDBMS process.
+Filename: ./libsqlite3-0.deb
+Size: 721902
+SHA256: ec2f5d6c903bad6b26d2b953489691b2e6f87cae66ff7bccbe61bb5f3b4b744c
+
+Package: libssh2-1t64
+Source: libssh2
+Version: 1.11.1-1build2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Nicolas Mora <babelouest@debian.org>
+Installed-Size: 453
+Depends: libc6 (>= 2.38), libssl3t64 (>= 3.0.0), zlib1g (>= 1:1.1.4)
+Breaks: libssh2-1 (<< 1.11.1-1build2)
+Replaces: libssh2-1
+Provides: libssh2-1 (= 1.11.1-1build2)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://libssh2.org/
+Description: SSH2 client-side library
+ libssh2 is a client-side C library implementing the SSH2 protocol.
+ It supports regular terminal, SCP and SFTP (v1-v5) sessions;
+ port forwarding, X11 forwarding; password, key-based and
+ keyboard-interactive authentication.
+ .
+ This package contains the runtime library.
+Filename: ./libssh2-1t64.deb
+Size: 137648
+SHA256: 63ece6297e34148e2cad22968059b7ac4e631b0ce2aaffa8424774fa2e02dacf
+
+Package: libstdc++6
+Source: gcc-16
+Version: 16-20260322-1ubuntu1
+Architecture: amd64
+Maintainer: Ubuntu Core developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 3256
+Depends: gcc-16-base (= 16-20260322-1ubuntu1), libc6 (>= 2.38), libgcc-s1 (>= 4.3)
+Conflicts: scim (<< 1.4.2-1)
+Breaks: gcc-4.3 (<< 4.3.6-1), gcc-4.4 (<< 4.4.6-4), gcc-4.5 (<< 4.5.3-2)
+Replaces: libstdc++6-16-dbg (<< 4.9.0-3)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://gcc.gnu.org/
+Description: GNU Standard C++ Library v3
+ This package contains an additional runtime library for C++ programs
+ built with the GNU compiler.
+ .
+ libstdc++-v3 is a complete rewrite from the previous libstdc++-v2, which
+ was included up to g++-2.95. The first version of libstdc++-v3 appeared
+ in g++-3.0.
+Original-Maintainer: Debian GCC Maintainers <debian-gcc@lists.debian.org>
+Filename: ./libstdc++6.deb
+Size: 842676
+SHA256: a32b9ad585e39bdc7bd15d1eae6293461e6d466859a1dd2f7862d1e40f89b9d8
+
+Package: libtasn1-6
+Version: 4.21.0-2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian GnuTLS Maintainers <pkg-gnutls-maint@lists.alioth.debian.org>
+Installed-Size: 127
+Depends: libc6 (>= 2.38)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.gnu.org/software/libtasn1/
+Description: Manage ASN.1 structures (runtime)
+ Manage ASN1 (Abstract Syntax Notation One) structures.
+ The main features of this library are:
+   * on-line ASN1 structure management that doesn't require any C code
+     file generation.
+   * off-line ASN1 structure management with C code file generation
+     containing an array.
+   * DER (Distinguish Encoding Rules) encoding
+   * no limits for INTEGER and ENUMERATED values
+ .
+ This package contains runtime libraries.
+Filename: ./libtasn1-6.deb
+Size: 45272
+SHA256: 59c74951324ead0ff77ab945d561feb1b21bc189b793600b8e2b7cf4d39b1ee5
+
+Package: libunistring5
+Source: libunistring
+Version: 1.3-2build1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Jörg Frings-Fürst <debian@jff.email>
+Installed-Size: 2081
+Depends: libc6 (>= 2.34)
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.gnu.org/software/libunistring/
+Description: Unicode string library for C
+ The 'libunistring' library implements Unicode strings (in the UTF-8,
+ UTF-16, and UTF-32 encodings), together with functions for Unicode
+ characters (character names, classifications, properties) and
+ functions for string processing (formatted output, width, word
+ breaks, line breaks, normalization, case folding, regular
+ expressions).
+ .
+ This package contains the shared library.
+Filename: ./libunistring5.deb
+Size: 610496
+SHA256: 88c0163f1acb384abde07641b7e13fcaea36e0a3b88fc57a653779fc429fc46a
+
+Package: media-types
+Version: 14.0.0build1
+Architecture: all
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Mime-Support Packagers <team+debian-mimesupport-packagers@tracker.debian.org>
+Installed-Size: 99
+Breaks: mime-support (<< 3.65)
+Replaces: mime-support (<< 3.65)
+Section: net
+Priority: standard
+Multi-Arch: foreign
+Description: List of standard media types and their usual file extension
+ This package installs the configuration file /etc/mime.types, that lists
+ standard media types (originally known as "MIME" types) and their usual file
+ extension.  This provides a simple way for programs to have a first guess at a
+ file's content.  On standard Debian desktop systems, one will also find more
+ sophisticated tools, for instance provided by the "file" and "xdg-utils"
+ packages.
+ .
+ The /etc/mime.types file is compiled by hand using mostly information provided
+ by the Internet Assigned Numbers Authority (IANA).
+Filename: ./media-types.deb
+Size: 31434
+SHA256: f3412d08032210541d25c4e00fa492ce527af245ac9bec2e543d81a59b4426aa
+
+Package: netbase
+Version: 6.5build1
+Architecture: all
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Marco d'Itri <md@linux.it>
+Installed-Size: 35
+Breaks: ebtables (<< 2.0.11-2)
+Replaces: ebtables (<< 2.0.11-2)
+Section: admin
+Priority: important
+Multi-Arch: foreign
+Description: Basic TCP/IP networking system
+ This package provides the necessary infrastructure for basic TCP/IP based
+ networking.
+ .
+ In particular, it supplies common name-to-number mappings in /etc/services,
+ /etc/rpc, /etc/protocols and /etc/ethertypes.
+Filename: ./netbase.deb
+Size: 13036
+SHA256: f008e39aada379d64166153d5e37ccc4f18b3e334babb9e32c4da9b4396ee733
+
+Package: perl-modules-5.40
+Source: perl
+Version: 5.40.1-7build1
+Architecture: all
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Niko Tyni <ntyni@debian.org>
+Installed-Size: 19982
+Depends: perl-base (>= 5.40.1-1)
+Recommends: perl (>= 5.40.1-1)
+Conflicts: perl-modules (<< 5.22.0~)
+Breaks: libansicolor-perl (<< 5.01), libarchive-tar-perl (<< 3.02.001), libattribute-handlers-perl (<< 1.03), libautodie-perl (<< 2.37), libcpan-meta-perl (<< 2.150010), libcpan-meta-requirements-perl (<< 2.143), libcpan-meta-yaml-perl (<< 0.018), libdigest-perl (<< 1.20), libexperimental-perl (<< 0.032), libextutils-cbuilder-perl (<< 0.280240), libextutils-command-perl (<< 7.70), libextutils-install-perl (<< 2.22), libextutils-parsexs-perl (<< 3.510000), libfile-spec-perl (<< 3.9100), libhttp-tiny-perl (<< 0.088), libi18n-langtags-perl (<< 0.45), libio-zlib-perl (<< 1.15), libjson-pp-perl (<< 4.16000), liblocale-maketext-perl (<< 1.33), liblocale-maketext-simple-perl (<< 0.21.01), libmath-bigint-perl (<< 2.003002), libmath-complex-perl (<< 1.6200), libmodule-corelist-perl (<< 5.20250118.40), libmodule-load-conditional-perl (<< 0.74), libmodule-load-perl (<< 0.36), libmodule-metadata-perl (<< 1.000038), libnet-perl (<< 1:3.15), libnet-ping-perl (<< 2.76), libparams-check-perl (<< 0.38), libparent-perl (<< 0.241), libparse-cpan-meta-perl (<< 2.150010), libperl-ostype-perl (<< 1.010), libpod-escapes-perl (<< 1.07), libpod-simple-perl (<< 3.45), libterm-table-perl (<< 0.018), libtest-harness-perl (<< 3.48), libtest-simple-perl (<< 1.302199), libtest-tester-perl (<< 1.302199), libtest-use-ok-perl (<< 1.302199), libtest2-suite-perl (<< 0.000162), libtext-balanced-perl (<< 2.06), libthread-queue-perl (<< 3.14), libtime-local-perl (<< 1.3500), libunicode-collate-perl (<< 1.31), libversion-perl (<< 1:0.9930), maildirsync (<< 1.2-2.1), perl (<< 5.40.1~), podlators-perl (<< 5.01.02)
+Replaces: libansicolor-perl (<< 5.01), libarchive-tar-perl (<< 3.02.001), libattribute-handlers-perl (<< 1.03), libautodie-perl (<< 2.37), libcpan-meta-perl (<< 2.150010), libcpan-meta-requirements-perl (<< 2.143), libcpan-meta-yaml-perl (<< 0.018), libdigest-perl (<< 1.20), libexperimental-perl (<< 0.032), libextutils-cbuilder-perl (<< 0.280240), libextutils-command-perl (<< 7.70), libextutils-install-perl (<< 2.22), libextutils-parsexs-perl (<< 3.510000), libfile-spec-perl (<< 3.9100), libhttp-tiny-perl (<< 0.088), libi18n-langtags-perl (<< 0.45), libio-zlib-perl (<< 1.15), libjson-pp-perl (<< 4.16000), liblocale-maketext-perl (<< 1.33), liblocale-maketext-simple-perl (<< 0.21.01), libmath-bigint-perl (<< 2.003002), libmath-complex-perl (<< 1.6200), libmodule-corelist-perl (<< 5.20250118.40), libmodule-load-conditional-perl (<< 0.74), libmodule-load-perl (<< 0.36), libmodule-metadata-perl (<< 1.000038), libnet-perl (<< 1:3.15), libnet-ping-perl (<< 2.76), libparams-check-perl (<< 0.38), libparent-perl (<< 0.241), libparse-cpan-meta-perl (<< 2.150010), libperl-ostype-perl (<< 1.010), libpod-escapes-perl (<< 1.07), libpod-simple-perl (<< 3.45), libterm-table-perl (<< 0.018), libtest-harness-perl (<< 3.48), libtest-simple-perl (<< 1.302199), libtest-tester-perl (<< 1.302199), libtest-use-ok-perl (<< 1.302199), libtest2-suite-perl (<< 0.000162), libtext-balanced-perl (<< 2.06), libthread-queue-perl (<< 3.14), libtime-local-perl (<< 1.3500), libunicode-collate-perl (<< 1.31), libversion-perl (<< 1:0.9930), perl-base (<< 5.22.0~), perl-modules, podlators-perl (<< 5.01.02)
+Provides: perl-modules
+Section: libs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://dev.perl.org/perl5/
+Description: Core Perl modules
+ Architecture independent Perl modules.  These modules are part of Perl and
+ required if the `perl' package is installed.
+ .
+ Note that this package only exists to save archive space and should be
+ considered an internal implementation detail of the `perl' package.
+ Other packages should not depend on `perl-modules-5.40' directly, they
+ should use `perl' (which depends on `perl-modules-5.40') instead.
+Filename: ./perl-modules-5.40.deb
+Size: 3211706
+SHA256: 1f40a027bc0b31bec572baadb8d9dff7477e4fe00fa389a33a2e5f78607301b6
+
+Package: perl
+Version: 5.40.1-7build1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Niko Tyni <ntyni@debian.org>
+Installed-Size: 835
+Depends: perl-base (= 5.40.1-7build1), perl-modules-5.40 (>= 5.40.1-7build1), libperl5.40 (= 5.40.1-7build1)
+Recommends: netbase
+Suggests: perl-doc, libterm-readline-gnu-perl | libterm-readline-perl-perl, make, libtap-harness-archive-perl
+Conflicts: libjson-pp-perl (<< 2.27200-2)
+Breaks: apt-show-versions (<< 0.22.10), libdist-inkt-perl (<< 0.024-5), libmarc-charset-perl (<< 1.35-3), libperl-dev (<< 5.24.0~), perl-doc (<< 5.40.1-1), perl-modules-5.22, perl-modules-5.24, perl-modules-5.26 (<< 5.26.2-5)
+Replaces: perl-base (<< 5.36.0-2), perl-modules (<< 5.22.0~)
+Provides: libansicolor-perl (= 5.01), libarchive-tar-perl (= 3.02.001), libattribute-handlers-perl (= 1.03), libautodie-perl (= 2.37), libcompress-raw-bzip2-perl (= 2.212), libcompress-raw-zlib-perl (= 2.212), libcompress-zlib-perl (= 2.212), libcpan-meta-perl (= 2.150010), libcpan-meta-requirements-perl (= 2.143), libcpan-meta-yaml-perl (= 0.018), libdigest-md5-perl (= 2.58.01), libdigest-perl (= 1.20), libdigest-sha-perl (= 6.04), libencode-perl (= 3.21), libexperimental-perl (= 0.032), libextutils-cbuilder-perl (= 0.280240), libextutils-command-perl (= 7.70), libextutils-install-perl (= 2.22), libextutils-parsexs-perl (= 3.510000), libfile-spec-perl (= 3.9100), libhttp-tiny-perl (= 0.088), libi18n-langtags-perl (= 0.45), libio-compress-base-perl (= 2.212), libio-compress-bzip2-perl (= 2.212), libio-compress-perl (= 2.212), libio-compress-zlib-perl (= 2.212), libio-zlib-perl (= 1.15), libjson-pp-perl (= 4.16000), liblocale-maketext-perl (= 1.33), liblocale-maketext-simple-perl (= 0.21.01), libmath-bigint-perl (= 2.003002), libmath-complex-perl (= 1.6200), libmime-base64-perl (= 3.16.01), libmodule-corelist-perl (= 5.20250118.40), libmodule-load-conditional-perl (= 0.74), libmodule-load-perl (= 0.36), libmodule-metadata-perl (= 1.000038), libnet-perl (= 1:3.15), libnet-ping-perl (= 2.76), libparams-check-perl (= 0.38), libparent-perl (= 0.241), libparse-cpan-meta-perl (= 2.150010), libperl-ostype-perl (= 1.010), libpod-escapes-perl (= 1.07), libpod-simple-perl (= 3.45), libstorable-perl (= 3.32), libsys-syslog-perl (= 0.36), libterm-table-perl (= 0.018), libtest-harness-perl (= 3.48), libtest-simple-perl (= 1.302199), libtest-tester-perl (= 1.302199), libtest-use-ok-perl (= 1.302199), libtext-balanced-perl (= 2.06), libthread-queue-perl (= 3.14), libthreads-perl (= 2.40), libthreads-shared-perl (= 1.69), libtime-hires-perl (= 1.9777), libtime-local-perl (= 1.3500), libtime-piece-perl (= 1.3401.01), libunicode-collate-perl (= 1.31), libversion-perl (= 1:0.9930), libversion-requirements-perl, podlators-perl (= 5.01.02)
+Section: perl
+Priority: standard
+Multi-Arch: allowed
+Homepage: https://dev.perl.org/perl5/
+Description: Larry Wall's Practical Extraction and Report Language
+ Perl is a highly capable, feature-rich programming language with over
+ 20 years of development. Perl 5 runs on over 100 platforms from
+ portables to mainframes. Perl is suitable for both rapid prototyping
+ and large scale development projects.
+ .
+ Perl 5 supports many programming styles, including procedural,
+ functional, and object-oriented. In addition to this, it is supported
+ by an ever-growing collection of reusable modules which accelerate
+ development. Some of these modules include Web frameworks, database
+ integration, networking protocols, and encryption. Perl provides
+ interfaces to C and C++ for custom extension development.
+Filename: ./perl.deb
+Size: 262182
+SHA256: b1def6b47f4f45852e4f79127fad9b947e2b9c1d5e2282e986b8bdb0ddd51b24
+
+Package: python3-minimal
+Source: python3-defaults
+Version: 3.14.3-0ubuntu2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 110
+Pre-Depends: python3.14-minimal (>= 3.14.3)
+Section: python
+Priority: optional
+Multi-Arch: allowed
+Homepage: https://www.python.org/
+Description: minimal subset of the Python language (default python3 version)
+ This package contains the interpreter and some essential modules.  It's used
+ in the boot process for some basic tasks.
+ See /usr/share/doc/python3.14-minimal/README.Debian for a list of the modules
+ contained in this package.
+Cnf-Visible-Pkgname: python3
+Original-Maintainer: Matthias Klose <doko@debian.org>
+Filename: ./python3-minimal.deb
+Size: 25808
+SHA256: d5f37616b30209d8c10c4a705d7bf9558ca21e058fc2b2bd2ffcf37a74a42861
+
+Package: python3.14-minimal
+Source: python3.14
+Version: 3.14.4-1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Matthias Klose <doko@debian.org>
+Installed-Size: 7394
+Pre-Depends: libc6 (>= 2.38)
+Depends: libpython3.14-minimal (= 3.14.4-1), libexpat1 (>= 2.7.2), zlib1g (>= 1:1.2.0)
+Recommends: python3.14
+Suggests: binfmt-support
+Conflicts: binfmt-support (<< 1.1.2)
+Section: python
+Priority: optional
+Multi-Arch: allowed
+Description: Minimal subset of the Python language (version 3.14)
+ This package contains the interpreter and some essential modules.  It can
+ be used in the boot process for some basic tasks.
+ See /usr/share/doc/python3.14-minimal/README.Debian for a list of the modules
+ contained in this package.
+Cnf-Visible-Pkgname: python3.14
+Filename: ./python3.14-minimal.deb
+Size: 2579068
+SHA256: 7c25ce41fc15cd737664bea334cd941ecd0c64b3f51523c44c51254e7dfd7926
+
+Package: python3.14
+Version: 3.14.4-1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Matthias Klose <doko@debian.org>
+Installed-Size: 912
+Depends: python3.14-minimal (= 3.14.4-1), libpython3.14-stdlib (= 3.14.4-1), media-types | mime-support, tzdata
+Recommends: ca-certificates
+Suggests: python3.14-venv, python3.14-doc, binutils
+Breaks: python3-all (<< 3.6.5~rc1-1), python3-dev (<< 3.6.5~rc1-1), python3-venv (<< 3.6.5-2)
+Section: python
+Priority: optional
+Multi-Arch: allowed
+Description: Interactive high-level object-oriented language (version 3.14)
+ Python is a high-level, interactive, object-oriented language. Its 3.14 version
+ includes an extensive class library with lots of goodies for
+ network programming, system administration, sounds and graphics.
+Filename: ./python3.14.deb
+Size: 830274
+SHA256: 243b02ca4ce4008daad2cda307b21e1f39cda04b2e46a087ea6fc41592c2690a
+
+Package: python3
+Source: python3-defaults
+Version: 3.14.3-0ubuntu2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 80
+Pre-Depends: python3-minimal (= 3.14.3-0ubuntu2)
+Depends: python3.14 (>= 3.14.3), libpython3-stdlib (= 3.14.3-0ubuntu2)
+Suggests: python3-doc (>= 3.14.3-0ubuntu2), python3-tk (>= 3.14.3), python3-venv (>= 3.14.3-0ubuntu2)
+Conflicts: python3-distutils
+Replaces: python3-minimal (<< 3.1.2-2)
+Provides: python3-profiler, python3-supported-max (= 3.14), python3-supported-min (= 3.14)
+Section: python
+Priority: optional
+Multi-Arch: allowed
+Homepage: https://www.python.org/
+Description: interactive high-level object-oriented language (default python3 version)
+ Python, the high-level, interactive object oriented language,
+ includes an extensive class library with lots of goodies for
+ network programming, system administration, sounds and graphics.
+ .
+ This package is a dependency package, which depends on Debian's default
+ Python 3 version (currently v3.14).
+Original-Maintainer: Matthias Klose <doko@debian.org>
+Filename: ./python3.deb
+Size: 22938
+SHA256: 1ff88ad587f9e52e9f333ab00ae0babea93ac5222fc6909039c4190affe1d574
+
+Package: readline-common
+Source: readline
+Version: 8.3-4
+Architecture: all
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Matthias Klose <doko@debian.org>
+Installed-Size: 81
+Suggests: readline-doc
+Conflicts: libreadline-common, libreadline5 (<< 5.0-11)
+Replaces: libreadline-common, libreadline4 (<< 4.3-16), libreadline5 (<< 5.0-11)
+Section: utils
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://tiswww.case.edu/php/chet/readline/rltop.html
+Description: GNU readline and history libraries, common files
+ The GNU readline library aids in the consistency of user interface
+ across discrete programs that need to provide a command line
+ interface.
+ .
+ The GNU history library provides a consistent user interface for
+ recalling lines of previously typed input.
+Filename: ./readline-common.deb
+Size: 61514
+SHA256: 53cdc5a963bbdda938f8996496a5e78bcf484e6e41a2ef2c0f8cf566808f71f5
+
+Package: ripgrep
+Source: rust-ripgrep
+Version: 15.1.0-1ubuntu1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 5210
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), libpcre2-8-0 (>= 10.22)
+Static-Built-Using: rust-aho-corasick (= 1.1.4-1), rust-anyhow (= 1.0.101-1), rust-bstr (= 1.12.0-1), rust-cfg-if (= 1.0.4-1), rust-crossbeam-deque (= 0.8.6-1), rust-crossbeam-epoch (= 0.9.18-1), rust-crossbeam-utils (= 0.8.21-1), rust-defaults (= 1.93.0ubuntu1), rust-encoding-rs (= 0.8.35-1), rust-encoding-rs-io (= 0.1.7-1), rust-globset (= 0.4.18-1), rust-grep (= 0.4.1-1), rust-grep-cli (= 0.1.12-1), rust-grep-matcher (= 0.1.8-1), rust-grep-pcre2 (= 0.1.9-1), rust-grep-printer (= 0.3.1-1), rust-grep-regex (= 0.1.14-1), rust-grep-searcher (= 0.1.16-1), rust-ignore (= 0.4.25-1), rust-itoa (= 1.0.15-1), rust-lexopt (= 0.3.1-1), rust-libc (= 0.2.178-2), rust-log (= 0.4.29-1), rust-memchr (= 2.7.6-1), rust-memmap2 (= 0.9.8-1), rust-pcre2 (= 0.2.9-1), rust-pcre2-sys (= 0.2.9-1), rust-regex-automata (= 0.4.13-1), rust-regex-syntax (= 0.8.6-1), rust-ryu (= 1.0.22-1), rust-same-file (= 1.0.6-2), rust-serde (= 1.0.228-3), rust-serde-core (= 1.0.228-2), rust-serde-json (= 1.0.145-2), rust-termcolor (= 1.4.1-2), rust-textwrap (= 0.16.2-1), rust-walkdir (= 2.5.0-2)
+Section: utils
+Priority: optional
+Homepage: https://github.com/BurntSushi/ripgrep
+Description: Recursively searches directories for a regex pattern
+ ripgrep is a line-oriented search tool that recursively searches your current
+ directory for a regex pattern while respecting your gitignore rules and
+ automatically skip hidden files/directories (smart filtering) and binary files.
+ ripgrep is similar to other popular search tools like The Silver Searcher, ack
+ and grep.
+ .
+ ripgrep is generally faster than both The Silver Searcher and GNU grep. It
+ defaults to recursive directory search and won't search files ignored by your
+ `.gitignore` files. Use ripgrep if you like speed, filtering by default, fewer
+ bugs, and Unicode support.
+ .
+ On the other hand, if you like multiline search, then ripgrep may not quite
+ meet your needs (yet), and it will never support fancy regex features such as
+ backreferences or lookaround
+Original-Maintainer: Debian Rust Maintainers <pkg-rust-maintainers@alioth-lists.debian.net>
+Filename: ./ripgrep.deb
+Size: 1566270
+SHA256: 80a254cd0471985cc712bac42a8b5809d4a58932ef9a50e64a1f7cdb224b7a90
+
+Package: starship
+Version: 1.22.1-9ubuntu1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 7038
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2)
+Recommends: fonts-font-awesome, fonts-material-design-icons-iconfont, fonts-weather-icons
+Static-Built-Using: rust-defaults (= 1.93.1ubuntu1)
+Section: utils
+Priority: optional
+Multi-Arch: allowed
+Homepage: https://starship.rs
+Description: fast and customizable shell prompt
+ Starship is a shell prompt that is fast and configurable, and works on most
+ common shells. It shows information from various sources in a way easy to
+ grasp at a glance, including but not limited to: the hostname/username/cwd
+ trio, git, project language and runtime.
+Original-Maintainer: Debian Rust Maintainers <pkg-rust-maintainers@alioth-lists.debian.net>
+Filename: ./starship.deb
+Size: 2371132
+SHA256: c3b9f260fb1d54fe4793d4c3c313d9358082b0b0e557a158117b27ea740cc1e9
+
+Package: tmux
+Version: 3.6a-2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Sebastien Delafond <seb@debian.org>
+Installed-Size: 1275
+Depends: libc6 (>= 2.42), libevent-core-2.1-7t64 (>= 2.1.8-stable), libjemalloc2 (>= 2.1.1), libsystemd0 (>= 237), libtinfo6 (>= 6.5)
+Section: admin
+Priority: optional
+Homepage: https://github.com/tmux/tmux/wiki
+Description: terminal multiplexer
+ tmux enables a number of terminals (or windows) to be accessed and
+ controlled from a single terminal like screen. tmux runs as a
+ server-client system. A server is created automatically when necessary
+ and holds a number of sessions, each of which may have a number of
+ windows linked to it. Any number of clients may connect to a session,
+ or the server may be controlled by issuing commands with tmux.
+ Communication takes place through a socket, by default placed in /tmp.
+ Moreover tmux provides a consistent and well-documented command
+ interface, with the same syntax whether used interactively, as a key
+ binding, or from the shell. It offers a choice of vim or Emacs key
+ layouts.
+Filename: ./tmux.deb
+Size: 518724
+SHA256: 083d4a74bd25dc7bf30284d7fb9cb2d4978e8647fc43fa9ffee9a2d9ffdfa4f5
+
+Package: tzdata
+Version: 2026a-3ubuntu1
+Architecture: all
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1360
+Depends: debconf (>= 0.5) | debconf-2.0
+Breaks: rust-coreutils (<< 0.5.0), tzdata-legacy (= 2023c-8), tzdata-legacy (= 2023c-9)
+Replaces: tzdata-legacy (= 2023c-8), tzdata-legacy (= 2023c-9)
+Provides: tzdata-forky
+Section: localization
+Priority: required
+Multi-Arch: foreign
+Homepage: https://www.iana.org/time-zones
+Description: time zone and daylight-saving time data
+ This package contains data required for the implementation of
+ standard local time for many representative locations around the
+ globe. It is updated periodically to reflect changes made by
+ political bodies to time zone boundaries, UTC offsets, and
+ daylight-saving rules.
+Original-Maintainer: GNU Libc Maintainers <debian-glibc@lists.debian.org>
+Filename: ./tzdata.deb
+Size: 193718
+SHA256: 88bfe1faddda7b905746429af8ee26ac5ace881c8fb9a994de8b54572445e728
+
+Package: unzip
+Version: 6.0-29ubuntu1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 416
+Depends: libbz2-1.0, libc6 (>= 2.34)
+Suggests: zip
+Section: utils
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://infozip.sourceforge.net/UnZip.html
+Description: De-archiver for .zip files
+ InfoZIP's unzip program. With the exception of multi-volume archives
+ (ie, .ZIP files that are split across several disks using PKZIP's /& option),
+ this can handle any file produced either by PKZIP, or the corresponding
+ InfoZIP zip program.
+ .
+ This version supports encryption.
+Original-Maintainer: Santiago Vila <sanvila@debian.org>
+Filename: ./unzip.deb
+Size: 179964
+SHA256: 1f6f2bdcde84641e89c9367a7a99d90e990efa3e487a8d625241c2f9c55db5f4
+
+Package: zoxide
+Source: rust-zoxide
+Version: 0.9.8-1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian Rust Maintainers <pkg-rust-maintainers@alioth-lists.debian.net>
+Installed-Size: 1195
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2)
+Built-Using: rust-nix (= 0.30.1-3), rust-option-ext (= 0.2.0-1)
+Static-Built-Using: rust-aliasable (= 0.1.3-4), rust-anstream (= 0.6.20-1), rust-anstyle (= 1.0.11-1), rust-anstyle-parse (= 0.2.1-1), rust-anstyle-query (= 1.0.0-1), rust-anyhow (= 1.0.99-1), rust-askama (= 0.12.1-4), rust-askama-escape (= 0.10.3-1), rust-bincode (= 1.3.3-1), rust-bitflags (= 2.9.4-3), rust-cfg-if (= 1.0.3-2), rust-clap (= 4.5.48-4), rust-clap-builder (= 4.5.48-2), rust-clap-lex (= 0.7.4-1), rust-color-print (= 0.3.7-1), rust-colorchoice (= 1.0.0-1), rust-defaults (= 1.88.0ubuntu1), rust-dirs (= 5.0.1-1), rust-dirs-sys (= 0.4.1-1), rust-dunce (= 1.0.5-1), rust-fastrand (= 2.3.0-1), rust-glob (= 0.3.2-1), rust-libc (= 0.2.175-2), rust-nix (= 0.30.1-3), rust-option-ext (= 0.2.0-1), rust-ouroboros (= 0.18.5-1), rust-serde (= 1.0.219-1), rust-static-assertions (= 1.1.0-1), rust-strsim (= 0.11.1-1), rust-utf8parse (= 0.2.1-1)
+Section: utils
+Priority: optional
+Homepage: https://github.com/ajeetdsouza/zoxide
+Description: Smarter cd command for your terminal
+ This package contains the following binaries built from the Rust crate
+ "zoxide":
+  - zoxide
+Filename: ./zoxide.deb
+Size: 454714
+SHA256: bdb83a311f7297237b6beffd020ae88ac82c85fb88954305c59a33d17b7c15d5
+
+Package: zsh-common
+Source: zsh
+Version: 5.9-8ubuntu3
+Architecture: all
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 16248
+Recommends: zsh
+Suggests: zsh-doc
+Breaks: zsh-doc (<= 5.8-7~)
+Replaces: zsh (<= 5.0.2-1), zsh-doc (<= 5.8-7~)
+Section: shells
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://www.zsh.org/
+Description: architecture independent files for Zsh
+ Zsh is a UNIX command interpreter (shell) usable as an
+ interactive login shell and as a shell script command
+ processor. Of the standard shells, zsh most closely resembles
+ ksh but includes many enhancements. Zsh has command-line editing,
+ built-in spelling correction, programmable command completion,
+ shell functions (with autoloading), a history mechanism, and a
+ host of other features.
+ .
+ This package contains the common zsh files shared by all
+ architectures.
+Original-Maintainer: Debian Zsh Maintainers <pkg-zsh-devel@lists.alioth.debian.org>
+Filename: ./zsh-common.deb
+Size: 4167926
+SHA256: 91eeb8ea91acb7fe46b252eb7ff44888906edaaaba4c3c46b06f503b1a5704f2
+
+Package: zsh
+Version: 5.9-8ubuntu3
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 2449
+Depends: zsh-common (= 5.9-8ubuntu3), libc6 (>= 2.38), libcap2 (>= 1:2.10), libtinfo6 (>= 6), debianutils (>= 5.3-1~)
+Recommends: libgdbm6t64 (>= 1.16), libncursesw6 (>= 6), libpcre2-8-0 (>= 10.22)
+Suggests: zsh-doc
+Section: shells
+Priority: optional
+Homepage: https://www.zsh.org/
+Description: shell with lots of features
+ Zsh is a UNIX command interpreter (shell) usable as an
+ interactive login shell and as a shell script command
+ processor. Of the standard shells, zsh most closely resembles
+ ksh but includes many enhancements. Zsh has command-line editing,
+ built-in spelling correction, programmable command completion,
+ shell functions (with autoloading), a history mechanism, and a
+ host of other features.
+Original-Maintainer: Debian Zsh Maintainers <pkg-zsh-devel@lists.alioth.debian.org>
+Filename: ./zsh.deb
+Size: 818058
+SHA256: f863e8039e5a5c02a24424f9a6af81f8129187cff9283864152d0091d0cc0c10
+

@@ -1,0 +1,110 @@
+# ══════════════════════════════════════════════════════════════════
+#  20-history.zsh — чистая и полезная история
+#
+#   1. Команды с токенами/паролями НЕ пишутся в файл истории и в историю проекта
+#      (в текущей сессии стрелкой ↑ они остаются доступны — можно поправить и повторить).
+#   2. Мусор (ls, cd, clear, exit…) не засоряет историю.
+#   3. Alt+R — поиск по командам, выполненным именно В ЭТОМ ПРОЕКТЕ (git-репозиторий или папка).
+#      hist [-a] [текст] — то же из командной строки (-a — по всем проектам).
+#
+#  Свои секреты — в ~/.zshrc.local:
+#    ZSH_SECRET_PATTERNS+=('регулярка')        # ERE, регистр важен
+#    ZSH_SECRET_PATTERNS_CI+=('регулярка')     # без учёта регистра
+# ══════════════════════════════════════════════════════════════════
+
+typeset -g ZSH_DIRHIST="${ZSH_CACHE:-$HOME/.cache/zsh}/dirhist.tsv"   # время<TAB>корень проекта<TAB>команда
+[[ -d ${ZSH_DIRHIST:h} ]] || mkdir -p "${ZSH_DIRHIST:h}"
+
+typeset -ga ZSH_SECRET_PATTERNS ZSH_SECRET_PATTERNS_CI ZSH_HIST_IGNORE
+ZSH_SECRET_PATTERNS=(
+  'AKIA[0-9A-Z]{16}'                              # ключ AWS
+  'gh[pousr]_[A-Za-z0-9]{30,}'                    # токен GitHub
+  'github_pat_[A-Za-z0-9_]{30,}'
+  'glpat-[A-Za-z0-9_-]{15,}'                      # токен GitLab
+  'xox[abprs]-[A-Za-z0-9-]{10,}'                  # токен Slack
+  'sk-[A-Za-z0-9_-]{20,}'                         # ключи в стиле OpenAI / Anthropic
+  'AIza[0-9A-Za-z_-]{30,}'                        # ключ Google API
+  'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.'   # JWT
+  '-----BEGIN [A-Z ]*PRIVATE KEY-----'            # приватный ключ
+)
+ZSH_SECRET_PATTERNS_CI=(
+  '(password|passwd|passphrase|secret|token|api[_-]?key|apikey|credential)[a-z0-9_]*[[:space:]]*[=:][[:space:]]*[^[:space:]]{4,}'
+  '--(password|passwd|pass|token|secret|api-key|apikey)[= ][^[:space:]]{3,}'
+  '(authorization|bearer)[: ]+[a-z0-9._~+/=-]{15,}'
+  '[a-z][a-z0-9+.-]*://[^/[:space:]:@]+:[^/[:space:]@]+@'                    # user:pass@host
+  '(mysql|mysqldump|mariadb|mysqladmin)[[:space:]]+[^;&|]*[[:space:]]-p[^[:space:]]+'
+  '(curl|wget)[[:space:]]+[^;&|]*(-u|--user)[[:space:]]+[^[:space:]]+:[^[:space:]]+'
+  'sshpass[[:space:]]+-p'
+  'export[[:space:]]+[a-z_]*(key|token|secret|password|passwd|pass)[a-z_]*='
+)
+ZSH_HIST_IGNORE=(ls ll la l lt cd pwd clear c exit q reload zhelp history h fg bg jobs d .. ... -)
+
+_hist_is_secret() {
+  local line=$1 lc=${(L)1} re
+  for re in "${ZSH_SECRET_PATTERNS[@]}";    do [[ $line =~ $re ]] && return 0; done
+  for re in "${ZSH_SECRET_PATTERNS_CI[@]}"; do [[ $lc   =~ $re ]] && return 0; done
+  return 1
+}
+
+# Хук zshaddhistory: 1 — не сохранять совсем, 2 — только в память сессии (не в файл).
+_hist_hook() {
+  local line=${1%$'\n'}
+  [[ -n ${line//[[:space:]]/} ]] || return 1
+  if _hist_is_secret "$line"; then
+    print -P "%F{244}🔒 похоже на секрет — в историю не записано%f"
+    return 2
+  fi
+  # мусор — только в память сессии: стрелка ↑ его находит, а в файл истории он не попадает
+  [[ $line == cd || $line == cd\ * || ${ZSH_HIST_IGNORE[(Ie)$line]} -gt 0 ]] && return 2
+  if [[ $line != *$'\n'* && $line != ' '* ]]; then       # история проекта: однострочные, без «пробельных»
+    _proj_root
+    print -r -- "${EPOCHSECONDS}"$'\t'"${REPLY}"$'\t'"${line//$'\t'/ }" >>| "$ZSH_DIRHIST"
+  fi
+  return 0
+}
+add-zsh-hook zshaddhistory _hist_hook
+
+# История проекта не растёт бесконечно: больше ~3 МБ — оставляем последние 15 000 строк.
+_hist_trim() {
+  setopt local_options extended_glob
+  if [[ -n $ZSH_DIRHIST(#qN.Lm+3) ]]; then
+    tail -n 15000 "$ZSH_DIRHIST" >| "$ZSH_DIRHIST.tmp" && mv -f "$ZSH_DIRHIST.tmp" "$ZSH_DIRHIST"
+  fi
+}
+_hist_trim; unfunction _hist_trim
+
+# Список команд проекта: новые сверху, без повторов. $1 = корень (пусто — все проекты).
+_hist_list() {
+  R="$1" awk -F'\t' '
+    ENVIRON["R"]=="" || $2==ENVIRON["R"] { a[++n]=$3 }
+    END { for (i=n; i>=1; i--) if (!seen[a[i]]++) print a[i] }' "$ZSH_DIRHIST" 2>/dev/null
+}
+
+# Alt+R — выбрать команду из истории проекта (то, что уже набрано, станет фильтром)
+proj-history() {
+  (( $+commands[fzf] )) || { zle -M "нужен fzf (install.sh его ставит)"; return 0; }
+  [[ -s $ZSH_DIRHIST ]] || { zle -M "история проекта пока пуста"; return 0; }
+  _proj_root; local root=$REPLY sel
+  sel=$(_hist_list "$root" | fzf --no-sort --reverse --height=50% --border=rounded \
+        --prompt="${root:t}> " --header="команды, выполненные в ${root/#$HOME/~}" --query="$LBUFFER") \
+    || { zle reset-prompt; return 0; }
+  [[ -n $sel ]] && { BUFFER=$sel; CURSOR=${#BUFFER}; }
+  zle reset-prompt
+}
+zle -N proj-history
+bindkey '^[r' proj-history
+
+# hist [-a] [текст] — то же из командной строки; выбранная команда окажется в строке ввода
+hist() {
+  local all="" root="" sel p="все проекты"
+  [[ $1 == -a ]] && { all=1; shift; }
+  (( $+commands[fzf] )) || { print "нужен fzf"; return 1; }
+  [[ -s $ZSH_DIRHIST ]] || { print "история проектов пока пуста"; return 1; }
+  if [[ -z $all ]]; then _proj_root; root=$REPLY; p=${root:t}; fi
+  sel=$(_hist_list "$root" | fzf --no-sort --reverse --height=60% --border=rounded \
+        --query="$*" --prompt="$p> ") || return 0
+  [[ -n $sel ]] && print -z -- "$sel"
+}
+
+zdoc hist "поиск по истории проекта: hist [-a] [текст]  (-a — по всем проектам)"
+zkey "Alt+R" "история команд ЭТОГО проекта (fzf; набранное — фильтр)"

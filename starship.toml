@@ -1,0 +1,144 @@
+# ~/.config/starship.toml — powerline-промпт: коротко, красиво, информативно
+# Нужен Nerd Font в терминале (например JetBrainsMono Nerd Font).
+#
+#  ⚡ root@host  ~/proj   main  !2 ?1          слева: кто ты, где ты, git
+#                              ⏱ 12s ✘ 1  14:05   справа: время, длительность, код ошибки
+#
+# «Кто ты» рисуется из переменных ZSH_WHO_USER / ZSH_WHO_ROOT, которые ставит ~/.zshrc:
+# для root плашка красная с ⚡, для обычного пользователя — тёмная с зелёным текстом.
+# По SSH к имени добавляется @хост сам. Всегда показывать хост: ZSH_PROMPT_HOST=1 в ~/.zshrc.local.
+
+"$schema" = 'https://starship.rs/config-schema.json'
+add_newline = true
+command_timeout = 500
+
+# ВАЖНО: right_format — это настройка верхнего уровня. Её нельзя класть после какой-либо [секции],
+# иначе она станет «ключом секции» (так было в [aws] — отсюда была ошибка «Unknown key»).
+format = """
+${env_var.ZSH_PROD}\
+${env_var.ZSH_WHO_ROOT}${env_var.ZSH_WHO_USER}\
+$directory\
+$git_branch$git_status$git_state\
+$kubernetes\
+"""
+
+right_format = """\
+$cmd_duration$status$jobs\
+$terraform$aws$python$nodejs$golang$rust$docker_context$nix_shell\
+$time\
+"""
+
+# ── Красная плашка на боевых машинах (хост с prod в имени или команда «prod on») ──
+[env_var.ZSH_PROD]
+variable = "ZSH_PROD"
+format = '[ ⚠ PROD ](bold fg:#eceff4 bg:#bf616a)[](fg:#bf616a) '
+
+# ── Кто ты: root — красная плашка с ⚡, обычный пользователь — тёмная ──
+[env_var.ZSH_WHO_ROOT]
+variable = "ZSH_WHO_ROOT"
+format = '[ $env_value ](bold fg:#eceff4 bg:#bf616a)[](fg:#bf616a bg:#5e81ac)'
+
+[env_var.ZSH_WHO_USER]
+variable = "ZSH_WHO_USER"
+format = '[ $env_value ](bold fg:#a3be8c bg:#434c5e)[](fg:#434c5e bg:#5e81ac)'
+
+# ── Где ты ──
+[directory]
+style = "bold fg:#eceff4 bg:#5e81ac"
+truncation_length = 3
+truncate_to_repo = true
+truncation_symbol = "…/"
+read_only = " 🔒"
+format = '[ $path$read_only ]($style)[](fg:#5e81ac) '
+
+# ── Git: ветка плашкой, состояние (!2 ?1 ⇡1) — цветным текстом рядом ──
+[git_branch]
+symbol = " "
+format = '[ $symbol$branch ](bold fg:#2e3440 bg:#b48ead)[](fg:#b48ead) '
+
+[git_status]
+style = "bold #ebcb8b"
+format = '([$all_status$ahead_behind]($style) )'
+conflicted = "=${count}"
+ahead = "⇡${count}"
+behind = "⇣${count}"
+diverged = "⇕⇡${ahead_count}⇣${behind_count}"
+untracked = "?${count}"
+modified = "!${count}"
+staged = "+${count}"
+deleted = "✘${count}"
+stashed = '\$${count}'
+
+[git_state]
+format = '[\($state( $progress_current/$progress_total)\)]($style) '
+style = "bold #d08770"
+
+# ── Kubernetes: показывается в папках с манифестами/чартами; prod-контексты — красным ──
+[kubernetes]
+disabled = false
+format = '[ $symbol$context( \($namespace\)) ]($style) '
+symbol = "☸ "
+style = "bold fg:#2e3440 bg:#88c0d0"
+detect_files = ["Chart.yaml", "kustomization.yaml", "skaffold.yaml", "helmfile.yaml"]
+detect_folders = ["k8s", "kubernetes", "helm", "charts", "manifests"]
+
+[[kubernetes.contexts]]
+context_pattern = ".*(prod|prd|production|live).*"
+style = "bold fg:#eceff4 bg:#bf616a"
+symbol = "☸ ⚠ "
+
+# ── Справа ──
+[cmd_duration]
+min_time = 3000              # показывать только если команда шла дольше 3 сек
+format = "[⏱ $duration]($style) "
+style = "yellow"
+
+[status]
+disabled = false
+format = "[✘ $status]($style) "
+style = "bold red"
+
+[jobs]
+symbol = "⚙"
+format = "[$symbol$number]($style) "
+style = "bold blue"
+
+[terraform]
+format = "[$symbol$workspace]($style) "
+
+[aws]
+format = '[$symbol($profile )(\($region\) )]($style)'
+style = "bold yellow"
+
+[python]
+format = '[(${symbol}${pyenv_prefix}(${version} )(\($virtualenv\) ))]($style)'
+symbol = " "
+style = "yellow"
+
+[nodejs]
+detect_extensions = []        # только package.json/.nvmrc — иначе любой test.js включает значок Node
+format = "[$symbol($version )]($style)"
+symbol = " "
+style = "green"
+
+[golang]
+format = "[$symbol($version )]($style)"
+symbol = " "
+
+[rust]
+format = "[$symbol($version )]($style)"
+symbol = " "
+
+[docker_context]
+format = "[$symbol$context]($style) "
+symbol = " "
+only_with_files = true
+
+[nix_shell]
+format = "[$symbol$state]($style) "
+symbol = " "
+
+[time]
+disabled = false
+time_format = "%H:%M"
+format = '[](fg:#434c5e)[ $time ](fg:#d8dee9 bg:#434c5e)'

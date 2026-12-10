@@ -1,0 +1,2 @@
+// Keep repository messages on separate lines when the terminal is resized.
+Binary::apt::quiet "1";

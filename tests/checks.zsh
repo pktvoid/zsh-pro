@@ -1,0 +1,139 @@
+# Запускается из vmtest.sh как  zsh -i checks.zsh  (после загрузки ~/.zshrc).
+# ZLE тут нет, поэтому виджеты проверяются по наличию и привязкам, а логика — вызовом функций.
+integer FAILS=0
+ok()   { print -r -- "  ok   $*"; }
+bad()  { print -r -- "  FAIL $*"; (( FAILS++ )); }
+want() { local exp=$1 got=$2 what=$3; [[ $got == "$exp" ]] && ok "$what" || bad "$what (ждали «$exp», получили «$got»)"; }
+
+print -r -- "-- программы"
+for c in zsh git fzf bat fd eza zoxide starship tmux grc rg jq; do
+  (( $+commands[$c] )) && ok "$c ${${(f)"$($c --version 2>/dev/null)"}[1]}" || print "  нет  $c"
+done
+
+print -r -- "-- старт: отложенные действия (ZPRO_ON_START)"
+want "_guard_detect_prod _dirs_start _sys_login_brief _zpro_first_welcome" "${ZPRO_ON_START[*]}" "очередь старта"
+(( ${precmd_functions[(Ie)_zpro_start]} )) && ok "_zpro_start в precmd" || bad "_zpro_start не в precmd"
+_zpro_start
+(( ${precmd_functions[(Ie)_zpro_start]} )) && bad "_zpro_start не снял себя" || ok "_zpro_start выполнился один раз"
+want "_nt_precmd" "${precmd_functions[1]}" "_nt_precmd первый в precmd"
+
+print -r -- "-- функции и алиасы"
+for f in please up psg fcd fe fgb extract mkcd bak cmd zhelp guard prod hist sysbrief netcheck killport \
+         sshf sshm zshtime zshprof gstandup gteam gfix note notes remind devsetup clip copypath copylast zpalette; do
+  (( $+functions[$f] )) || bad "нет функции $f"
+done
+ok "функции на месте (если выше нет FAIL)"
+(( $+aliases[please] )) && bad "please всё ещё алиас" || ok "please — функция"
+
+print -r -- "-- виджеты и клавиши"
+for w in accept-line _guard_orig_accept_line proj-history zpalette-widget snippet-widget sudo-toggle copy-buffer; do
+  (( $+widgets[$w] )) && ok "виджет $w" || bad "нет виджета $w"
+done
+want "user:_guard_accept_line" "$widgets[accept-line]" "accept-line перехвачен защитой"
+for k in '^[r' '^[/' '^G' '^[s' '^Xy' '^R' '^T' '^I'; do print -r -- "  $(bindkey "$k")"; done
+
+print -r -- "-- защита (guard)"
+gt() { _guard_reason "$1" && print -r -- warn || print -r -- pass; }
+for c in 'rm -rf /' 'rm -rf ~' 'rm -rf *' 'sudo rm -rf / --no-preserve-root' 'git push --force' 'git push -f origin main' \
+         'git reset --hard HEAD~3' 'DROP TABLE users;' 'delete from users' 'curl -fsSL x.sh | sudo bash' \
+         'dd if=x of=/dev/sda' 'shutdown -h now' 'systemctl stop sshd' 'find . -name "*.tmp" -delete' 'docker compose down -v' \
+         ':(){ :|:& };:' 'crontab -r'; do
+  want warn "$(gt "$c")" "предупредит: $c"
+done
+for c in 'rm -rf ./build' 'rm file.txt' 'git push --force-with-lease' 'git push' 'ls -la' 'echo rm -rf /' \
+         'grep -r "DROP TABLE" .' 'delete from users where id=1' 'kubectl get pods' 'man shutdown' 'git status'; do
+  want pass "$(gt "$c")" "пропустит: $c"
+done
+s=$(guard); [[ $s == *1* ]] && bad "guard печатает «1»: $s" || ok "статус guard: ${s%%$'\n'*}"
+guard off >/dev/null; s=$(guard); [[ $s == *выключена* && $s != *1* ]] && ok "guard off: ${s%%$'\n'*}" || bad "guard off: $s"
+guard on >/dev/null
+prod on >/dev/null; s=$(prod); [[ $s == *ВКЛ* && $s != *ВКЛ1* ]] && ok "prod on: $s" || bad "prod on: $s"
+want warn "$(gt 'systemctl restart nginx')" "в PROD предупредит: systemctl restart nginx"
+prod off >/dev/null; want pass "$(gt 'systemctl restart nginx')" "без PROD пропустит: systemctl restart nginx"
+ZSH_PROD_REGEX='(^|[^a-z])(myhost)([^a-z]|$)'; HOST_SAVE=$HOST; HOST=web-myhost-1
+unset ZSH_PROD; _guard_detect_prod; want 1 "$ZSH_PROD" "свой ZSH_PROD_REGEX учитывается"
+HOST=$HOST_SAVE; unset ZSH_PROD
+
+print -r -- "-- история: секреты и мусор"
+for c in 'export GITHUB_TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123456789' 'mysql -uroot -pS3cret db' \
+         'curl https://bob:hunter2@example.com' 'aws configure set aws_secret_access_key=abcd1234' 'psql --password=qwerty123'; do
+  _hist_is_secret "$c" && ok "секрет: $c" || bad "не распознан секрет: $c"
+done
+for c in 'ls -la' 'git commit -m "fix token parsing"' 'echo password'; do
+  _hist_is_secret "$c" && bad "ложное срабатывание: $c" || ok "не секрет: $c"
+done
+ZSH_DIRHIST_SAVE=$ZSH_DIRHIST; ZSH_DIRHIST=$(mktemp)
+_hist_hook $'ls\n' >/dev/null; want 2 $? "ls → только в память сессии (код 2)"
+_hist_hook $'make build\n' >/dev/null; want 0 $? "обычная команда сохраняется (код 0)"
+_hist_hook $'export API_KEY=abcdef123456\n' >/dev/null; want 2 $? "секрет → не в файл (код 2)"
+want "make build" "$(_hist_list "$(_proj_root; print -r -- $REPLY)")" "история проекта содержит только make build"
+rm -f "$ZSH_DIRHIST"; ZSH_DIRHIST=$ZSH_DIRHIST_SAVE
+
+print -r -- "-- папки: venv и сводка git"
+T=$(mktemp -d); cd $T
+git init -q repo && cd repo && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m 'первый коммит' && print x > f.txt
+_BRIEF_ROOT=""; out=$(_dirs_brief); [[ $out == *"$(git branch --show-current)"* && $out == *±1* ]] && ok "сводка git: ${out//$'\e'\[[0-9;]#m/}" || bad "сводка git: $out"
+mkdir -p .venv/bin && print 'VIRTUAL_ENV=$PWD/.venv; export VIRTUAL_ENV; deactivate(){ unset VIRTUAL_ENV; unfunction deactivate; }' > .venv/bin/activate
+_dirs_venv; want "$PWD/.venv" "$VIRTUAL_ENV" "venv включился"
+cd $T; _dirs_venv; want "" "$VIRTUAL_ENV" "venv выключился при выходе"
+mkdir -p 'a[1]/.venv/bin' && cp repo/.venv/bin/activate 'a[1]/.venv/bin/' && cd 'a[1]'
+_dirs_venv; want "$PWD/.venv" "$VIRTUAL_ENV" "venv в папке со [скобками]"
+cd $T; _dirs_venv
+
+print -r -- "-- файлы"
+cd $T; mkdir -p arch/d && print hi > arch/d/x && tar czf a.tgz -C arch d && rm -rf arch
+mkdir out && cd out && extract ../a.tgz && [[ -f d/x ]] && ok "extract .tgz" || bad "extract .tgz"
+extract ../nope.xyz >/dev/null 2>&1; want 1 $? "extract: несуществующий файл → код 1"
+print > ../w.unknown; extract ../w.unknown >/dev/null; want 1 $? "extract: неизвестный формат → код 1"
+cd $T; up_dir=$PWD; mkdir -p 1/2/3 && cd 1/2/3 && up 3 && want "$up_dir" "$PWD" "up 3"
+(( $+parameters[i] )) && bad "up оставил глобальную i" || ok "up не мусорит переменными"
+psg >/dev/null 2>&1; want 1 $? "psg без аргумента → подсказка"
+
+print -r -- "-- заметки, напоминания, буфер"
+ZSH_NOTES_DIR=$T/notes; note "тестовая заметка" >/dev/null
+s=$(notes тестовая); [[ $s == *тестовая* ]] && ok "note/notes" || bad "note/notes: $s"
+s=$(remind 2x 2>&1); [[ $s == *формат* ]] && ok "remind проверяет формат" || bad "remind: $s"
+s=$(print -n привет | clip 2>&1); [[ $s == *6* ]] && ok "clip: $s" || bad "clip: $s"
+
+print -r -- "-- палитра"
+n=$(zpalette | wc -l); (( n > 50 )) && ok "палитра: $n строк" || bad "палитра: всего $n строк"
+zpalette | awk -F'\t' 'NF!=3' | head -3 | sed 's/^/  кривая строка: /'
+
+print -r -- "-- snippets / cmd"
+(( ${#ZSH_SNIPPETS} > 10 )) && ok "сниппетов: ${#ZSH_SNIPPETS}" || bad "сниппеты не загрузились"
+
+print -r -- "-- сеть и система"
+sysbrief
+netcheck example.com
+s=$(killport 65432 2>&1); [[ $s == *никто* ]] && ok "killport свободного порта: $s" || bad "killport: $s"
+
+print -r -- "-- starship"
+if (( $+commands[starship] )); then
+  s=$(ZSH_PROD=1 STARSHIP_LOG=warn starship prompt 2>&1); [[ $s == *PROD* ]] && ok "плашка PROD появляется" || bad "нет плашки PROD"
+  e=$(STARSHIP_LOG=warn starship prompt 2>&1 >/dev/null); [[ -z $e ]] && ok "starship без ошибок конфига" || bad "starship: $e"
+  # Каждый модуль из конфига читается отдельно: «Unknown key» (опечатка или ключ не в той секции) всплывёт здесь
+  _sc=${STARSHIP_CONFIG:-$HOME/.config/starship.toml}; e=""
+  for m in ${(f)"$(grep -o '^\[[a-z_]*\]' $_sc | tr -d '[]')"}; do
+    e+=$(STARSHIP_LOG=warn starship module $m 2>&1 >/dev/null)
+  done
+  [[ -z $e ]] && ok "все секции starship.toml без предупреждений" || bad "starship.toml: $e"
+  [[ -n $(STARSHIP_LOG=warn starship prompt --right 2>/dev/null) ]] && ok "правая часть промпта (время и т.д.) рисуется" || bad "правая часть промпта пустая — right_format не на верхнем уровне?"
+  s=$(ZSH_WHO_USER="me@host" ZSH_WHO_ROOT= starship prompt 2>&1); [[ $s == *me@host* ]] && ok "плашка пользователя в промпте" || bad "нет плашки пользователя"
+  s=$(ZSH_WHO_ROOT="⚡ root@host" starship prompt 2>&1); [[ $s == *root@host* ]] && ok "плашка root в промпте" || bad "нет плашки root"
+fi
+
+print -r -- "-- tmux.conf"
+if (( $+commands[tmux] )); then
+  # ошибки конфига source-file печатает в stderr (при new-session они ушли бы в окно сессии)
+  e=$(tmux -L zsh-pro-test -f /dev/null new-session -d -s t 2>&1; tmux -L zsh-pro-test source-file ~/.tmux.conf 2>&1; tmux -L zsh-pro-test kill-server 2>/dev/null)
+  [[ -z $e ]] && ok "tmux.conf загружается без ошибок" || bad "tmux: $e"
+fi
+
+print -r -- "-- скорость старта"
+zshtime 2>&1
+print -r -- "-- самое медленное при старте (zprof)"
+zshprof 12
+
+cd ~; rm -rf $T
+print; (( FAILS )) && print "ИТОГ: $FAILS проверок не прошло" || print "ИТОГ: все проверки прошли"
+(( FAILS == 0 ))

@@ -1,0 +1,65 @@
+# ═══ 00-core: общие помощники для остальных модулей ═══════════════════════
+# Подключается первым (модули грузятся по порядку имён файлов).
+
+autoload -Uz add-zsh-hook is-at-least
+zmodload zsh/datetime 2>/dev/null            # даёт $EPOCHSECONDS без запуска date
+
+# Справочник для палитры команд (Alt+/):
+#   zdoc имя "описание"      — команда/функция
+#   zkey "клавиши" "описание" — горячая клавиша
+typeset -gA ZDOC ZKEYS
+zdoc() { ZDOC[$1]="$2"; }
+zkey() { ZKEYS[$1]="$2"; }
+
+# Корень проекта: ближайшая папка с .git вверх по дереву (без запуска git — мгновенно).
+# Результат в $REPLY. Код 0 — нашли репозиторий; код 1 — не репозиторий, тогда REPLY=$PWD.
+_proj_root() {
+  local d=$PWD
+  while [[ $d != / ]]; do
+    [[ -e $d/.git ]] && { REPLY=$d; return 0; }
+    d=${d:h}
+  done
+  REPLY=$PWD
+  return 1
+}
+
+# Вопрос «да/нет» (по умолчанию — нет): _ask "Удалить?" && …
+_ask() {
+  local r
+  read -q "r?$1 [y/N] "; local rc=$?
+  print
+  return $rc
+}
+
+# Мы на удалённой машине по SSH?
+_is_ssh() { [[ -n $SSH_CONNECTION || -n $SSH_TTY ]]; }
+
+# Уведомление: системное (notify-send / osascript) + звонок терминала + OSC 9.
+# OSC 9 доходит до твоего компьютера даже через SSH и tmux (iTerm2, WezTerm, Windows Terminal, kitty).
+_notify() {                          # _notify "текст" ["заголовок"]
+  local msg=$1 title=${2:-zsh}
+  if (( $+commands[notify-send] )) && [[ -n $DISPLAY$WAYLAND_DISPLAY ]]; then
+    notify-send -a zsh "$title" "$msg" 2>/dev/null
+  elif (( $+commands[osascript] )); then
+    osascript -e "display notification \"${msg//\"/\\\"}\" with title \"${title//\"/\\\"}\"" 2>/dev/null
+  fi
+  {
+    print -n '\a'
+    if [[ -n $TMUX ]]; then
+      printf '\ePtmux;\e\e]9;%s\a\e\\' "$msg"
+    else
+      printf '\e]9;%s\a' "$msg"
+    fi
+  } 2>/dev/null >/dev/tty
+  return 0
+}
+
+# Действия при старте, которые должны видеть ~/.zshrc.local (он грузится ПОСЛЕ модулей):
+# модули кладут сюда имена функций, они выполняются один раз перед первым промптом.
+typeset -ga ZPRO_ON_START
+_zpro_start() {
+  add-zsh-hook -d precmd _zpro_start
+  local f; for f in $ZPRO_ON_START; do $f; done
+  return 0
+}
+add-zsh-hook precmd _zpro_start
