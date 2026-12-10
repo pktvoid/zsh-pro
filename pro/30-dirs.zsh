@@ -1,7 +1,7 @@
 # ══════════════════════════════════════════════════════════════════
 #  30-dirs.zsh — терминал знает, где ты находишься
 #
-#   • вошёл в папку с .venv/ или venv/ — окружение включается само, вышел — выключается
+#   • авто-venv включается для явно доверенных каталогов
 #   • вошёл в git-репозиторий — одна строка сводки: ветка, ↑↓ к серверу, изменения, последний коммит
 #   • после cd — короткий список файлов (если их не слишком много)
 #
@@ -17,7 +17,7 @@ _dirs_venv() {
   local v="" root d=${PWD:A} n
   if [[ $ZSH_AUTO_VENV == 1 ]]; then
     for root in "${ZSH_TRUSTED_PROJECTS[@]}"; do
-      [[ -n $root && ( $d == "${root:A}" || $d == "${root:A}/"* ) ]] || continue
+      [[ $root == /* && ( $d == "${root:A}" || $d == "${root:A}/"* ) ]] || continue
       for n in .venv venv; do
         [[ -f $root/$n/bin/activate ]] && { v=${root:A}/$n; break 2; }
       done
@@ -41,7 +41,6 @@ _dirs_venv() {
 
 # Сводка по репозиторию: один вызов git, с таймаутом (в огромных репозиториях cd не зависает).
 _dirs_brief() {
-  setopt localoptions nopromptsubst
   [[ -n $ZSH_REPO_BRIEF ]] || return 0
   _proj_root || { _BRIEF_ROOT=""; return 0; }
   local root=$REPLY
@@ -49,7 +48,7 @@ _dirs_brief() {
   _BRIEF_ROOT=$root
   (( $+commands[git] )) || return 0
   local -a tmo status_lines; (( $+commands[timeout] )) && tmo=(timeout 2)
-  local st head br last ahead=0 behind=0 dirty=0 out
+  local st head br last ahead=0 behind=0 dirty=0
   st=$(${tmo[@]} git -C "$root" status --porcelain=v1 -b 2>/dev/null) || return 0
   status_lines=("${(@f)st}")
   head=${status_lines[1]:3}                        # «main...origin/main [ahead 1, behind 2]»
@@ -59,12 +58,13 @@ _dirs_brief() {
   dirty=$(( ${#status_lines} - 1 ))
   last=$(${tmo[@]} git -C "$root" log -1 --format='%cr · %s' 2>/dev/null)
   br=${br//[[:cntrl:]]/}; last=${last//[[:cntrl:]]/}
-  out="%F{magenta} ${br//\%/%%}%f"
-  (( ahead ))  && out+=" %F{green}↑$ahead%f"
-  (( behind )) && out+=" %F{red}↓$behind%f"
-  if (( dirty )); then out+=" %F{yellow}±$dirty%f"; else out+=" %F{green}✔%f"; fi
-  [[ -n $last ]] && out+=" %F{244}· ${${last[1,72]}//\%/%%}%f"
-  print -rP -- "  $out"
+  printf '  %s %s%s' "${(%):-%F{magenta}}" "$br" "${(%):-%f}"
+  (( ahead ))  && printf ' %s↑%d%s' "${(%):-%F{green}}" "$ahead" "${(%):-%f}"
+  (( behind )) && printf ' %s↓%d%s' "${(%):-%F{red}}" "$behind" "${(%):-%f}"
+  if (( dirty )); then printf ' %s±%d%s' "${(%):-%F{yellow}}" "$dirty" "${(%):-%f}"
+  else print -nP ' %F{green}✔%f'; fi
+  [[ -n $last ]] && printf ' %s· %s%s' "${(%):-%F{244}}" "${last[1,72]}" "${(%):-%f}"
+  print
   return 0
 }
 

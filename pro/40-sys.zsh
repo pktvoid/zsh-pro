@@ -183,8 +183,8 @@ netcheck() {
       vr=${${(f)sc}[(r)*Verify return code*]}; vr=${vr##*: }
       if [[ -n $endts ]]; then
         days=$(( (endts - EPOCHSECONDS) / 86400 ))
-        if   (( days < 0 ));  then print -r -- "  $NO сертификат  ПРОСРОЧЕН ${days#-} дн. назад"
-        elif (( days < 14 )); then print -r -- "  $NO сертификат  истекает через $days дн. ($end)"
+        if   (( days < 0 ));  then failed=1; print -r -- "  $NO сертификат  ПРОСРОЧЕН ${days#-} дн. назад"
+        elif (( days < 14 )); then print -r -- "  $IN сертификат  истекает через $days дн. ($end)"
         elif (( days < 30 )); then print -r -- "  $IN сертификат  истекает через $days дн. ($end)"
         else print -r -- "  $OK сертификат  ещё $days дн. (до $end)"; fi
       else print -r -- "  $IN сертификат  действует до $end"; fi
@@ -240,7 +240,7 @@ _ssh_pick() {
     --preview 'ssh -G {} 2>/dev/null | grep -iE "^(hostname|user|port|identityfile|proxyjump|localforward) "' \
     --preview-window=right:50%
 }
-sshf() { local h; h=$(_ssh_pick) || return 0; [[ -n $h ]] || return 0; print -P "%F{cyan}→ ssh ${h//\%/%%}%f"; ssh "$h" "$@"; }
+sshf() { local h; h=$(_ssh_pick) || return 0; [[ -n $h ]] || return 0; printf '→ ssh %s\n' "${h//[[:cntrl:]]/}"; ssh "$h" "$@"; }
 sshm() {
   local h=$1; [[ -n $h ]] && shift
   [[ -n $h ]] || { h=$(_ssh_pick) || return 0; [[ -n $h ]] || return 0; }

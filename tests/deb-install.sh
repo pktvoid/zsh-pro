@@ -50,3 +50,20 @@ script -qec 'zsh -ic "(( \$+functions[enable-fzf-tab] && \$+widgets[autosuggest-
 script -qec 'zsh -i /src/tests/checks.zsh' /dev/null
 zsh /src/tests/zle.zsh
 echo 'PASS: offline install, repeat install, integrity, welcome screen, shell functions and ZLE'
+# A simulated read-only opacity key must roll back the preceding palette write.
+mkdir -p /tmp/ptyxis-test
+cat > /tmp/ptyxis-test/gsettings <<'MOCK'
+#!/bin/sh
+case "$1/$3" in
+  get/palette) echo "'original'" ;;
+  get/use-system-font) echo false ;;
+  get/font-name) echo "'Monospace 12'" ;;
+  set/opacity|set/use-system-font) exit 1 ;;
+  set/palette|set/font-name) printf '%s\n' "$4" > "/tmp/ptyxis-test/$3" ;;
+  *) exit 2 ;;
+esac
+MOCK
+chmod +x /tmp/ptyxis-test/gsettings
+PATH="/tmp/ptyxis-test:$PATH" PTYXIS_PROFILE=abcd zsh-pro-install --no-root
+grep -Fxq "'original'" /tmp/ptyxis-test/palette
+grep -Fxq "'Monospace 12'" /tmp/ptyxis-test/font-name

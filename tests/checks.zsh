@@ -73,10 +73,23 @@ want "make build" "$(_hist_list "$(_proj_root; print -r -- $REPLY)")" "исто�
 want 600 "$(stat -c %a "$ZSH_DIRHIST")" "права проектной истории"
 rm -f "$ZSH_DIRHIST" "$ZSH_DIRHIST.lock"; ZSH_DIRHIST=$ZSH_DIRHIST_SAVE
 
+_please_preexec 'export API_KEY=fixture-value'
+want "" "$_PREV_CMD" "please очищает сохранённую команду при совпадении с фильтром"
+want "_zpro_project_completion" "$_comps[cap]" "дополнение cap использует проверку каталога"
+want "_zpro_project_completion" "$_comps[bundle]" "дополнение bundle использует проверку каталога"
 print -r -- "-- папки: venv и сводка git"
 T=$(mktemp -d); cd $T
+print 'apiVersion: v1' > "$T/first"
+print 'current-context: eu-live' > "$T/second"
+( ZSH_PROD_REGEX='(^|[^a-z])(prod|prd|production|live)([^a-z]|$)'
+  export KUBECONFIG="$T/first:$T/second"
+  _guard_ctx_name kube 'kubectl apply' && [[ $REPLY == eu-live ]]
+) && ok "объединённый KUBECONFIG" || bad "объединённый KUBECONFIG"
 git init -q repo && cd repo && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m 'первый коммит' && print x > f.txt
-_BRIEF_ROOT=""; out=$(_dirs_brief); [[ $out == *"$(git branch --show-current)"* && $out == *±1* ]] && ok "сводка git: ${out//$'\e'\[[0-9;]#m/}" || bad "сводка git: $out"
+git -c user.email=t@t -c user.name=t commit -q --allow-empty -m 'release 100% %F{red}'
+_BRIEF_ROOT=""; out=$(setopt promptsubst; _dirs_brief)
+[[ $out == *'release 100% %F{red}'* ]] && ok "тема коммита выводится буквально" || bad "тема коммита"
+ [[ $out == *"$(git branch --show-current)"* && $out == *±1* ]] && ok "сводка git: ${out//$'\e'\[[0-9;]#m/}" || bad "сводка git: $out"
 mkdir -p .venv/bin && print 'export ZPRO_HOOK_RAN=1' > .venv/bin/activate
 _dirs_venv; want "" "$VIRTUAL_ENV" "авто-venv выключен по умолчанию"
 ZSH_AUTO_VENV=1
@@ -121,6 +134,12 @@ chmod 700 "$T/bin/wl-copy"
   ! _netcheck_target 'example.test:70000'
 ) && ok "адреса netcheck" || bad "адреса netcheck"
 
+printf '#!/bin/sh\nexit 0\n' > "$T/bin/nc"
+printf '#!/bin/sh\nprintf "404 dns=0 tcp=0 tls=0 ttfb=0 total=0 ip=127.0.0.1 ver=1.1"\n' > "$T/bin/curl"
+chmod 700 "$T/bin/nc" "$T/bin/curl"
+( path=("$T/bin" "$path[@]"); netcheck 'http://127.0.0.1:8123/test' > "$T/http-report" ) && bad "HTTP 404 дал успех" || {
+  command grep -Fq '404 · http://127.0.0.1:8123/test' "$T/http-report" && ok "netcheck сообщает отказ HTTP" || bad "netcheck потерял адрес"
+}
 print -r -- "-- палитра"
 n=$(zpalette | wc -l); (( n > 50 )) && ok "палитра: $n строк" || bad "палитра: всего $n строк"
 zpalette | awk -F'\t' 'NF!=3 {bad=1} END {exit bad}' && ok "формат палитры" || bad "формат палитры"

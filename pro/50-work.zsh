@@ -13,7 +13,6 @@
 
 # ── Стендап и статистика ─────────────────────────────────────────
 gstandup() {
-  setopt localoptions nopromptsubst
   local days="" base=${ZSH_PROJECTS:-$PWD} me since g repo out n=0
   local -a gits
   if [[ $1 == <-> ]]; then days=$1; [[ -n $2 ]] && base=$2
@@ -30,18 +29,18 @@ gstandup() {
     out=$(git -C "$repo" log --all --no-merges --since="$since 00:00" --author="$me" --color=always \
           --date=format:'%a %H:%M' --pretty=format:'%C(green)%h%C(reset) %C(dim)%ad%C(reset)  %s' 2>/dev/null)
     [[ -n $out ]] || continue
-    print -P "%B%F{cyan}${repo:t}%f%b %F{244}${${repo/#$HOME/~}//\%/%%}%f"
+    printf '%s  %s\n' "${${repo:t}//[[:cntrl:]]/}" "${repo//[[:cntrl:]]/}"
     print -r -- "$out" | sed 's/^/  /'
     (( n++ ))
   done
-  (( n )) || print -P "%F{244}с $since коммитов от $me в ${${base/#$HOME/~}//\%/%%} не найдено%f"
+  (( n )) || printf 'с %s коммитов от %s в %s не найдено\n' "$since" "${me//[[:cntrl:]]/}" "${base//[[:cntrl:]]/}"
   return 0
 }
 
 gteam() {
   local since=${1:-"1 week ago"}
   git rev-parse --git-dir >/dev/null 2>&1 || { print "не git-репозиторий"; return 1; }
-  print -P "%B%F{cyan}коммиты за «${since//\%/%%}»%f%b"
+  printf 'коммиты за «%s»\n' "${since//[[:cntrl:]]/}"
   git shortlog -sn --no-merges --since="$since" HEAD | head -15
   print -P "\n%B%F{cyan}самые часто меняемые файлы%f%b"
   git log --since="$since" --no-merges --name-only --pretty=format: | awk 'NF' | sort | uniq -c | sort -rn | head -10
@@ -66,7 +65,6 @@ gfix() {
 : ${ZSH_NOTES_DIR:=$HOME/notes}
 
 note() {
-  setopt localoptions nopromptsubst
   mkdir -p "$ZSH_NOTES_DIR" || return 1
   local f now
   strftime -s f "%Y-%m.md" $EPOCHSECONDS || return 1
@@ -74,7 +72,7 @@ note() {
   if (( $# )); then
     strftime -s now '%Y-%m-%d %H:%M' $EPOCHSECONDS
     print -r -- "- $now · ${PWD/#$HOME/~} · $*" >> "$f" || return 1
-    print -P "%F{green}✓%f записано → ${${f/#$HOME/~}//\%/%%}"
+    printf '✓ записано → %s\n' "${f//[[:cntrl:]]/}"
   else
     ${EDITOR:-vi} "$f"
   fi
@@ -88,7 +86,6 @@ notes() {
 }
 
 remind() {
-  setopt localoptions nopromptsubst
   local t=${1:?"использование: remind 90s|10m|2h [текст]"} sec msg
   shift
   case $t in
@@ -99,7 +96,7 @@ remind() {
   esac
   msg="${*:-время вышло}"
   ( sleep $sec; _notify "⏰ $msg" remind ) &>/dev/null &!
-  print -P "%F{green}✓%f напомню через $t: ${msg//\%/%%}"
+  printf '✓ напомню через %s: %s\n' "$t" "${msg//[[:cntrl:]]/}"
 }
 
 # ── Уведомление о завершении долгих команд ───────────────────────
@@ -165,7 +162,6 @@ _devsetup_ssh() {
 }
 
 _devsetup_git() {
-  setopt localoptions nopromptsubst
   (( $+commands[git] )) || { print "git не найден"; return 1; }
   local -a gva want todo; gva=( $(git --version) ); local gv=${gva[3]} kv k v cur
   want=(
@@ -196,8 +192,8 @@ _devsetup_git() {
     k=${kv%%=*}; v=${kv#*=}
     cur=$(git config --global --get "$k" 2>/dev/null)
     [[ $k == alias.wip && $cur == '!git add -A && git commit -qm wip --no-verify' ]] && cur=""
-    if [[ -n $cur ]]; then print -P "  %F{244}= $k уже задано: ${${cur[1,50]}//\%/%%}%f"
-    else print -P "  %F{green}+ $k%f  ${v//\%/%%}"; todo+=("$kv"); fi
+    if [[ -n $cur ]]; then printf '  = %s уже задано: %s\n' "$k" "${${cur[1,50]}//[[:cntrl:]]/}"
+    else printf '  + %s  %s\n' "$k" "$v"; todo+=("$kv"); fi
   done
   (( $#todo )) || { print "всё уже настроено"; return 0; }
   _ask "Записать ${#todo} настроек в ~/.gitconfig?" || return 1

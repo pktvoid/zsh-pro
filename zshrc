@@ -72,7 +72,7 @@ compinit -i -D
 _zpro_project_completion() {
   local root
   for root in "${ZSH_TRUSTED_PROJECTS[@]}"; do
-    if [[ -n $root && ( ${PWD:A} == "${root:A}" || ${PWD:A} == "${root:A}/"* ) ]]; then
+    if [[ $root == /* && ( ${PWD:A} == "${root:A}" || ${PWD:A} == "${root:A}/"* ) ]]; then
       case $service in
         cap) _cap; return ;; bundle|bundler) _bundle; return ;; mix) _mix; return ;; thor) _thor; return ;;
       esac
@@ -455,9 +455,11 @@ EOF
 for _f in "$ZSH_DIR"/pro/*.zsh(N); do source "$_f"; done; unset _f
 
 # ───────────────────────── 10. ПОДСКАЗКА (PROMPT) ───────────────
-if command -v starship >/dev/null; then
+_starship=${commands[starship]:-}
+if (( EUID == 0 )) && [[ -x /usr/bin/starship ]]; then _starship=/usr/bin/starship; fi
+if [[ -n $_starship ]]; then
   export STARSHIP_CONFIG="${STARSHIP_CONFIG:-$HOME/.config/starship.toml}"
-  eval "$(starship init zsh)"
+  eval "$("$_starship" init zsh)"
 else
   # Запасной вариант без внешних программ
   autoload -Uz vcs_info; precmd() { vcs_info }
@@ -465,6 +467,8 @@ else
   setopt PROMPT_SUBST
   PROMPT='%(!.%F{red}%B⚡ %n%b.%F{green}%n)${SSH_CONNECTION:+@%m}%f %F{blue}%~%f${vcs_info_msg_0_} %(?.%F{green}.%F{red})❯%f '
 fi
+
+unset _starship
 
 # Заголовок окна терминала = текущая папка
 precmd_title() {
