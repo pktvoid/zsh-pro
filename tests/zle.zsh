@@ -22,17 +22,19 @@ send() { zpty -n -w Z "$1"; }
 TMPD=$(mktemp -d)
 zpty -b Z "stty cols 200 rows 50 && cd ${(q)TMPD} && TERM=xterm-256color zsh -i"
 drain 4
+send 'zpro_fixture() { print -r -- "$1"; }; ZSH_DANGER_PATTERNS+=("^zpro_fixture@@fixture"); sudo() { [[ $1 == echo ]] && builtin echo "${@:2}"; }'$'\r'
+drain
 
 print -r -- "-- защита: первый Enter предупреждает, второй выполняет"
-send 'git push --force 2>/dev/null; echo RAN-$((40+2))'$'\r'
+send 'zpro_fixture RAN-$((40+2))'$'\r'
 drain
 [[ $OUT == *RAN-42* ]] && bad "выполнилось с первого Enter" || ok "первый Enter не выполнил"
-[[ $OUT == *push\ --force* && $OUT == *Enter\ ещё\ раз* ]] && ok "показано предупреждение" || bad "нет предупреждения: ${OUT[1,200]}"
+[[ $OUT == *fixture* && $OUT == *Enter\ ещё\ раз* ]] && ok "показано предупреждение" || bad "нет предупреждения: ${OUT[1,200]}"
 send $'\r'; drain
 [[ $OUT == *RAN-42* ]] && ok "второй Enter выполнил" || bad "второй Enter не выполнил: ${OUT[1,200]}"
 
 print -r -- "-- защита: изменённая строка снова требует подтверждения"
-send 'git push -f 2>/dev/null; echo RUN-$((1+2))'$'\r'; drain
+send 'zpro_fixture RUN-$((1+2))'$'\r'; drain
 [[ $OUT == *RUN-3* ]] && bad "новая опасная команда прошла сразу" || ok "новая команда снова предупреждает"
 send $'\C-u'; send $'\r'; drain 1
 

@@ -1,10 +1,31 @@
 # zsh-pro
 
-A Zsh setup you can install offline on Ubuntu 26.04 LTS (amd64). The first interactive terminal opens with a raccoon welcome screen and a summary of your machine. Run `zwelcome` to see it again.
+[![Tests](https://github.com/pktvoid/zsh-pro/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/pktvoid/zsh-pro/actions/workflows/test.yml)
+
+A Zsh terminal setup for Ubuntu 26.04 LTS (amd64), with a Starship prompt, searchable history, a command palette and a first-run system summary.
+
+## Install on Ubuntu with one command
+
+Paste this line into Bash as your **normal user**, in a directory where you want to keep the project. It downloads the repository, installs the bundled packages using `sudo`, and opens your new shell:
+
+```bash
+git clone --depth 1 https://github.com/pktvoid/zsh-pro.git && bash zsh-pro/install.sh --no-root && exec zsh
+```
+
+<details>
+<summary>Fresh Ubuntu without Git? Install with wget instead.</summary>
+
+```bash
+(d=$(mktemp -d) && trap 'rm -rf -- "$d"' EXIT && wget -qO "$d/zsh-pro.tgz" https://github.com/pktvoid/zsh-pro/archive/refs/heads/main.tar.gz && tar -xzf "$d/zsh-pro.tgz" -C "$d" && bash "$d/zsh-pro-main/install.sh" --no-root) && exec zsh
+```
+
+</details>
+
+Only the initial GitHub download needs internet access. This command installs the profile for your account. The installer and the built-in command guide use Russian.
 
 ![The raccoon welcome screen and system information in a translucent Visual Studio Dark Ptyxis window on Ubuntu 26.04](docs/images/ubuntu-ptyxis.png)
 
-## Install
+## Offline installation and updates
 
 Download and extract the [repository ZIP](https://github.com/pktvoid/zsh-pro/archive/refs/heads/main.zip), or clone it once. You can then copy the entire directory to an offline machine. From the directory containing `install.sh` and `vendor/`, run:
 
@@ -53,3 +74,15 @@ ZSH_REPO_BRIEF=      # Skip the Git summary when entering a directory
 By default, entering a project can source its virtualenv activation script and display its latest commit subject using Zsh prompt formatting. Disable the last two features above when working with untrusted checkouts. The command guard is an interactive confirmation aid.
 
 The installer backs up changed Zsh, Starship and tmux configuration files. Its own plugin releases live in `~/.zsh/zsh-pro-vendor/`. On APT systems it also installs `/etc/apt/apt.conf.d/90zsh-pro-output` to reduce progress-line redraws during terminal resizing. The [Russian guide](README.txt) covers additional switches and modules.
+
+## Run the tests
+
+From a checkout, run:
+
+```bash
+bash tests/run.sh
+```
+
+The suite checks the installer arguments, Bash syntax and bundle checksums, then starts a disposable Ubuntu 26.04 amd64 Docker container with networking disabled. It installs twice, checks that personal settings survive, compares installed fonts, and exercises the shell functions and interactive key bindings. Docker needs the Ubuntu image locally or an internet connection to pull it first.
+
+For the quick checks alone, run `bash tests/run.sh --check`. The [GitHub Actions workflow](.github/workflows/test.yml) runs the full suite on pushes and pull requests.

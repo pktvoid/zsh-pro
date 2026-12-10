@@ -104,8 +104,11 @@ print -r -- "-- snippets / cmd"
 
 print -r -- "-- сеть и система"
 sysbrief
-netcheck example.com
-s=$(killport 65432 2>&1); [[ $s == *никто* ]] && ok "killport свободного порта: $s" || bad "killport: $s"
+if (( $+commands[lsof] || $+commands[ss] )); then
+  s=$(killport 65432 </dev/null 2>&1); [[ $s == *никто* ]] && ok "killport свободного порта: $s" || bad "killport: $s"
+else
+  s=$(killport 65432 2>&1); want 1 $? "killport сообщает об отсутствии lsof/ss"
+fi
 
 print -r -- "-- starship"
 if (( $+commands[starship] )); then
