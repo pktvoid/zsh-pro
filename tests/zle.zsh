@@ -20,10 +20,14 @@ drain() {                       # подождать $1 с и собрать в�
 send() { zpty -n -w Z "$1"; }
 
 TMPD=$(mktemp -d)
-zpty -b Z "stty cols 200 rows 50 && cd ${(q)TMPD} && TERM=xterm-256color zsh -i"
+cat > "$TMPD/.zshrc" <<'FIXTURES'
+source "$HOME/.zshrc"
+zpro_fixture() { print -r -- "$1"; }
+ZSH_DANGER_PATTERNS+=('^zpro_fixture@@fixture')
+sudo() { [[ $1 == echo ]] && builtin echo "${@:2}"; }
+FIXTURES
+zpty -b Z "stty cols 200 rows 50 && cd ${(q)TMPD} && ZDOTDIR=${(q)TMPD} TERM=xterm-256color zsh -i"
 drain 4
-send 'zpro_fixture() { print -r -- "$1"; }; ZSH_DANGER_PATTERNS+=("^zpro_fixture@@fixture"); sudo() { [[ $1 == echo ]] && builtin echo "${@:2}"; }'$'\r'
-drain
 
 print -r -- "-- защита: первый Enter предупреждает, второй выполняет"
 send 'zpro_fixture RAN-$((40+2))'$'\r'
