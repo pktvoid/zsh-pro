@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Verified online installer for Ubuntu 26.04 amd64.
 set -euo pipefail
-version=v0.3.0
+version=v0.3.1
 repo=pktvoid/zsh-pro
 base="https://github.com/$repo/releases/download/$version"
 work=$(mktemp -d)

@@ -6,10 +6,10 @@ A Zsh terminal setup for Ubuntu 26.04 LTS (amd64), with a Starship prompt, searc
 
 ## Install on Ubuntu with one command
 
-Paste this line into Bash as your **normal user**. It downloads and verifies the v0.3.0 Debian package, installs the bundle, configures your account and opens Zsh:
+Paste this line into Bash as your **normal user**. It downloads and verifies the v0.3.1 Debian package, installs the bundle, configures your account and opens Zsh:
 
 ```bash
-(d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.0/install-release.sh && echo 'dd62bcec0d97fbe85e68988e5ba21d569b65cd1fc18a3b7043b86b0052569640  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
+(d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.1/install-release.sh && echo 'a1be9c1619cdfac49ceb9124d7e1f317d135578b4dc49d54c2e8eeb6d0e82d08  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 ```
 
 The initial download and Sigstore trust-root retrieval need internet access. Each [release](https://github.com/pktvoid/zsh-pro/releases) includes a SHA-256 checksum. The package puts the installer in `/usr/share/zsh-pro`; running `zsh-pro-install` selects the account to configure. The installer and the built-in command guide use Russian.
@@ -21,7 +21,7 @@ The initial download and Sigstore trust-root retrieval need internet access. Eac
 On a trusted connected machine, run `gh attestation trusted-root > trusted-root.jsonl`. Transfer this root over a trusted channel, and copy the release package and `provenance.jsonl` to the offline machine. With a recent GitHub CLI installed, run:
 
 ```bash
-gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.3.0 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
+gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.3.1 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
 ```
 
 You can also use a checkout or the [source ZIP](https://github.com/pktvoid/zsh-pro/archive/refs/heads/main.zip). From the directory containing `install.sh` and `vendor/`, run:

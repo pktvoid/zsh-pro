@@ -1,4 +1,16 @@
 # Sourced by the installer after validating its distribution.
+change_login_shell() {
+  local shell_path=$1 account
+  account=$(id -un) || return 1
+  if (( EUID == 0 )); then /usr/bin/chsh -s "$shell_path" "$account"; return; fi
+  # Reuse an existing sudo authorization on the verified package path. SSH-key
+  # accounts may have no local password for PAM to request a second time.
+  if [[ $HERE == "$system_dir" && -x /usr/bin/sudo ]] &&
+     /usr/bin/sudo -n -- /usr/bin/chsh -s "$shell_path" "$account" </dev/null 2>/dev/null; then return 0; fi
+  [[ -t 0 && -t 1 ]] || return 1
+  /usr/bin/chsh -s "$shell_path"
+}
+
 replace_path() {
   if [[ $(uname -s) == Darwin ]]; then mv -fh -- "$1" "$2"
   else mv -Tf -- "$1" "$2"; fi
@@ -220,7 +232,7 @@ restore_settings() {
       shell)
         [[ $CHANGE_SHELL == yes ]] || continue
         now=$(getent passwd "$domain" | cut -d: -f7) || return 1
-        if [[ $now == "$installed" && -n $previous ]]; then chsh -s "$previous" || return 1; fi ;;
+        if [[ $now == "$installed" && -n $previous ]]; then change_login_shell "$previous" || return 1; fi ;;
       file)
         if [[ -f $domain && ! -L $domain && $("${checksum[@]}" < "$domain" | cut -d' ' -f1) == "$installed" ]]; then
           if [[ -n $previous ]]; then replace_path "$previous" "$domain" || return 1

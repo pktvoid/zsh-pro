@@ -257,7 +257,7 @@ profile_action
 login_shell=$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f7) || login_shell=
 if [[ $(uname -s) == Darwin ]]; then login_shell=$(dscl . -read "/Users/$(id -un)" UserShell | cut -d' ' -f2-); fi
 if [[ $CHANGE_SHELL == yes && ${login_shell##*/} != zsh ]]; then
-  if grep -qx "$ZSH_BIN" /etc/shells; then if chsh -s "$ZSH_BIN"; then save_setting shell "$(id -un)" shell "$login_shell" "$ZSH_BIN"; else echo "Сменить оболочку вручную: chsh -s $ZSH_BIN"; fi
+  if grep -qx "$ZSH_BIN" /etc/shells; then if change_login_shell "$ZSH_BIN"; then save_setting shell "$(id -un)" shell "$login_shell" "$ZSH_BIN"; else echo "Сменить оболочку вручную: chsh -s $ZSH_BIN"; fi
   else echo "Системный Zsh отсутствует в /etc/shells" >&2; fi
 fi
 

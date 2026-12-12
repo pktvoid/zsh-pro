@@ -2,7 +2,7 @@ zsh-pro — терминал «как у тимлида»
 =====================================
 
 Одна команда для Ubuntu 26.04 amd64 (запусти в Bash от своего пользователя):
-    (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.0/install-release.sh && echo 'dd62bcec0d97fbe85e68988e5ba21d569b65cd1fc18a3b7043b86b0052569640  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
+    (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.1/install-release.sh && echo 'a1be9c1619cdfac49ceb9124d7e1f317d135578b4dc49d54c2e8eeb6d0e82d08  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 
 Установка из локальной копии репозитория:
     # Открой каталог, где находятся install.sh и папка vendor.

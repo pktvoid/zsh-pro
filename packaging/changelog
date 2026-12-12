@@ -1,3 +1,10 @@
+zsh-pro (0.3.1) resolute; urgency=medium
+
+  * Reuse existing sudo authorization when updating the login shell. Support
+    SSH-key accounts and avoid prompting for a password without a terminal.
+
+ -- pktvoid <pktvoid@users.noreply.github.com>  Sat, 12 Dec 2026 14:00:00 +0000
+
 zsh-pro (0.3.0) resolute; urgency=medium
 
   * Verify release provenance, test repeatable builds, stage shell profiles

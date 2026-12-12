@@ -7,6 +7,11 @@ ln -s personal-rc "$ZDOTDIR/.zshrc"
 printf 'personal\n' > "$XDG_CONFIG_HOME/starship.toml"
 touch "$HOME/.zsh/pro/20-history.zsh.off" "$HOME/.zsh/pro/personal.zsh"
 opts=(--no-root --no-appearance --no-chsh --profile-only)
+# No terminal or cached sudo: a shell change must return immediately.
+(
+  HERE=$HOME/checkout; system_dir=/usr/share/zsh-pro; source /src/profile.sh
+  if change_login_shell /usr/bin/zsh </dev/null; then exit 1; fi
+)
 zsh-pro-install --dry-run "${opts[@]}" > "$HOME/plan"
 test ! -e "$HOME/.zsh/zsh-pro-vendor"
 zsh-pro-install "${opts[@]}"
