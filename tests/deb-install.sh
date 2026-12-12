@@ -22,7 +22,9 @@ zsh-pro-install --no-root --apt-quiet
 cmp /src/apt/90zsh-pro-output "$apt_conf"
 zsh-pro-install --no-root --apt-default
 test ! -e "$apt_conf"
-test ! -e "$HOME/.zsh/zsh-pro-vendor/$release/fzf-tab/modules"
+native="$HOME/.zsh/zsh-pro-vendor/$release/fzf-tab/native"
+test -s "$native/aloxaf/fzftab.so"
+zsh -f /src/tests/fzf-tab-native.zsh "$native"
 test "$release" = "$(cat "$HOME/.zsh/zsh-pro-vendor/active")"
 backups=("$HOME"/.zshrc.bak-*)
 test "${#backups[@]}" -eq 1
@@ -65,6 +67,9 @@ if grep -Fq 'Kernel:' /tmp/welcome-second; then
   echo 'The first-run banner appeared twice' >&2; exit 1
 fi
 script -qec 'zsh -ic "(( \$+functions[enable-fzf-tab] && \$+widgets[autosuggest-accept] && \$+widgets[history-substring-search-up] ))"' /dev/null
+script -qec 'zsh -ic "zmodload -e aloxaf/fzftab && (( \$+builtins[fzf-tab-candidates-generate] ))"' /dev/null
+ZSH_PRO_FZF_TAB_NATIVE=0 script -qec 'zsh -ic "(( ! \$+builtins[fzf-tab-candidates-generate] && \$+functions[enable-fzf-tab] ))"' /dev/null
 script -qec 'zsh -i /src/tests/checks.zsh' /dev/null
 zsh /src/tests/zle.zsh
+ZSH_PRO_FZF_TAB_NATIVE=0 zsh /src/tests/zle.zsh --tab-only
 echo 'PASS: offline install, repeat install, integrity, welcome screen, shell functions and ZLE'

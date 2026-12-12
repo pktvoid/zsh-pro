@@ -43,4 +43,4 @@ jobs:
           test "$GITHUB_REF_NAME" = "v$(dpkg-deb -f zsh-pro_amd64.deb Version)"
           gh release create "$GITHUB_REF_NAME" zsh-pro_amd64.deb zsh-pro_amd64.deb.sha256 \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "zsh-pro $GITHUB_REF_NAME" \
-            --notes "Ubuntu 26.04 LTS (amd64) offline bundle. Includes trusted-directory virtualenv selection, reviewed sudo recall, private project history, shell-only fzf-tab, optional system-wide APT output settings and corrected network diagnostics. Install the Debian package, then run \`zsh-pro-install --no-root\` from your own account. The SHA-256 checksum is included below."
+            --notes "Ubuntu 26.04 LTS (amd64) offline bundle with the patched native fzf-tab accelerator and a portable Zsh fallback. Install the Debian package, then run \`zsh-pro-install --no-root\` from your own account. The SHA-256 checksum is included below."

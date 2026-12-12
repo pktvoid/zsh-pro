@@ -18,8 +18,10 @@ plugins/
 
     https://github.com/Aloxaf/fzf-tab
       24105b15714bfec37989ed5c5b6e60f572253019
-      В комплект включена реализация на Zsh. Нативный модуль и его сборщик исключены.
-      Повторная сборка архива: bash packaging/bundle-fzf-tab.sh /путь/к/fzf-tab
+      Исправленный модуль для Ubuntu 26.04 amd64 и его лицензия: packaging/fzf-tab/.
+      Архив содержит бинарник, идентификатор сборки Zsh и резервную реализацию на Zsh.
+      Сборка: bash packaging/fzf-tab/build.sh dist/native
+      Упаковка: bash packaging/bundle-fzf-tab.sh /путь/к/fzf-tab dist/native
     https://github.com/hlissner/zsh-autopair
       449a7c3d095bc8f3d78cf37b9549f8bb4c383f3d
     https://github.com/zsh-users/zsh-autosuggestions

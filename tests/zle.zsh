@@ -34,12 +34,36 @@ printf '#!/bin/sh\nexit 1\n' > "$HOME/bin/git"
 chmod 700 "$HOME/bin/git"
 cat > "$TMPD/.zshrc" <<'FIXTURES'
 source "$HOME/profile.zsh"
+if (( $+builtins[fzf-tab-candidates-generate] )); then
+  fzf-tab-candidates-generate() {
+    builtin fzf-tab-candidates-generate "$@" || return
+    if (( $# == 0 && $#tcandidates > 0 )); then print -r -- native > "$HOME/tab-backend"; fi
+    return 0
+  }
+fi
 zpro_fixture() { print -r -- "$1"; }
+zpro_complete() { print -r -- "TAB_SELECTED=$1"; }
+compdef '_files' zpro_complete
 ZSH_DANGER_PATTERNS+=('^zpro_fixture@@fixture')
 sudo() { [[ $1 == echo ]] && builtin echo "${@:2}"; }
 FIXTURES
 zpty -b Z "stty cols 200 rows 50 && cd ${(q)TMPD} && ZDOTDIR=${(q)TMPD} TERM=xterm-256color zsh -i"
 drain 4
+
+print -r -- "-- Tab дополняет имя файла через fzf-tab"
+touch "$TMPD/native-tab-example.txt"
+send 'zpro_complete native-tab-exa'; send $'\t'; drain 1
+send $'\r'; drain 1
+[[ $OUT == *TAB_SELECTED=native-tab-example.txt* ]] && ok "Tab дополнил имя" || bad "Tab: ${OUT[1,300]}"
+if [[ ${ZSH_PRO_FZF_TAB_NATIVE:-1} == 1 ]]; then
+  [[ -s $TMPD/tab-backend ]] && ok "Tab вызвал C-модуль" || bad "Tab не вызвал C-модуль"
+else
+  [[ ! -e $TMPD/tab-backend ]] || bad "В резервном режиме вызван C-модуль"
+fi
+if [[ $1 == --tab-only ]]; then
+  zpty -d Z
+  exit $(( FAILS != 0 ))
+fi
 
 print -r -- "-- защита: первый Enter предупреждает, второй выполняет"
 send 'zpro_fixture RAN-$((40+2))'$'\r'

@@ -1,16 +1,26 @@
 #!/usr/bin/env bash
-# Rebuild the shell-only fzf-tab archive from its pinned upstream checkout.
+# Bundle the patched native accelerator alongside the portable Zsh backend.
 set -euo pipefail
 repo=$(cd "${1:?pass the upstream fzf-tab checkout}" && pwd)
+native=$(cd "${2:?pass the output of packaging/fzf-tab/build.sh}" && pwd)
 cd "$(dirname "$0")/.."
 rev=24105b15714bfec37989ed5c5b6e60f572253019
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 git -C "$repo" show "$rev:fzf-tab.zsh" | sed \
   -e '/^build-fzf-tab-module() {$/,/^}$/d' \
-  -e '/^  if \[\[ -n \$FZF_TAB_HOME\/modules\/Src/,/^  fi$/d' > "$tmp/fzf-tab.zsh"
+  -e '/^  if \[\[ -n \$FZF_TAB_HOME\/modules\/Src/r packaging/fzf-tab/load.zsh' \
+  -e '/^  if \[\[ -n \$FZF_TAB_HOME\/modules\/Src/,/^  fi$/d' \
+  -e 's/\[\[ \$FZF_TAB_MODULE_VERSION = "0.2.2" \]\] || source/source/' > "$tmp/fzf-tab.zsh"
+# Brief group display needs the shell backend's duplicate-group bookkeeping.
+git -C "$repo" show "$rev:lib/-ftb-generate-complist" | sed \
+  's/if (( \$+builtins\[fzf-tab-candidates-generate\] )); then/if [[ $show_group != brief ]] \&\& (( $+builtins[fzf-tab-candidates-generate] )); then/' \
+  > "$tmp/-ftb-generate-complist"
 git -C "$repo" -c core.autocrlf=false archive --format=tar --prefix=fzf-tab/ \
-  --add-file="$tmp/fzf-tab.zsh" "$rev" -- . ':!modules' ':!lib/-ftb-build-module' ':!fzf-tab.zsh' \
+  --add-file="$tmp/fzf-tab.zsh" --prefix=fzf-tab/lib/ --add-file="$tmp/-ftb-generate-complist" \
+  --prefix=fzf-tab/native/ --add-file="$native/abi.txt" \
+  --prefix=fzf-tab/native/aloxaf/ --add-file="$native/aloxaf/fzftab.so" \
+  --prefix=fzf-tab/ "$rev" -- . ':!modules' ':!lib/-ftb-build-module' ':!fzf-tab.zsh' ':!lib/-ftb-generate-complist' \
   | gzip -n > "$tmp/fzf-tab.tar.gz"
 cp "$tmp/fzf-tab.tar.gz" vendor/plugins/
 (cd vendor/plugins && sha256sum *.tar.gz > SHA256SUMS)

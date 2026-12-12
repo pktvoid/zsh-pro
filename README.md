@@ -73,6 +73,8 @@ Automatic virtualenv selection is off by default. When enabled, it sets `VIRTUAL
 
 The installer backs up changed Zsh modules and configuration files. Plugin releases live in `~/.zsh/zsh-pro-vendor/`. To reduce APT progress redraws when resizing a terminal, install with `--apt-quiet`. This setting applies to every APT user and subcommand. Upgrading preserves the existing setting. Use `--apt-default` to remove the project's unmodified configuration. The [Russian guide](README.txt) covers additional switches and modules.
 
+Tab completion on Ubuntu 26.04 amd64 uses the bundled native fzf-tab module when the running Zsh build matches. The installer copies the prebuilt module from the verified plugin archive. Other builds use the Zsh implementation. Run `zmodload -e aloxaf/fzftab && echo native` in the terminal to check which backend loaded. Use `ZSH_PRO_FZF_TAB_NATIVE=0 zsh` for a session with the Zsh backend.
+
 ## Run the tests
 
 From a checkout, run:
@@ -86,3 +88,5 @@ The full suite requires Linux, `dpkg-deb` and Docker. It builds the release pack
 For the quick checks alone, run `bash tests/run.sh --check`. The [GitHub Actions workflow](.github/workflows/test.yml) runs the full suite on pushes and pull requests.
 
 To build the package locally, run `bash packaging/build-deb.sh`. The package and checksum appear in `dist/`. For a release, update `packaging/version` and push the matching `vX.Y.Z` tag. The workflow publishes the exact package that passed the tests.
+
+To rebuild the accelerator on Ubuntu 26.04 amd64, install `gcc libc6-dev libcap-dev libncurses-dev zsh zsh-dev`. Build with `bash packaging/fzf-tab/build.sh dist/native`, then run `zsh -f tests/fzf-tab-native.zsh dist/native`. Repack the pinned upstream checkout with `bash packaging/bundle-fzf-tab.sh /path/to/fzf-tab dist/native`.
