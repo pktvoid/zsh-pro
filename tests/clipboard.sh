@@ -26,3 +26,14 @@ grep -aFq -- "$encoded" wire
 head -c 65537 /dev/zero > input
 if SSH_CONNECTION=fixture script -qec 'zsh -ic '\''clip "$CLIP_FIXTURE"'\''' /dev/null > oversize; then exit 1; fi
 if grep -aFq $'\033]52;' oversize; then exit 1; fi
+
+# Exercise the Windows text encoding without writing to a host clipboard.
+cat > clip.exe <<'SH'
+#!/bin/sh
+cat > "$CLIP_TMP/utf16"
+SH
+chmod +x clip.exe
+printf 'Привет 😀\n' > input
+env -u SSH_CONNECTION -u SSH_TTY -u DISPLAY -u WAYLAND_DISPLAY \
+  zsh -ic 'path=("$CLIP_TMP" "$path[@]"); clip "$CLIP_FIXTURE"'
+iconv -f UTF-8 -t UTF-16LE input | cmp - utf16

@@ -169,16 +169,6 @@ if command -v apt-get >/dev/null && (( EUID == 0 )) && [[ $PROFILE_ONLY == no ]]
   fi
 fi
 [[ $SYSTEM_ONLY != yes ]] || exit 0
-if command -v apt-get >/dev/null; then
-  mkdir -p "$HOME/.local/bin"
-  for pair in bat:batcat fd:fdfind; do
-    alias_name=${pair%:*}; binary=${pair#*:}
-    if ! command -v "$alias_name" >/dev/null && command -v "$binary" >/dev/null &&
-       [[ ! -e "$HOME/.local/bin/$alias_name" && ! -L "$HOME/.local/bin/$alias_name" ]]; then
-      ln -s "$(command -v "$binary")" "$HOME/.local/bin/$alias_name"
-    fi
-  done
-fi
 
 # Шрифт устанавливается рядом с терминалом пользователя, в том числе на стороне Windows в WSL.
 say "Устанавливаю JetBrainsMono Nerd Font Mono"

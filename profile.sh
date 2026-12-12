@@ -95,6 +95,8 @@ profile_action() (
     uninstall)
       for record in "$state"/record.*; do [[ -f $record ]] && restore_record "$record"; done
       if [[ -L $current && $old =~ ^release\.[[:alnum:]]+$ ]]; then rm -- "$current"; fi
+      rm -f -- "$state/previous"
+      if cmp -s -- "$base/loader.zsh" "$HERE/profile-entry.zsh"; then rm -- "$base/loader.zsh"; fi
       return 0 ;;
     prune)
       for dir in "$base"/release.*; do
@@ -143,6 +145,16 @@ profile_action() (
     pending=$(mktemp "$dest.new.XXXXXXXX"); rm -- "$pending"; ln -s -- "$target" "$pending"
     replace_path "$pending" "$dest"; pending=""
   }
+  if command -v apt-get >/dev/null; then
+    local pair alias_name binary
+    mkdir -p -- "$HOME/.local/bin"
+    for pair in bat:batcat fd:fdfind; do
+      alias_name=${pair%:*}; binary=${pair#*:}; dest="$HOME/.local/bin/$alias_name"
+      if ! command -v "$alias_name" >/dev/null && command -v "$binary" >/dev/null && [[ ! -e $dest && ! -L $dest ]]; then
+        link_entry "$dest" "$(command -v "$binary")"
+      fi
+    done
+  fi
   link_entry "$base/active" "$current/.generation"
   link_entry "$cfg/starship.toml" "$current/starship.toml"
   link_entry "$HOME/.tmux.conf" "$current/tmux.conf"

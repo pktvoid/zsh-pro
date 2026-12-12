@@ -50,3 +50,14 @@ grep -Fx "# personal change through symlink" "$XDG_CONFIG_HOME/starship.toml"
 grep -Fx personal "$XDG_CONFIG_HOME"/starship.toml.bak-*
 grep -Fx 'personal tmux' "$HOME/.tmux.conf"
 test -e "$HOME/.zsh/pro/personal.zsh"; test ! -e "$base/active"
+
+# A minimal shell still starts without optional tools or core-dependent modules.
+minimal="$HOME/minimal"
+mkdir -p "$minimal/bin" "$minimal/.zsh/pro"
+for command in mkdir chmod uname locale grep sed awk sort date ls cat rm mv touch tr; do
+  ln -s "$(command -v "$command")" "$minimal/bin/$command"
+done
+cp "$src/zshrc" "$minimal/.zshrc"
+printf '%s\n' 'ZSH_PRO_ALIASES=0' 'VISUAL=personal-editor' > "$minimal/.zshrc.pre"
+env -i HOME="$minimal" PATH="$minimal/bin" TERM=dumb /usr/bin/zsh -ic \
+  '(( $+functions[zhelp] && !$+commands[starship] && !$+functions[guard] && !$+aliases[cp] )) && [[ -n $PROMPT && $VISUAL == personal-editor ]]'

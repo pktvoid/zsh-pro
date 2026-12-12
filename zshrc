@@ -203,7 +203,7 @@ bindkey '^X^E' edit-command-line
 
 # ───────────────────────── 7. FZF / ZOXIDE ──────────────────────
 if command -v fzf >/dev/null; then
-  if [[ ! -o zle ]]; then : # Key bindings require a line editor.
+  if [[ ! -o zle || ! -t 0 || ! -t 1 ]]; then : # Key bindings require a line editor.
   elif _fzf_init=$(fzf --zsh 2>/dev/null); then
     source <(print -r -- "$_fzf_init"); unset _fzf_init                              # fzf ≥ 0.48
   else
