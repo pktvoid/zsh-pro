@@ -28,6 +28,7 @@ jobs:
           sudo apt-get -qq update
           sudo apt-get install -y --no-install-recommends lintian >/dev/null
           lintian --allow-root --no-tag-display-limit --fail-on error dist/zsh-pro_amd64.deb > dist/lintian.txt
+          if [[ ! -s dist/lintian.txt ]]; then echo "Lintian reported no findings." > dist/lintian.txt; fi
           cat dist/lintian.txt
       - name: Scan bundled components
         uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7
