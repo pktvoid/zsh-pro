@@ -35,4 +35,15 @@ for pass in 1 2 3; do
   [[ $tcandidates[1] != *$'\e['* ]] || exit 1
   zmodload -u aloxaf/fzftab
 done
+zmodload aloxaf/fzftab
+words=(item-{1..2048})
+descs=()
+opts=$'<\0>'
+fzf-tab-compcap-generate -i
+fzf-tab-compcap-generate words descs opts
+fzf-tab-compcap-generate -o
+fzf-tab-candidates-generate -i empty
+fzf-tab-candidates-generate
+(( $#tcandidates == 2048 )) && [[ $tcandidates[-1] == *item-2048* ]] || exit 1
+zmodload -u aloxaf/fzftab
 print -r -- 'PASS: native file colours, group index, links, reset and reload'

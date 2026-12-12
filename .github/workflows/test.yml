@@ -17,6 +17,15 @@ jobs:
         with:
           persist-credentials: false
       - run: bash tests/run.sh
+      - name: Rebuild native module and check memory use
+        run: |
+          docker run --rm --platform linux/amd64 --mount "type=bind,src=$PWD,dst=/src,readonly" \
+            -e DEBIAN_FRONTEND=noninteractive ubuntu:26.04 bash -euc '
+              apt-get -qq update
+              apt-get install -y --no-install-recommends gcc libc6-dev libcap-dev libncurses-dev zsh zsh-dev valgrind >/dev/null
+              bash /src/packaging/fzf-tab/build.sh /tmp/native
+              valgrind --leak-check=full --show-leak-kinds=definite --errors-for-leak-kinds=definite \
+                --error-exitcode=1 zsh -f /src/tests/fzf-tab-native.zsh /tmp/native'
       - name: Save tested release files
         if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
