@@ -85,7 +85,7 @@ for width in 40 80 140; do
   echo "PTY banner $width columns: $(( ($(date +%s%N)-start)/1000000 )) ms including shell startup"
 done
 for attempt in 1 2; do
-  start=$(date +%s%N); zsh -ic exit </dev/null >/dev/null
+  start=$(date +%s%N); zsh -ic 'exit 0' </dev/null >/dev/null
   echo "Interactive Zsh start $attempt: $(( ($(date +%s%N)-start)/1000000 )) ms"
 done
 if grep -Fq 'Kernel:' /tmp/welcome-second; then

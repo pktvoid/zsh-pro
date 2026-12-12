@@ -152,7 +152,11 @@ profile_action() (
     link_entry "$dest" "$current/pro/$name"
   done
   [[ -e $dot/.zshrc.local || -L $dot/.zshrc.local ]] || touch "$dot/.zshrc.local"
-  link_entry "$dot/.zshrc" "$current/zshrc"
+  if ! cmp -s -- "$HERE/profile-entry.zsh" "$base/loader.zsh"; then
+    pending=$(mktemp "$base/.loader.XXXXXXXX"); install -m 600 "$HERE/profile-entry.zsh" "$pending"
+    replace_path "$pending" "$base/loader.zsh"; pending=""
+  fi
+  link_entry "$dot/.zshrc" "$base/loader.zsh"
   if [[ $old != "${stage##*/}" ]]; then
     if [[ -n $old ]]; then printf '%s\n' "$old" > "$state/previous.new"; mv "$state/previous.new" "$state/previous"; fi
     switch_to "${stage##*/}"

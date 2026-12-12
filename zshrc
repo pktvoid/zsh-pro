@@ -187,7 +187,8 @@ bindkey '^X^E' edit-command-line
 
 # ───────────────────────── 7. FZF / ZOXIDE ──────────────────────
 if command -v fzf >/dev/null; then
-  if _fzf_init=$(fzf --zsh 2>/dev/null); then
+  if [[ ! -o zle ]]; then : # Key bindings require a line editor.
+  elif _fzf_init=$(fzf --zsh 2>/dev/null); then
     source <(print -r -- "$_fzf_init"); unset _fzf_init                              # fzf ≥ 0.48
   else
     for f in /usr/share/doc/fzf/examples/{key-bindings,completion}.zsh \
@@ -562,7 +563,12 @@ unset _f _zpro_source
 _starship=${commands[starship]:-}
 if (( EUID == 0 )) && [[ -x /usr/bin/starship ]]; then _starship=/usr/bin/starship; fi
 if [[ -n $_starship ]]; then
-  export STARSHIP_CONFIG="${STARSHIP_CONFIG:-$HOME/.config/starship.toml}"
+  _zpro_config="${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml"
+  if [[ -L $_zpro_config && ${_zpro_config:A:h:h} == "$ZSH_DIR/zsh-pro-vendor" && -r $ZSH_PLUGINS/starship.toml ]]; then
+    _zpro_config="$ZSH_PLUGINS/starship.toml"
+  fi
+  export STARSHIP_CONFIG="${STARSHIP_CONFIG:-$_zpro_config}"
+  unset _zpro_config
   eval "$("$_starship" init zsh)"
 else
   # Запасной вариант без внешних программ
@@ -617,3 +623,5 @@ if [[ -n $ZSH_AUTO_TMUX && -n $SSH_CONNECTION && -z $TMUX ]] && (( $+commands[tm
 fi
 
 [[ -n $ZSH_PROFILE ]] && zprof
+
+return 0

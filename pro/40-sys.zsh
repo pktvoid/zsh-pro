@@ -326,7 +326,7 @@ _ssh_pick() {
 }
 _ssh_target() {
   reply=()
-  if [[ $1 =~ '^\\[([^]]+)\\]:([0-9]+)$' ]]; then reply=(-p "$match[2]" -- "$match[1]")
+  if [[ $1 =~ '^[[]([^]]+)[]]:([0-9]+)$' ]]; then reply=(-p "$match[2]" -- "$match[1]")
   else reply=(-- "$1"); fi
 }
 sshf() { local h; local -a reply; h=$(_ssh_pick) || return 0; [[ -n $h ]] || return 0; _ssh_target "$h"; command ssh "$@" "$reply[@]"; }
