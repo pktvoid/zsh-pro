@@ -10,7 +10,7 @@ zdoc mkcd    "создать папку и перейти в неё: mkcd имя
 zdoc up      "подняться на N уровней: up 3"
 zdoc bak     "бэкап файла с датой: bak файл"
 zdoc extract "распаковать любой архив: extract файл"
-zdoc serve   "раздать текущую папку по HTTP: serve [порт]"
+zdoc serve   "раздать текущую папку по HTTP: serve [--lan] [порт]"
 zdoc killp   "выбрать процесс в fzf и завершить"
 zdoc fcd     "выбрать папку через fzf и перейти"
 zdoc fe      "найти файл через fzf и открыть в редакторе"
@@ -32,11 +32,11 @@ zkey "↑ / ↓"           "история по уже набранному на
 
 zpalette() {
   local k v
-  for k v in "${(@kv)ZDOC}";  do printf 'cmd\t%-14s\t%s\n' "$k" "$v"; done | sort -t$'\t' -k2
-  for k v in "${(@kv)ZKEYS}"; do printf 'key\t%-14s\t%s\n' "$k" "$v"; done | sort -t$'\t' -k2
-  for k v in "${(@kv)aliases}"; do (( $+ZDOC[$k] )) || printf 'alias\t%-14s\t= %s\n' "$k" "${${v[1,70]}//[[:cntrl:]]/ }"; done | sort -t$'\t' -k2
+  for k v in "${(@kv)ZDOC}";  do (( $+functions[$k] || $+commands[$k] || $+aliases[$k] )) || continue; printf 'cmd\t%-14s\t%s\n' "${k//[[:cntrl:]]/ }" "${v//[[:cntrl:]]/ }"; done | sort -t$'\t' -k2
+  for k v in "${(@kv)ZKEYS}"; do printf 'key\t%-14s\t%s\n' "${k//[[:cntrl:]]/ }" "${v//[[:cntrl:]]/ }"; done | sort -t$'\t' -k2
+  for k v in "${(@kv)aliases}"; do (( $+ZDOC[$k] )) || printf 'alias\t%-14s\t= %s\n' "${k//[[:cntrl:]]/ }" "${${v[1,70]}//[[:cntrl:]]/ }"; done | sort -t$'\t' -k2
   if (( ${+ZSH_SNIPPETS} )); then
-    for k v in "${(@kv)ZSH_SNIPPETS}"; do printf 'snip\t%-14s\t%s\n' "$k" "${${v[1,70]}//[[:cntrl:]]/ }"; done | sort -t$'\t' -k2
+    for k v in "${(@kv)ZSH_SNIPPETS}"; do printf 'snip\t%-14s\t%s\n' "${k//[[:cntrl:]]/ }" "${${v[1,70]}//[[:cntrl:]]/ }"; done | sort -t$'\t' -k2
   fi
 }
 
@@ -51,7 +51,7 @@ zpalette-widget() {
   case $type in
     cmd|alias) LBUFFER+="$name " ;;
     snip)      LBUFFER+="${ZSH_SNIPPETS[$name]}" ;;
-    key)       zle reset-prompt; zle -M "клавиши: $name — ${ZKEYS[$name]}"; return 0 ;;
+    key)       zle reset-prompt; zle -M "клавиши: $name — ${${ZKEYS[$name]}//[[:cntrl:]]/ }"; return 0 ;;
   esac
   zle reset-prompt
 }

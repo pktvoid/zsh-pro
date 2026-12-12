@@ -2,7 +2,7 @@
 # Invoked by tests/run.sh with a read-only checkout in a disposable container.
 set -euo pipefail
 trap 'echo "Package test failed at line $LINENO" >&2' ERR
-if [[ ! -f /.dockerenv || $EUID -ne 0 || ! -f /src/dist/zsh-pro_amd64.deb ]]; then
+if [[ ( ! -f /.dockerenv && ! -f /run/zsh-pro-disposable-vm ) || $EUID -ne 0 || ! -f /src/dist/zsh-pro_amd64.deb ]]; then
   echo "Use bash tests/run.sh to run the package tests inside Docker." >&2
   exit 2
 fi
@@ -48,9 +48,9 @@ case "$1/$3" in
 esac
 MOCK
 chmod +x /tmp/ptyxis-test/gsettings
-useradd -m tester
-chown tester /tmp/ptyxis-test
-runuser -u tester -- env HOME=/home/tester PATH="/tmp/ptyxis-test:$PATH" PTYXIS_PROFILE=abcd zsh-pro-install --no-root --profile-only --no-chsh
+useradd -m qa-profile
+chown qa-profile /tmp/ptyxis-test
+runuser -u qa-profile -- env HOME=/home/qa-profile PATH="/tmp/ptyxis-test:$PATH" PTYXIS_PROFILE=abcd zsh-pro-install --no-root --profile-only --no-chsh
 grep -Fxq "'original'" /tmp/ptyxis-test/palette
 grep -Fxq "'Monospace 12'" /tmp/ptyxis-test/font-name
 printf x >> /usr/share/zsh-pro/vendor/plugins/fzf-tab.tar.gz
@@ -71,7 +71,7 @@ fi
 script -qec 'zsh -ic "(( \$+functions[enable-fzf-tab] && \$+widgets[autosuggest-accept] && \$+widgets[history-substring-search-up] ))"' /dev/null
 script -qec 'zsh -ic "zmodload -e aloxaf/fzftab && (( \$+builtins[fzf-tab-candidates-generate] ))"' /dev/null
 ZSH_PRO_FZF_TAB_NATIVE=0 script -qec 'zsh -ic "(( ! \$+builtins[fzf-tab-candidates-generate] && \$+functions[enable-fzf-tab] ))"' /dev/null
-script -qec 'zsh -i /src/tests/checks.zsh' /dev/null
-zsh /src/tests/zle.zsh
-ZSH_PRO_FZF_TAB_NATIVE=0 zsh /src/tests/zle.zsh --tab-only
+runuser -u qa-profile -- env HOME=/home/qa-profile script -qec 'zsh -i /src/tests/checks.zsh' /dev/null
+runuser -u qa-profile -- zsh /src/tests/zle.zsh
+runuser -u qa-profile -- env ZSH_PRO_FZF_TAB_NATIVE=0 zsh /src/tests/zle.zsh --tab-only
 echo 'PASS: offline install, repeat install, integrity, welcome screen, shell functions and ZLE'

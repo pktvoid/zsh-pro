@@ -15,6 +15,8 @@
 typeset -g ZSH_DIRHIST="${ZSH_CACHE:-$HOME/.cache/zsh}/dirhist.tsv"   # время<TAB>корень проекта<TAB>команда
 zmodload zsh/system
 _hist_store() (
+  [[ ${ZSH_PROJECT_HISTORY:-1} == 1 ]] || return 0
+  [[ ! -L $ZSH_DIRHIST && ! -L $ZSH_DIRHIST.lock ]] || return 1
   umask 077
   local fd tmp
   : >> "$ZSH_DIRHIST.lock" || return 1
@@ -67,12 +69,18 @@ _hist_hook() {
   [[ -n ${line//[[:space:]]/} ]] || return 1
   if _hist_is_secret "$line"; then
     print -P "%F{244}🔒 похоже на секрет — в историю не записано%f"
+    [[ ${ZSH_HISTORY_STRICT:-0} == 1 ]] && return 1
     return 2
   fi
   # мусор — только в память сессии: стрелка ↑ его находит, а в файл истории он не попадает
   [[ $line == cd || $line == cd\ * || ${ZSH_HIST_IGNORE[(Ie)$line]} -gt 0 ]] && return 2
-  if [[ $line != *$'\n'* && $line != ' '* ]]; then       # история проекта: однострочные, без «пробельных»
+  if [[ ${ZSH_PROJECT_HISTORY:-1} == 1 && $line != *$'\n'* && $line != ' '* ]]; then       # история проекта: однострочные, без «пробельных»
     _proj_root
+    local private
+    for private in "${ZSH_HISTORY_PRIVATE_DIRS[@]}"; do
+      [[ $PWD == "${private:A}" || $PWD == "${private:A}/"* ]] && return 0
+    done
+    _hist_path_key "$REPLY"
     _hist_store "${EPOCHSECONDS}"$'\t'"${REPLY}"$'\t'"${line//$'\t'/ }"
   fi
   return 0
@@ -80,11 +88,18 @@ _hist_hook() {
 add-zsh-hook zshaddhistory _hist_hook
 
 # История проекта не растёт бесконечно: больше ~3 МБ — оставляем последние 15 000 строк.
-_hist_store
+[[ -f $ZSH_DIRHIST && -n $ZSH_DIRHIST(#qN.Lm+3) ]] && _hist_store
 
 # Список команд проекта: новые сверху, без повторов. $1 = корень (пусто — все проекты).
+_hist_path_key() {
+  REPLY=$1
+  if [[ $1 == *$'\t'* || $1 == *$'\n'* ]]; then
+    REPLY=${1//\%/%25}; REPLY=${REPLY//$'\t'/%09}; REPLY="encoded:${REPLY//$'\n'/%0A}"
+  fi
+}
 _hist_list() {
-  R="$1" awk -F'\t' '
+  _hist_path_key "$1"
+  R="$REPLY" awk -F'\t' '
     ENVIRON["R"]=="" || $2==ENVIRON["R"] { a[++n]=$3 }
     END { for (i=n; i>=1; i--) if (!seen[a[i]]++) print a[i] }' "$ZSH_DIRHIST" 2>/dev/null
 }

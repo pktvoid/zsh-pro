@@ -34,6 +34,11 @@ sysbrief() {
 
   if [[ -r /proc/loadavg ]]; then
     la=( $(</proc/loadavg) ); cores=$(nproc 2>/dev/null || echo 1)
+    local quota period
+    if [[ -r /sys/fs/cgroup/cpu.max ]]; then
+      read -r quota period </sys/fs/cgroup/cpu.max
+      if [[ $quota == <1-> && $period == <1-> ]]; then cores=$(( (quota+period-1)/period < cores ? (quota+period-1)/period : cores )); fi
+    fi
     lc=$G
     if   (( la[1] > cores ));       then lc=$E
     elif (( la[1] > cores * 0.7 )); then lc=$Y; fi
@@ -46,6 +51,11 @@ sysbrief() {
     while IFS=': ' read -r k v rest; do
       case $k in MemTotal) mt=$v;; MemAvailable) ma=$v;; SwapTotal) st=$v;; SwapFree) sf=$v;; esac
     done < /proc/meminfo
+    local limit current
+    if [[ -r /sys/fs/cgroup/memory.max && -r /sys/fs/cgroup/memory.current ]]; then
+      limit=$(</sys/fs/cgroup/memory.max); current=$(</sys/fs/cgroup/memory.current)
+      if [[ $limit == <1-> && $current == <-> ]] && (( limit/1024 < mt )); then mt=$((limit/1024)); ma=$(((limit-current)/1024)); fi
+    fi
     if (( mt > 0 )); then
       used=$(( mt - ma )); pct=$(( used * 100 / mt )); mc=$G
       if   (( pct > 90 )); then mc=$E
@@ -55,7 +65,7 @@ sysbrief() {
     fi
   fi
 
-  dl=$(command df -hP / 2>/dev/null | awk 'NR==2{print $3, $2, $5}')
+  dl=$(${tmo[@]} df -hP / 2>/dev/null | awk 'NR==2{print $3, $2, $5}')
   if [[ -n $dl ]]; then
     dd=( ${=dl} ); dp=${dd[3]%\%}; dc=$G
     if   (( dp > 90 )); then dc=$E
@@ -63,11 +73,11 @@ sysbrief() {
     disk="${dc}${dd[1]}${R} / ${dd[2]} (${dp}%)"
   fi
   # образы CD/ISO и snap (squashfs) всегда «полны на 100%» — их не считаем
-  full=$( { command df -hP -x squashfs -x iso9660 -x udf -x tmpfs -x devtmpfs -x overlay 2>/dev/null || command df -hP 2>/dev/null; }          | awk 'NR>1 && $5+0>=85 && $6!="/" && $1!~/^(tmpfs|devtmpfs|overlay|shm|udev)/ && $6!~/^\/(snap|media|run\/media)\// {printf "%s %s, ", $6, $5}')
+  full=$( { ${tmo[@]} df -hP -x squashfs -x iso9660 -x udf -x tmpfs -x devtmpfs -x overlay 2>/dev/null || ${tmo[@]} df -hP 2>/dev/null; }          | awk 'NR>1 && $5+0>=85 && $6!="/" && $1!~/^(tmpfs|devtmpfs|overlay|shm|udev)/ && $6!~/^\/(snap|media|run\/media)\// {printf "%s %s, ", $6, $5}')
   [[ -n $full ]] && warns+=("диски почти полны: ${full%, }")
 
-  (( $+commands[hostname] )) && ip=$(hostname -I 2>/dev/null | awk '{print $1}')
-  [[ -z $ip ]] && (( $+commands[ip] )) && ip=$(command ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<NF;i++) if($i=="src") print $(i+1)}')
+  (( $+commands[ip] )) && ip=$(command ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<NF;i++) if($i=="src") print $(i+1)}')
+  [[ -z $ip ]] && (( $+commands[hostname] )) && ip=$(hostname -I 2>/dev/null | awk '{print $1}')
   [[ -z $ip ]] && (( $+commands[ipconfig] )) && ip=$(ipconfig getifaddr en0 2>/dev/null)
 
   if (( $+commands[docker] )) && [[ -z $SYSBRIEF_NO_DOCKER ]]; then
@@ -144,9 +154,9 @@ netcheck() {
 
   # DNS
   if [[ $host == <->.<->.<->.<-> || $host == *:*:* ]]; then ips=$host
-  elif (( $+commands[getent] )); then ips=$(getent ahosts "$host" 2>/dev/null | awk '{print $1}' | sort -u | head -6 | paste -sd' ')
-  elif (( $+commands[dig] ));    then ips=$(dig +short "$host" 2>/dev/null | grep -E '^[0-9a-f:.]+$' | head -6 | paste -sd' ')
-  elif (( $+commands[host] ));   then ips=$(host "$host" 2>/dev/null | awk '/has (IPv6 )?address/{print $NF}' | head -6 | paste -sd' ')
+  elif (( $+commands[getent] )); then ips=$(${tmo[@]} getent ahosts "$host" 2>/dev/null | awk '{print $1}' | sort -u | head -6 | paste -sd' ')
+  elif (( $+commands[dig] ));    then ips=$(${tmo[@]} dig +short "$host" 2>/dev/null | grep -E '^[0-9a-f:.]+$' | head -6 | paste -sd' ')
+  elif (( $+commands[host] ));   then ips=$(${tmo[@]} host "$host" 2>/dev/null | awk '/has (IPv6 )?address/{print $NF}' | head -6 | paste -sd' ')
   fi
   if [[ -n $ips ]]; then print -r -- "  $OK DNS        $ips"
   else print -r -- "  $NO DNS        имя не резолвится"; return 1; fi
@@ -168,7 +178,8 @@ netcheck() {
   else rc=2; fi
   if   (( rc == 0 )); then print -r -- "  $OK порт $port   открыт ($(_ms $(( EPOCHREALTIME - t0 ))) мс до соединения)"
   elif (( ! $+commands[nc] && ! $+commands[timeout] )); then failed=1; print -r -- "  $IN порт $port   проверить нечем (нет nc и timeout)"
-  else print -r -- "  $NO порт $port   закрыт или фильтруется"; return 1; fi
+  elif (( rc == 124 )); then print -r -- "  $NO TCP: истёк таймаут"; return 1
+  else print -r -- "  $NO порт $port   соединение отклонено или недоступно"; return 1; fi
 
   # TLS-сертификат
   if [[ $scheme == https || ( -z $scheme && $port == (443|8443|9443|993|995|465|636) ) || $mode == tls ]]; then
@@ -183,7 +194,7 @@ netcheck() {
       vr=${${(f)sc}[(r)*Verify return code*]}; vr=${vr##*: }
       if [[ -n $endts ]]; then
         days=$(( (endts - EPOCHSECONDS) / 86400 ))
-        if   (( days < 0 ));  then failed=1; print -r -- "  $NO сертификат  ПРОСРОЧЕН ${days#-} дн. назад"
+        if   (( endts < EPOCHSECONDS ));  then failed=1; print -r -- "  $NO сертификат  ПРОСРОЧЕН ${days#-} дн. назад"
         elif (( days < 14 )); then print -r -- "  $IN сертификат  истекает через $days дн. ($end)"
         elif (( days < 30 )); then print -r -- "  $IN сертификат  истекает через $days дн. ($end)"
         else print -r -- "  $OK сертификат  ещё $days дн. (до $end)"; fi
@@ -198,7 +209,7 @@ netcheck() {
     (( $+commands[curl] )) || { print -u2 "HTTP: нужен curl"; return 1; }
     if [[ -z $scheme ]]; then [[ $port == (443|8443) ]] && scheme=https || scheme=http; fi
     url="$scheme://$authority:$port$resource"
-    w=$(curl -gso /dev/null -m 10 -w '%{http_code} dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total} ip=%{remote_ip} ver=%{http_version}' -- "$url" 2>/dev/null) || failed=1
+    w=$(curl --noproxy '*' -gso /dev/null -m 10 -w '%{http_code} dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total} ip=%{remote_ip} ver=%{http_version}' -- "$url" 2>/dev/null) || failed=1
     f=( ${=w} ); code=${f[1]}
     for k in ${f[2,-1]}; do m[${k%%=*}]=${k#*=}; done
     if [[ $code == [23]* ]]; then print -r -- "  $OK HTTP       $code · HTTP/${m[ver]} · $url"
@@ -210,18 +221,51 @@ netcheck() {
 }
 
 # ── killport ─────────────────────────────────────────────────────
+_port_listeners() {
+  local data ids
+  if (( $+commands[ss] )); then
+    data=$(command ss -H -ltnp "sport = :$1") || return 1
+    [[ -n $data ]] || return 0
+    ids=$(print -r -- "$data" | grep -oE 'pid=[0-9]+' | cut -d= -f2 | sort -u)
+    [[ -n $ids ]] || { print -u2 'PID слушателя недоступен'; return 1; }
+    print -r -- "$ids"
+  elif (( $+commands[lsof] )); then
+    command lsof -nP -a -t -iTCP:"$1" -sTCP:LISTEN || [[ $? == 1 ]]
+  else print -u2 'нужен lsof или ss'; return 1; fi
+}
+_port_identity() {
+  local line
+  [[ -r /proc/$1/stat ]] || return 1
+  line=$(</proc/$1/stat) || return 1
+  local -a fields; fields=( ${=${line##*\) }} )
+  [[ $fields[20] == <-> ]] && print -r -- "$fields[20]"
+}
 killport() {
-  local port=${1:?"использование: killport порт"} p
-  local -a pids alive
-  if   (( $+commands[lsof] )); then pids=( $(lsof -t -iTCP:$port -sTCP:LISTEN 2>/dev/null | sort -u) )
-  elif (( $+commands[ss] ));   then pids=( $(ss -ltnp "sport = :$port" 2>/dev/null | grep -oE 'pid=[0-9]+' | cut -d= -f2 | sort -u) )
-  else print "нужен lsof или ss"; return 1; fi
-  (( $#pids )) || { print "порт $port никто не слушает"; return 0; }
-  ps -o pid,user,etime,args -p ${(j:,:)pids} 2>/dev/null
-  _ask "Завершить (SIGTERM)?" || return 1
-  kill $pids 2>/dev/null; sleep 1
-  for p in $pids; do kill -0 $p 2>/dev/null && alive+=$p; done
-  (( $#alive )) && _ask "Живы: ${alive[*]}. Добить (SIGKILL)?" && kill -9 $alive
+  local port=$1 data p before
+  [[ $port == <1-65535> ]] || { print -u2 'killport: 1..65535'; return 2; }
+  data=$(_port_listeners "$port") || return 1
+  [[ -n $data ]] || { print "порт $port никто не слушает (среди видимых процессов)"; return 0; }
+  local -a pids; pids=( "${(f)data}" )
+  local -A starts
+  for p in "$pids[@]"; do
+    [[ $p == <2-> ]] && starts[$p]=$(_port_identity "$p") || return 1
+  done
+  ps -o pid,user,etime,comm -p ${(j:,:)pids} || return 1
+  local signal
+  for signal in TERM KILL; do
+    data=$(_port_listeners "$port") || return 1
+    local -a alive; alive=()
+    for p in "${(f)data}"; do
+      [[ -n $p && -n ${starts[$p]} && $(_port_identity "$p") == "${starts[$p]}" ]] && alive+=("$p")
+    done
+    (( $#alive )) || return 0
+    _ask "Отправить SIG$signal процессам ${alive[*]}?" || return 1
+    data=$(_port_listeners "$port") || return 1
+    for p in "$alive[@]"; do
+      if [[ $'\n'$data$'\n' == *$'\n'"$p"$'\n'* && $(_port_identity "$p") == "${starts[$p]}" ]]; then kill -s "$signal" "$p" || return 1; fi
+    done
+    [[ $signal == TERM ]] && sleep 1
+  done
   return 0
 }
 
@@ -231,20 +275,24 @@ _ssh_hosts() {
     grep -hiE '^[[:space:]]*host[[:space:]]' ~/.ssh/config ~/.ssh/config.d/*(N) 2>/dev/null \
       | sed -E 's/^[[:space:]]*[Hh][Oo][Ss][Tt][[:space:]]+//' | tr ' ' '\n' | grep -vE '[*?!]'
     [[ -r ~/.ssh/known_hosts ]] && awk '{print $1}' ~/.ssh/known_hosts | tr ',' '\n' \
-      | grep -vE '^[|]' | sed -E 's/^\[([^]]+)\]:[0-9]+$/\1/'
+      | grep -vE '^[|]'
   } 2>/dev/null | grep -v '^$' | sort -u
 }
 _ssh_pick() {
   (( $+commands[fzf] )) || { print "нужен fzf" >&2; return 1; }
-  _ssh_hosts | fzf --height=50% --reverse --border=rounded --prompt='ssh> ' \
-    --preview 'ssh -G {} 2>/dev/null | grep -iE "^(hostname|user|port|identityfile|proxyjump|localforward) "' \
-    --preview-window=right:50%
+  _ssh_hosts | fzf --height=50% --reverse --border=rounded --prompt='ssh> '
 }
-sshf() { local h; h=$(_ssh_pick) || return 0; [[ -n $h ]] || return 0; printf '→ ssh %s\n' "${h//[[:cntrl:]]/}"; ssh "$h" "$@"; }
+_ssh_target() {
+  reply=()
+  if [[ $1 =~ '^\\[([^]]+)\\]:([0-9]+)$' ]]; then reply=(-p "$match[2]" -- "$match[1]")
+  else reply=(-- "$1"); fi
+}
+sshf() { local h; local -a reply; h=$(_ssh_pick) || return 0; [[ -n $h ]] || return 0; _ssh_target "$h"; command ssh "$@" "$reply[@]"; }
 sshm() {
   local h=$1; [[ -n $h ]] && shift
   [[ -n $h ]] || { h=$(_ssh_pick) || return 0; [[ -n $h ]] || return 0; }
-  ssh -t "$@" "$h" 'command -v tmux >/dev/null && exec tmux new-session -A -s work || exec "$SHELL" -l'
+  local -a reply; _ssh_target "$h"
+  command ssh -t "$@" "$reply[@]" 'command -v tmux >/dev/null && exec tmux new-session -A -s work || exec "$SHELL" -l'
 }
 
 # ── Скорость старта терминала ────────────────────────────────────
@@ -260,7 +308,9 @@ zshprof() { ZSH_PROFILE=1 zsh -i -c exit 2>&1 | head -${1:-25}; }     # что �
 _sys_login_brief() {
   if _is_ssh && [[ -z $ZSH_NO_BRIEF && -z $TMUX && -z $SYSBRIEF_SHOWN ]]; then
     export SYSBRIEF_SHOWN=1
-    sysbrief
+    if (( $+commands[timeout] )); then
+      timeout -k 1 4 zsh -fc 'source "$1"; sysbrief' zsh "$ZSH_PLUGINS/pro/40-sys.zsh" 2>/dev/null || print -u2 'sysbrief: неполные данные'
+    fi
   fi
   return 0
 }

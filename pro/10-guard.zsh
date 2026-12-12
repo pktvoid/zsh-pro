@@ -117,7 +117,7 @@ _guard_ctx_name() {
       [[ -z $ctx && -r .terraform/environment ]] && ctx=$(<.terraform/environment) ;;
     aws)
       if [[ $line =~ '--profile[= ]+([^[:space:]]+)' ]]; then ctx=$match[1]
-      else ctx=${AWS_PROFILE:-${AWS_VAULT:-}}; fi ;;
+      else ctx=${AWS_PROFILE:-${AWS_DEFAULT_PROFILE:-${AWS_VAULT:-}}}; fi ;;
   esac
   [[ -n $ctx && ${(L)ctx} =~ $ZSH_PROD_REGEX ]] || return 1
   REPLY=$ctx
@@ -125,22 +125,40 @@ _guard_ctx_name() {
 
 # Главная проверка. Код 0 — команда рискованная, причина в $REPLY.
 _guard_reason() {
-  local line=$1
-  _guard_match "$line" && return 0
-  local -a tokens expanded
-  local token next=1
-  tokens=(${(z)line})
-  for token in "${tokens[@]}"; do
-    if (( next )) && [[ -n ${aliases[$token]} ]]; then expanded+=("${aliases[$token]}")
-    else expanded+=("$token"); fi
-    case $token in '|'|'||'|'&&'|';'|sudo|command) next=1 ;; *) next=0 ;; esac
+  local line=$1 token word head=1 skip=0 depth=0 segment="" rendered="" value wrapper=""
+  local -a words
+  if [[ $line == ':(){'* ]]; then _guard_match "$line" && return 0; fi
+  words=( ${(z)line} )
+  while (( $#words )); do
+    token=$words[1]; shift words
+    case $token in
+      '|'|'||'|'&&'|';'|'&'|$'\n')
+        [[ -n $segment ]] && _guard_match "$segment" && return 0
+        rendered+=" $segment $token"; segment=""; head=1; skip=0; wrapper=""; depth=0; continue ;;
+    esac
+    word=${(Q)token}
+    if (( head )); then
+      if (( skip )); then skip=0; continue; fi
+      if [[ -n $wrapper ]]; then
+        case $word in -u|-g|-h|-p|-C|--user|--group|--host|--chdir|--unset) skip=1; continue;; -*) continue;; esac
+      fi
+      [[ $word =~ '^[A-Za-z_][A-Za-z_0-9]*=' ]] && continue
+      case ${word:t} in sudo|command|env|builtin|noglob) wrapper=${word:t}; continue;; esac
+      if [[ $token == "$word" && -n ${aliases[$word]} ]] && (( depth++ < 8 )); then
+        value=$aliases[$word]; words=( ${(z)value} "$words[@]" ); continue
+      fi
+      word=${word:t}; head=0
+    fi
+    segment+=${segment:+ }$word
   done
-  local resolved="${(j: :)expanded}"
-  [[ $resolved != "$line" ]] && _guard_match "$resolved"
+  [[ -n $segment ]] && _guard_match "$segment" && return 0
+  # Cross-command patterns (e.g. a pipe) require operators from the lexer.
+  [[ -n $rendered ]] && _guard_match "$rendered $segment" && return 0
+  return 1
 }
 
 _guard_match() {
-  local line=$1 lc=${(L)1} e re msg kind sqlre first=${1%%[[:space:]]*}
+  local line=$1 lc=${(L)1} e re msg kind sqlre sql where first=${1%%[[:space:]]*}
   REPLY=""
   # Справочные команды (man, echo, grep…) не проверяем, но только если в строке нет цепочек и перенаправлений.
   if [[ $first == (man|which|type|whereis|help|echo|print|printf|grep|egrep|rg|cat|bat|less|tldr|cheat|alias|guard|note|remind) \
@@ -156,7 +174,11 @@ _guard_match() {
     [[ $lc =~ $re ]] && { REPLY=$msg; return 0; }
   done
   sqlre='(^|[^a-z_])(delete[[:space:]]+from|update[[:space:]]+[a-z_."]+[[:space:]]+set)[[:space:]]'
-  if [[ $lc =~ $sqlre && $lc != *where* ]]; then
+  where='(^|[^a-z0-9_])where([^a-z0-9_]|$)'
+  if [[ $lc =~ $sqlre ]]; then
+    sql=$(print -r -- "$lc" | sed -E "s/'([^']|'')*'//g; s/\"[^\"]*\"/ /g; s@/\\*[^*]*\\*/@ @g; s/--.*$//")
+  fi
+  if [[ $lc =~ $sqlre && ! $sql =~ $where ]]; then
     REPLY="SQL: DELETE/UPDATE без WHERE заденет все строки"; return 0
   fi
   if [[ -n $ZSH_PROD ]]; then
@@ -181,8 +203,9 @@ typeset -g _GUARD_ARMED=""
 
 _guard_accept_line() {
   if [[ -n $BUFFER && -z $ZSH_GUARD_OFF ]] && _guard_reason "$BUFFER"; then
-    if [[ $_GUARD_ARMED != "$BUFFER" ]]; then
-      _GUARD_ARMED=$BUFFER
+    local signature="$PWD"$'\t'"$ZSH_PROD"$'\t'"$REPLY"$'\t'"$BUFFER"
+    if [[ $_GUARD_ARMED != "$signature" ]]; then
+      _GUARD_ARMED=$signature
       local why=$REPLY
       _is_ssh && [[ $why == *выключение* ]] && why+=" (ты по SSH!)"
       zle -M "⚠ $why — Enter ещё раз выполнит, Ctrl+C отменит"
@@ -196,6 +219,10 @@ zle -N accept-line _guard_accept_line
 
 _guard_reset() { _GUARD_ARMED=""; }             # новая строка ввода — защита снова «взведена»
 add-zsh-hook precmd _guard_reset
+autoload -Uz add-zle-hook-widget
+add-zle-hook-widget line-finish _guard_reset
+_guard_refresh() { [[ $_GUARD_ARMED == *$'\t'"$BUFFER" ]] || _GUARD_ARMED=""; return 0; }
+add-zle-hook-widget line-pre-redraw _guard_refresh
 
 # ── Управление ──
 guard() {

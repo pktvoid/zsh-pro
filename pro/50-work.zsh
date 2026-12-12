@@ -26,11 +26,11 @@ gstandup() {
   for g in $gits; do
     [[ -n $g ]] || continue
     repo=${g:h}
-    out=$(git -C "$repo" log --all --no-merges --since="$since 00:00" --author="$me" --color=always \
-          --date=format:'%a %H:%M' --pretty=format:'%C(green)%h%C(reset) %C(dim)%ad%C(reset)  %s' 2>/dev/null)
+    out=$(git -C "$repo" log --all --no-merges --since="$since 00:00" --fixed-strings --author="<$me>" --color=never \
+          --date=format:'%a %H:%M' --pretty=format:'%h %ad  %s' 2>/dev/null)
     [[ -n $out ]] || continue
     printf '%s  %s\n' "${${repo:t}//[[:cntrl:]]/}" "${repo//[[:cntrl:]]/}"
-    print -r -- "$out" | sed 's/^/  /'
+    print -r -- "$out" | sed 's/[[:cntrl:]]/ /g; s/^/  /'
     (( n++ ))
   done
   (( n )) || printf 'с %s коммитов от %s в %s не найдено\n' "$since" "${me//[[:cntrl:]]/}" "${base//[[:cntrl:]]/}"
@@ -50,7 +50,10 @@ gfix() {
   git rev-parse --git-dir >/dev/null 2>&1 || { print "не git-репозиторий"; return 1; }
   (( $+commands[fzf] )) || { print "нужен fzf"; return 1; }
   git diff --cached --quiet && { print "нет проиндексированных изменений (сначала git add …)"; return 1; }
-  local sha
+  local sha marker
+  for marker in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply; do
+    [[ -e $(git rev-parse --git-path "$marker") ]] && { print -u2 "Git: $marker"; return 1; }
+  done
   sha=$(git log --oneline -40 --color=always | fzf --ansi --reverse --height=50% --border=rounded \
         --prompt='fixup к коммиту> ' --preview 'git show --stat --color=always {1}' | awk '{print $1}') || return 0
   [[ -n $sha ]] || return 0
@@ -58,6 +61,9 @@ gfix() {
   _ask "Сразу схлопнуть в тот коммит (rebase --autosquash)?" || return 0
   local base="${sha}~1"
   git rev-parse -q --verify "$base" >/dev/null || base=--root     # правим самый первый коммит
+  if [[ -n $(git for-each-ref --contains="$sha" --format='%(refname)' refs/remotes) || -n $(git rev-list --min-parents=2 "$sha^..HEAD" 2>/dev/null) || $(git rev-list --parents -1 "$sha" | awk '{print NF}') -gt 2 ]]; then
+    print -u2 'Fixup сохранён. Диапазон содержит merge или опубликованный коммит.'; return 1
+  fi
   GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash --autostash $base
 }
 
@@ -83,8 +89,8 @@ note() {
 notes() {
   local -a files; files=( $ZSH_NOTES_DIR/*.md(N) )
   (( $#files )) || { print 'заметок пока нет (note "текст")'; return 0; }
-  if (( $# )); then command cat $files | grep -Fi --color=always -- "$*" | tail -n 40
-  else command cat $files | tail -n 25; fi
+  if (( $# )); then command cat $files | grep -Fi -- "$*" | tail -n 40 | LC_ALL=C tr -d '\000-\010\013-\037\177'
+  else command cat $files | tail -n 25 | LC_ALL=C tr -d '\000-\010\013-\037\177'; fi
 }
 
 remind() {
@@ -116,7 +122,8 @@ _nt_precmd() {
   case $first in
     vim|nvim|vi|nano|less|man|htop|btop|top|ssh|mosh|tmux|screen|watch|tail|journalctl|fzf|bat|psql|mysql|redis-cli|mc|ranger|lazygit|k9s|claude) return 0 ;;
   esac
-  (( $+functions[_hist_is_secret] )) && _hist_is_secret "$cmd" && cmd="(команда скрыта)"
+  if (( ! $+functions[_hist_is_secret] )) || _hist_is_secret "$cmd"; then cmd="(команда скрыта)"; fi
+  cmd=${cmd//[[:cntrl:]]/ }
   if (( el >= 60 )); then d="$(( el/60 ))м $(( el%60 ))с"; else d="${el}с"; fi
   if (( rc == 0 )); then _notify "✅ ${cmd[1,60]} · $d" "zsh"
   else _notify "❌ ${cmd[1,60]} · код $rc · $d" "zsh"; fi
@@ -158,7 +165,7 @@ _devsetup_ssh() {
     if [[ -f $f ]]; then
       command cp -p "$f" "$tmp" && command cp -p "$f" "$tmp.bak" || return 1
     fi
-    chmod 600 "$tmp" && { print; _ssh_block; } >> "$tmp" && command mv -f "$tmp" "$f" || return 1
+    chmod 600 "$tmp" && { print; _ssh_block; } >> "$tmp" && command ssh -G -F "$tmp" localhost >/dev/null && command mv -f "$tmp" "$f" || return 1
   } always { command rm -f -- "$tmp"; }
   print -P "%F{green}✓ готово%f (копия прежнего конфига: ~/.ssh/config.*.bak)"
 }
@@ -192,7 +199,7 @@ _devsetup_git() {
   (( $+commands[delta] )) && want+=("core.pager=delta" "interactive.diffFilter=delta --color-only" "delta.navigate=true" "delta.line-numbers=true")
   for kv in $want; do
     k=${kv%%=*}; v=${kv#*=}
-    cur=$(git config --global --get "$k" 2>/dev/null)
+    cur=$(git config --global --includes --get "$k" 2>/dev/null)
     [[ $k == alias.wip && $cur == '!git add -A && git commit -qm wip --no-verify' ]] && cur=""
     if [[ -n $cur ]]; then printf '  = %s уже задано: %s\n' "$k" "${${cur[1,50]}//[[:cntrl:]]/}"
     else printf '  + %s  %s\n' "$k" "$v"; todo+=("$kv"); fi
