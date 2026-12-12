@@ -26,11 +26,11 @@ Size: 2299320
 SHA256: 2bb9007b842debbf9766498128e3ecc28d6fe20d7fb46b346ffb13e09d2a24d1
 
 Package: curl
-Version: 8.18.0-1ubuntu2
+Version: 8.18.0-1ubuntu2.8
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 509
-Depends: libcurl4t64 (= 8.18.0-1ubuntu2), libc6 (>= 2.34), zlib1g (>= 1:1.1.4)
+Installed-Size: 512
+Depends: libcurl4t64 (= 8.18.0-1ubuntu2.8), libc6 (>= 2.34), zlib1g (>= 1:1.1.4)
 Recommends: bash-completion
 Section: web
 Priority: optional
@@ -47,8 +47,8 @@ Description: command line tool for transferring data with URL syntax
  busload of other useful tricks.
 Original-Maintainer: Debian Curl Maintainers <team+curl@tracker.debian.org>
 Filename: ./curl.deb
-Size: 271898
-SHA256: e0848724d39a0519bc781697d9827cf87013a423632be2208e4afdef190ee788
+Size: 272502
+SHA256: 2c418a61d7165d0cde01d9cb05ae025cc41fc75ef6d3f095996bd045ba0945dc
 
 Package: eza
 Source: rust-eza
@@ -134,11 +134,10 @@ SHA256: ce101eefa71b357c777a3fc53fc08ff61133333d8eca58609b42efdd3bb070fc
 
 Package: git-man
 Source: git
-Version: 1:2.53.0-1ubuntu1
+Version: 1:2.53.0-1ubuntu1.2
 Architecture: all
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Original-Maintainer: Jonathan Nieder <jrnieder@gmail.com>
-Installed-Size: 2376
+Installed-Size: 2371
 Section: doc
 Priority: optional
 Multi-Arch: foreign
@@ -155,16 +154,16 @@ Description: fast, scalable, distributed revision control system (manual pages)
  .
  This package provides reference documentation for use by the 'man'
  utility and the 'git help' command.
+Original-Maintainer: Jonathan Nieder <jrnieder@gmail.com>
 Filename: ./git-man.deb
-Size: 1202472
-SHA256: cc2870c52d3d6845bd792e861930dd6afc5fe165edb0c8c3700332c3bfbd666e
+Size: 1197928
+SHA256: fbd230a75142e397bfb6582a4fd225372fc5235d286bae70a4d8fc9ce58e8593
 
 Package: git
-Version: 1:2.53.0-1ubuntu1
+Version: 1:2.53.0-1ubuntu1.2
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Original-Maintainer: Jonathan Nieder <jrnieder@gmail.com>
-Installed-Size: 25264
+Installed-Size: 25280
 Depends: libc6 (>= 2.42), libcurl3t64-gnutls (>= 8.3.0), libexpat1 (>= 2.0.1), libpcre2-8-0 (>= 10.34), zlib1g (>= 1:1.2.2), perl, liberror-perl, git-man (>> 1:2.53.0), git-man (<< 1:2.53.0-.)
 Recommends: ca-certificates, patch, less, ssh-client
 Suggests: gettext-base, git-doc, git-email, git-gui, gitk, gitweb, git-cvs, git-svn
@@ -188,9 +187,10 @@ Description: fast, scalable, distributed revision control system
  Additional functionality, e.g. a graphical user interface and revision
  tree visualizer, tools for interoperating with other VCS's, or a web
  interface, is provided as separate git* packages.
+Original-Maintainer: Jonathan Nieder <jrnieder@gmail.com>
 Filename: ./git.deb
-Size: 4227374
-SHA256: c3b36d7357dea773eefe6c4f97ebff416e5afee22489dc1f729e31d6f47872e9
+Size: 4235072
+SHA256: c8f8918f915e7e2c18c78e321dd4dd71b797efbea729bb92c56e5e4404a6cc8d
 
 Package: grc
 Version: 1.13.1-1build1
@@ -210,11 +210,11 @@ Size: 45454
 SHA256: ccda1933143124ae0de6ae6ac937d4b1a4976e2837087c8a78215ad36dad6a4e
 
 Package: jq
-Version: 1.8.1-4ubuntu1
+Version: 1.8.1-4ubuntu2.2
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 122
-Depends: libjq1 (= 1.8.1-4ubuntu1), libc6 (>= 2.38), libonig5 (>= 6.8.1)
+Depends: libjq1 (= 1.8.1-4ubuntu2.2), libc6 (>= 2.38), libonig5 (>= 6.8.1)
 Section: utils
 Priority: optional
 Multi-Arch: foreign
@@ -234,15 +234,14 @@ Description: lightweight and flexible command-line JSON processor
  you’d expect.
 Original-Maintainer: ChangZhuo Chen (陳昌倬) <czchen@debian.org>
 Filename: ./jq.deb
-Size: 72372
-SHA256: d27a393992f04732c98d74bf899d26f6afaf50da3ab1faa2d798cca82c8d7e95
+Size: 72526
+SHA256: 880a8faad7ea2144f4ce753b5b71eb2f739122bebfe847ed4839d39247da8c6e
 
 Package: libbrotli1
 Source: brotli
-Version: 1.2.0-3build1
+Version: 1.2.0-3ubuntu0.1
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Original-Maintainer: Tomasz Buchert <tomasz@debian.org>
 Installed-Size: 886
 Depends: libc6 (>= 2.29)
 Section: libs
@@ -258,9 +257,10 @@ Description: library implementing brotli encoder and decoder (shared libraries)
  deflate but offers more dense compression.
  .
  This package installs shared libraries.
+Original-Maintainer: Tomasz Buchert <tomasz@debian.org>
 Filename: ./libbrotli1.deb
-Size: 342830
-SHA256: 858242571fc2585c1f8eb83ae01d020f0f4a92679d0de8fe31146f6687bdd84a
+Size: 343132
+SHA256: bedeef1cf3268f90338c411cdb0a45b224d0660fd2240f310f380316c8244606
 
 Package: libcap2
 Version: 1:2.75-10ubuntu2
@@ -285,15 +285,15 @@ SHA256: 150603a0792b1d22aa0bde0a26c27b413018c799284003e4b43cba587a5b3a18
 
 Package: libcurl3t64-gnutls
 Source: curl
-Version: 8.18.0-1ubuntu2
+Version: 8.18.0-1ubuntu2.8
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 993
+Installed-Size: 1000
 Depends: libbrotli1 (>= 0.6.0), libc6 (>= 2.34), libgnutls30t64 (>= 3.8.6), libgssapi-krb5-2 (>= 1.17), libidn2-0 (>= 2.0.0), libldap2 (>= 2.6.2), libnettle8t64, libnghttp2-14 (>= 1.50.0), libpsl5t64 (>= 0.16.0), librtmp1 (>= 2.3), libssh2-1t64 (>= 1.11.1), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.3.4)
 Recommends: ca-certificates
-Breaks: libcurl3-gnutls (<< 8.18.0-1ubuntu2)
+Breaks: libcurl3-gnutls (<< 8.18.0-1ubuntu2.8)
 Replaces: libcurl3-gnutls
-Provides: libcurl3-gnutls (= 8.18.0-1ubuntu2)
+Provides: libcurl3-gnutls (= 8.18.0-1ubuntu2.8)
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -315,21 +315,21 @@ Description: easy-to-use client-side URL transfer library (GnuTLS flavour)
  SSL support is provided by GnuTLS.
 Original-Maintainer: Debian Curl Maintainers <team+curl@tracker.debian.org>
 Filename: ./libcurl3t64-gnutls.deb
-Size: 415382
-SHA256: 866fd07f5d3367fa42f1b0957007478b110f30918c08bedff566a2d6217bc3da
+Size: 421066
+SHA256: 8db913e1fa5a694ca6ba7b828bd18c5204e6853ac07fe7ed9c6e1f94e3444d8e
 
 Package: libcurl4t64
 Source: curl
-Version: 8.18.0-1ubuntu2
+Version: 8.18.0-1ubuntu2.8
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 1018
+Installed-Size: 1029
 Depends: libbrotli1 (>= 0.6.0), libc6 (>= 2.34), libgssapi-krb5-2 (>= 1.17), libidn2-0 (>= 2.0.0), libldap2 (>= 2.6.2), libnghttp2-14 (>= 1.50.0), libpsl5t64 (>= 0.16.0), librtmp1 (>= 2.3), libssh2-1t64 (>= 1.11.1), libssl3t64 (>= 3.2.0), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.3.4)
 Recommends: ca-certificates
 Conflicts: libcurl3
-Breaks: libcurl4 (<< 8.18.0-1ubuntu2)
+Breaks: libcurl4 (<< 8.18.0-1ubuntu2.8)
 Replaces: libcurl3, libcurl4
-Provides: libcurl4 (= 8.18.0-1ubuntu2)
+Provides: libcurl4 (= 8.18.0-1ubuntu2.8)
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -351,8 +351,8 @@ Description: easy-to-use client-side URL transfer library (OpenSSL flavour)
  SSL support is provided by OpenSSL.
 Original-Maintainer: Debian Curl Maintainers <team+curl@tracker.debian.org>
 Filename: ./libcurl4t64.deb
-Size: 424360
-SHA256: 858a1ddd299cff3932bcc7085d16535f5b5140d15f6d84bd1b94b4a2a6c456b2
+Size: 429688
+SHA256: 7c0b37592f83a629cc22f0c98effa176da9edbd6d77b3f38184a9d0ddc5e0266
 
 Package: liberror-perl
 Version: 0.17030-1
@@ -388,15 +388,14 @@ SHA256: cb85c869fe056e9e466efcfa3403408b0a87db1da1cafa585140a9be59fe58a1
 
 Package: libevent-core-2.1-7t64
 Source: libevent
-Version: 2.1.12-stable-10build2
+Version: 2.1.12-stable-10ubuntu0.3
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Original-Maintainer: Nicolas Mora <babelouest@debian.org>
 Installed-Size: 258
 Depends: libc6 (>= 2.38)
-Breaks: libevent-core-2.1-7 (<< 2.1.12-stable-10build2)
+Breaks: libevent-core-2.1-7 (<< 2.1.12-stable-10ubuntu0.3)
 Replaces: libevent-core-2.1-7
-Provides: libevent-core-2.1-7 (= 2.1.12-stable-10build2)
+Provides: libevent-core-2.1-7 (= 2.1.12-stable-10ubuntu0.3)
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -415,17 +414,17 @@ Description: Asynchronous event notification library (core)
  .
  If you're writing software that only uses libevent's event loop, you
  should link against only the libevent_core library.
+Original-Maintainer: Nicolas Mora <babelouest@debian.org>
 Filename: ./libevent-core-2.1-7t64.deb
-Size: 93102
-SHA256: 1423e63d2cccebd31900ecdaceb366279231efb4aa6e4a29188657100166141f
+Size: 92682
+SHA256: 68b61a01dc05ced16a7d76f69c0cd9b08b243eb364c5c306acc6a16cad859cd3
 
 Package: libexpat1
 Source: expat
-Version: 2.7.4-1
+Version: 2.7.4-1ubuntu0.5
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Original-Maintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>
-Installed-Size: 411
+Installed-Size: 430
 Pre-Depends: libc6 (>= 2.38)
 Section: libs
 Priority: optional
@@ -436,9 +435,10 @@ Description: XML parsing C library - runtime library
  library for parsing XML. Expat is a stream-oriented parser in
  which an application registers handlers for things the parser
  might find in the XML document (like start tags).
+Original-Maintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>
 Filename: ./libexpat1.deb
-Size: 93950
-SHA256: ef78089497946219cac03209d951bbfff93480104e791b770a7bf6429452e475
+Size: 102294
+SHA256: dad080f7263c7f2298c03f8909e2e32f60aec8a3ed6201fcaf71b15d6b3fb9fc
 
 Package: libffi8
 Source: libffi
@@ -521,10 +521,10 @@ SHA256: 0752eddff4c494d682f433cac2f1d25196f0a405eb8c6b0b10ec46432f6fec71
 
 Package: libgit2-1.9
 Source: libgit2
-Version: 1.9.1+ds-1ubuntu1
+Version: 1.9.1+ds-1ubuntu1.3
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 1391
+Installed-Size: 1393
 Depends: libc6 (>= 2.38), libgssapi-krb5-2 (>= 1.17), libpcre2-8-0 (>= 10.22), libssh2-1t64 (>= 1.7.0), libssl3t64 (>= 3.0.0), zlib1g (>= 1:1.1.4)
 Section: libs
 Priority: optional
@@ -536,20 +536,20 @@ Description: low-level Git library
  re-entrant link-able library with a solid API.
 Original-Maintainer: Utkarsh Gupta <utkarsh@debian.org>
 Filename: ./libgit2-1.9.deb
-Size: 586720
-SHA256: dbd0062bea7f32c255dd8bd25c8df8a0737285ce26ee8da308ddbc78c462e322
+Size: 585770
+SHA256: de4fdaf97cc1b3902a8d8ee7bb5ef7b7c9e26bf25752c73fc20db38cb1d5912c
 
 Package: libgnutls30t64
 Source: gnutls28
-Version: 3.8.12-2ubuntu1
+Version: 3.8.12-2ubuntu1.1
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 2452
-Depends: libc6 (>= 2.38), libgmp10 (>= 2:6.3.0+dfsg), libhogweed6t64 (>= 3.10), libidn2-0 (>= 2.0.0), libnettle8t64 (>= 3.10), libp11-kit0 (>= 0.25.1), libtasn1-6 (>= 4.14), libunistring5 (>= 1.1)
+Installed-Size: 2448
+Depends: libc6 (>= 2.43), libgmp10 (>= 2:6.3.0+dfsg), libhogweed6t64 (>= 3.10), libidn2-0 (>= 2.0.0), libnettle8t64 (>= 3.10), libp11-kit0 (>= 0.25.1), libtasn1-6 (>= 4.14), libunistring5 (>= 1.1)
 Suggests: gnutls-bin
-Breaks: libgnutls30 (<< 3.8.12-2ubuntu1)
+Breaks: libgnutls30 (<< 3.8.12-2ubuntu1.1)
 Replaces: libgnutls30
-Provides: libgnutls30 (= 3.8.12-2ubuntu1)
+Provides: libgnutls30 (= 3.8.12-2ubuntu1.1)
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -571,16 +571,16 @@ Description: GNU TLS library - main runtime library
  This package contains the main runtime library.
 Original-Maintainer: Debian GnuTLS Maintainers <pkg-gnutls-maint@lists.alioth.debian.org>
 Filename: ./libgnutls30t64.deb
-Size: 1033460
-SHA256: 0068e6a881ab327aff6c0f57357de7f397cb43302a39b10015123c1914f14d2e
+Size: 1028572
+SHA256: b08d4e2842cd53dbe1565a46bd11d6f7ecb36bc08b236802ae4da744cae9f691
 
 Package: libgssapi-krb5-2
 Source: krb5
-Version: 1.22.1-2ubuntu4
+Version: 1.22.1-2ubuntu4.3
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 441
-Depends: libkrb5-3 (= 1.22.1-2ubuntu4), libc6 (>= 2.38), libcom-err2 (>= 1.43.9), libk5crypto3 (>= 1.20), libkrb5support0 (= 1.22.1-2ubuntu4)
+Installed-Size: 442
+Depends: libkrb5-3 (= 1.22.1-2ubuntu4.3), libc6 (>= 2.38), libcom-err2 (>= 1.43.9), libk5crypto3 (>= 1.20), libkrb5support0 (= 1.22.1-2ubuntu4.3)
 Suggests: krb5-doc, krb5-user
 Section: libs
 Priority: optional
@@ -598,8 +598,8 @@ Description: MIT Kerberos runtime libraries - krb5 GSS-API Mechanism
  implementation of GSS-API used by applications and Kerberos clients.
 Original-Maintainer: Sam Hartman <hartmans@debian.org>
 Filename: ./libgssapi-krb5-2.deb
-Size: 147034
-SHA256: e9329ba8c8c92b6cb10e3adf8bb75ed6289ada8e4f395550b3f1dc84f251f7ac
+Size: 146898
+SHA256: 7642d15f6b5271aad1d5cdb808a7de789ebdebf00d089a661fed5646525926ca
 
 Package: libhogweed6t64
 Source: nettle
@@ -681,11 +681,11 @@ SHA256: df00a1d37c735bfb1830418efb721c2c0b79cd0a735c3d35e4015eb6a4d2683d
 
 Package: libjq1
 Source: jq
-Version: 1.8.1-4ubuntu1
+Version: 1.8.1-4ubuntu2.2
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 377
-Depends: libc6 (>= 2.39), libonig5 (>= 6.8.1)
+Installed-Size: 381
+Depends: libc6 (>= 2.43), libonig5 (>= 6.8.1)
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -707,16 +707,16 @@ Description: lightweight and flexible command-line JSON processor - shared libra
  This package contains the shared library.
 Original-Maintainer: ChangZhuo Chen (陳昌倬) <czchen@debian.org>
 Filename: ./libjq1.deb
-Size: 145920
-SHA256: cd659a1afc56e433ba3ac2f1dcb9533f20eb3f3b950bc7a46da5bafb39b1f54a
+Size: 148468
+SHA256: 511d6e0c6892e284659eb30310ba7966ea43e78915e8401ea3113d05a12c9cc8
 
 Package: libk5crypto3
 Source: krb5
-Version: 1.22.1-2ubuntu4
+Version: 1.22.1-2ubuntu4.3
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 257
-Depends: libc6 (>= 2.38), libkrb5support0 (= 1.22.1-2ubuntu4)
+Installed-Size: 258
+Depends: libc6 (>= 2.38), libkrb5support0 (= 1.22.1-2ubuntu4.3)
 Suggests: krb5-doc, krb5-user
 Breaks: libgssapi-krb5-2 (<= 1.18~), libkrb5-3 (<= 1.18~)
 Section: libs
@@ -735,8 +735,8 @@ Description: MIT Kerberos runtime libraries - Crypto Library
  applications and Kerberos clients.
 Original-Maintainer: Sam Hartman <hartmans@debian.org>
 Filename: ./libk5crypto3.deb
-Size: 82028
-SHA256: f8a985e1bc63f943db0ca9ada3309edfda4042a3023e36d80c6cf3e9591c557b
+Size: 82044
+SHA256: 97e66520676a212fb6a3f0a9c3b1a8af998e056d99147b4c58e64d922653e745
 
 Package: libkeyutils1
 Source: keyutils
@@ -764,11 +764,11 @@ SHA256: ea7d3cc642ffe2459c35a85c894f80e92499b9eba13bdcb225e0aa751c0970be
 
 Package: libkrb5-3
 Source: krb5
-Version: 1.22.1-2ubuntu4
+Version: 1.22.1-2ubuntu4.3
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 1050
-Depends: libkrb5support0 (= 1.22.1-2ubuntu4), libc6 (>= 2.38), libcom-err2 (>= 1.43.9), libk5crypto3 (>= 1.20), libkeyutils1 (>= 1.5.9), libssl3t64 (>= 3.0.0)
+Installed-Size: 1051
+Depends: libkrb5support0 (= 1.22.1-2ubuntu4.3), libc6 (>= 2.38), libcom-err2 (>= 1.43.9), libk5crypto3 (>= 1.20), libkeyutils1 (>= 1.5.9), libssl3t64 (>= 3.0.0)
 Recommends: krb5-locales
 Suggests: krb5-doc, krb5-user
 Breaks: libapache2-mod-auth-kerb (<= 5.4-2.4)
@@ -788,15 +788,15 @@ Description: MIT Kerberos runtime libraries
  used by applications and Kerberos clients.
 Original-Maintainer: Sam Hartman <hartmans@debian.org>
 Filename: ./libkrb5-3.deb
-Size: 360752
-SHA256: bcba1775a914698ba5270f0febb1c47a3fceede86b17c574550d84e0b581dc0f
+Size: 361144
+SHA256: afbdb83f74296168ff6305ca27b00f7fc5c37f9a3c78eea040d2b8aa38ae73cd
 
 Package: libkrb5support0
 Source: krb5
-Version: 1.22.1-2ubuntu4
+Version: 1.22.1-2ubuntu4.3
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 136
+Installed-Size: 137
 Depends: libc6 (>= 2.38)
 Breaks: krb5-admin-server (<< 1.20.1-4~), krb5-kdc (<< 1.20.1-4~), krb5-pkinit (<< 1.20.1-4~), krb5-user (<< 1.20.1-4~), libgssapi-krb5-2 (<< 1.20), libk5crypto3 (<< 1.20.1-4~), libkadm5clnt-mit9 (<< 1.13~alpha1-1), libkadm5srv-mit12 (<< 1.20.1-4~), libkadm5srv-mit9 (<< 1.13~alpha1-1), libkdb5-10t64 (<< 1.20.1-4~), libkdb5-8 (<< 1.16), libkrb5-3 (<< 1.20.1-4~)
 Section: libs
@@ -815,15 +815,15 @@ Description: MIT Kerberos runtime libraries - Support library
  Kerberos libraries.
 Original-Maintainer: Sam Hartman <hartmans@debian.org>
 Filename: ./libkrb5support0.deb
-Size: 33284
-SHA256: f9cfb4ba27d0745cbfc7c064cc68f15ea3d6b144a4fd1da9c5f83fe30008aef7
+Size: 34792
+SHA256: 927163c6408e694844f42e570130bbeef18f428c4ed146fd0f6da4f2abcae7f3
 
 Package: libldap-common
 Source: openldap
-Version: 2.6.10+dfsg-1ubuntu5
+Version: 2.6.13+dfsg-0ubuntu0.26.04.1
 Architecture: all
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 99
+Installed-Size: 89
 Section: libs
 Priority: optional
 Multi-Arch: foreign
@@ -833,15 +833,15 @@ Description: OpenLDAP common files for libraries
  (Lightweight Directory Access Protocol) servers and clients.
 Original-Maintainer: Debian OpenLDAP Maintainers <pkg-openldap-devel@lists.alioth.debian.org>
 Filename: ./libldap-common.deb
-Size: 36036
-SHA256: 919b209f5040c1dca1d9c3912521e4bc476028c2e16905ab09347004a599a722
+Size: 25838
+SHA256: 704cf2c9f4958609b0c5317207049cac715f9361c161c9013d3e8a50c6d8fbdc
 
 Package: libldap2
 Source: openldap
-Version: 2.6.10+dfsg-1ubuntu5
+Version: 2.6.13+dfsg-0ubuntu0.26.04.1
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 568
+Installed-Size: 558
 Depends: libc6 (>= 2.38), libsasl2-2 (>= 2.1.28+dfsg1), libssl3t64 (>= 3.0.0), libldap-common
 Section: libs
 Priority: optional
@@ -852,8 +852,8 @@ Description: OpenLDAP libraries
  Access Protocol) servers and clients.
 Original-Maintainer: Debian OpenLDAP Maintainers <pkg-openldap-devel@lists.alioth.debian.org>
 Filename: ./libldap2.deb
-Size: 204284
-SHA256: 8d3a361e8655a0ff4a390243059949fa6f22d42d0e266f58b57c124eb21d2993
+Size: 194106
+SHA256: 5778309ad5239bea3e2b5e2ffc7549943a558e66e5f453b08efa8c9e0b499dd5
 
 Package: libnettle8t64
 Source: nettle
@@ -892,11 +892,10 @@ SHA256: 83a2a924c11759a2ed6e6f98f456d28e1b026974ce9e6e7ef12c9ac43b2d543e
 
 Package: libnghttp2-14
 Source: nghttp2
-Version: 1.68.0-2
+Version: 1.68.0-2ubuntu0.3
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Original-Maintainer: Tomasz Buchert <tomasz@debian.org>
-Installed-Size: 195
+Installed-Size: 196
 Depends: libc6 (>= 2.17)
 Section: libs
 Priority: optional
@@ -908,9 +907,10 @@ Description: library implementing HTTP/2 protocol (shared library)
  library.
  .
  This package installs a shared library.
+Original-Maintainer: Tomasz Buchert <tomasz@debian.org>
 Filename: ./libnghttp2-14.deb
-Size: 70470
-SHA256: d2328ad5c97b9df2decbfdcd3a849cbf38f6c823aa96eef7fe2143b791aac96f
+Size: 71162
+SHA256: 850c0a3cb7c2b5b5b909acab0e343e60e59a81e985e03a84b3f0bacb45c67b6c
 
 Package: libonig5
 Source: libonig
@@ -1037,11 +1037,10 @@ SHA256: 75d0c4c28732f8e08d5da25a47676dbe923e4b15a8f7a77110ab370325889df5
 
 Package: libpython3.14-minimal
 Source: python3.14
-Version: 3.14.4-1
+Version: 3.14.4-1ubuntu0.2
 Architecture: amd64
-Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Original-Maintainer: Matthias Klose <doko@debian.org>
-Installed-Size: 5642
+Maintainer: Ubuntu Core Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 5643
 Depends: libc6 (>= 2.14), libssl3t64 (>= 3.4.0)
 Recommends: libpython3.14-stdlib
 Conflicts: binfmt-support (<< 1.1.2)
@@ -1053,18 +1052,18 @@ Multi-Arch: same
 Description: Minimal subset of the Python language (version 3.14)
  This package contains some essential modules. It is normally not
  used on it's own, but as a dependency of python3.14-minimal.
+Original-Maintainer: Matthias Klose <doko@debian.org>
 Filename: ./libpython3.14-minimal.deb
-Size: 915886
-SHA256: 3552dd7d4b8c6bf1b25dba129290fc46b6421197587e2e211aa0dbe5f8beea54
+Size: 916446
+SHA256: fac6f0728cf9490a7a698e6b343e4140283e92355b060193c04f5770a666df8a
 
 Package: libpython3.14-stdlib
 Source: python3.14
-Version: 3.14.4-1
+Version: 3.14.4-1ubuntu0.2
 Architecture: amd64
-Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Original-Maintainer: Matthias Klose <doko@debian.org>
-Installed-Size: 10093
-Depends: libpython3.14-minimal (= 3.14.4-1), media-types | mime-support, netbase, tzdata, libbz2-1.0, libc6 (>= 2.42), libdb5.3t64, libffi8 (>= 3.4), liblzma5 (>= 5.1.1alpha+20120614), libncursesw6 (>= 6.1), libreadline8t64 (>= 7.0~beta), libsqlite3-0 (>= 3.36.0), libtinfo6 (>= 6), libuuid1 (>= 2.20.1), libzstd1 (>= 1.5.5)
+Maintainer: Ubuntu Core Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 10120
+Depends: libpython3.14-minimal (= 3.14.4-1ubuntu0.2), media-types | mime-support, netbase, tzdata, libbz2-1.0, libc6 (>= 2.42), libdb5.3t64, libffi8 (>= 3.4), liblzma5 (>= 5.1.1alpha+20120614), libncursesw6 (>= 6.1), libreadline8t64 (>= 7.0~beta), libsqlite3-0 (>= 3.36.0), libtinfo6 (>= 6), libuuid1 (>= 2.20.1), libzstd1 (>= 1.5.5)
 Section: python
 Priority: optional
 Multi-Arch: same
@@ -1075,9 +1074,10 @@ Description: Interactive high-level object-oriented language (standard library, 
  .
  This package contains Python 3.14's standard library. It is normally not
  used on its own, but as a dependency of python3.14.
+Original-Maintainer: Matthias Klose <doko@debian.org>
 Filename: ./libpython3.14-stdlib.deb
-Size: 2405538
-SHA256: 3b73ea5df272886f6bca236798eea769b8bc2b99337a55a0ae5f779b310a918c
+Size: 2415042
+SHA256: 3c267ef0f902f763c3615cbf28dd6fe91d2e4f603075d7f03db99f8d4eb66f46
 
 Package: libreadline8t64
 Source: readline
@@ -1130,12 +1130,12 @@ SHA256: 77cbd0ddf7e7487079ec300ff7751322de5e7d67f0f46749591b78ff1442cbe8
 
 Package: libsasl2-2
 Source: cyrus-sasl2
-Version: 2.1.28+dfsg1-9ubuntu3
+Version: 2.1.28+dfsg1-9ubuntu3.1
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 152
-Depends: libsasl2-modules-db (>= 2.1.28+dfsg1-9ubuntu3), libc6 (>= 2.38), libssl3t64 (>= 3.0.0)
-Recommends: libsasl2-modules (>= 2.1.28+dfsg1-9ubuntu3)
+Installed-Size: 150
+Depends: libsasl2-modules-db (>= 2.1.28+dfsg1-9ubuntu3.1), libc6 (>= 2.38), libssl3t64 (>= 3.0.0)
+Recommends: libsasl2-modules (>= 2.1.28+dfsg1-9ubuntu3.1)
 Replaces: libsasl2
 Section: libs
 Priority: optional
@@ -1156,15 +1156,15 @@ Description: Cyrus SASL - authentication abstraction library
  Kerberos 5), NTLM, OTP, PLAIN, or LOGIN can be used.
 Original-Maintainer: Debian Cyrus Team <team+cyrus@tracker.debian.org>
 Filename: ./libsasl2-2.deb
-Size: 53984
-SHA256: 11b9b2ce6702d86dd3dea60e08bd15255d7fd9545431a9e555eec47770404de0
+Size: 53992
+SHA256: b13380220012e9d1a3f7e871dedf8d2d3195d80e7e5977897b5e9187a015f28b
 
 Package: libsasl2-modules-db
 Source: cyrus-sasl2
-Version: 2.1.28+dfsg1-9ubuntu3
+Version: 2.1.28+dfsg1-9ubuntu3.1
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 75
+Installed-Size: 73
 Depends: libc6 (>= 2.14), libdb5.3t64
 Section: libs
 Priority: optional
@@ -1177,16 +1177,15 @@ Description: Cyrus SASL - pluggable authentication modules (DB)
  This package provides the DB plugin, which supports Berkeley DB lookups.
 Original-Maintainer: Debian Cyrus Team <team+cyrus@tracker.debian.org>
 Filename: ./libsasl2-modules-db.deb
-Size: 21098
-SHA256: 1de7b83844537091315210afb466ff2cd022874db5a6a785ce06b41bd3507eb3
+Size: 18538
+SHA256: 372a12773425159e9db31992be06434d88d20be3163a147a41d17168834293af
 
 Package: libsqlite3-0
 Source: sqlite3
-Version: 3.46.1-9
+Version: 3.46.1-9ubuntu0.5
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Original-Maintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>
-Installed-Size: 1786
+Installed-Size: 1785
 Depends: libc6 (>= 2.38)
 Breaks: crowdsec (<< 1.4), python-migrate (<< 0.11.0-4~), python3-migrate (<< 0.11.0-4~)
 Section: libs
@@ -1197,21 +1196,21 @@ Description: SQLite 3 shared library
  SQLite is a C library that implements an SQL database engine.
  Programs that link with the SQLite library can have SQL database
  access without running a separate RDBMS process.
+Original-Maintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>
 Filename: ./libsqlite3-0.deb
-Size: 721902
-SHA256: ec2f5d6c903bad6b26d2b953489691b2e6f87cae66ff7bccbe61bb5f3b4b744c
+Size: 720300
+SHA256: 05cc6338ca5a99ade2db5318ec8f49fe806013ae3aad5ef1584bbeca0019bca1
 
 Package: libssh2-1t64
 Source: libssh2
-Version: 1.11.1-1build2
+Version: 1.11.1-1ubuntu0.26.04.4
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Original-Maintainer: Nicolas Mora <babelouest@debian.org>
-Installed-Size: 453
+Installed-Size: 457
 Depends: libc6 (>= 2.38), libssl3t64 (>= 3.0.0), zlib1g (>= 1:1.1.4)
-Breaks: libssh2-1 (<< 1.11.1-1build2)
+Breaks: libssh2-1 (<< 1.11.1-1ubuntu0.26.04.4)
 Replaces: libssh2-1
-Provides: libssh2-1 (= 1.11.1-1build2)
+Provides: libssh2-1 (= 1.11.1-1ubuntu0.26.04.4)
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -1223,17 +1222,18 @@ Description: SSH2 client-side library
  keyboard-interactive authentication.
  .
  This package contains the runtime library.
+Original-Maintainer: Nicolas Mora <babelouest@debian.org>
 Filename: ./libssh2-1t64.deb
-Size: 137648
-SHA256: 63ece6297e34148e2cad22968059b7ac4e631b0ce2aaffa8424774fa2e02dacf
+Size: 138284
+SHA256: bb3e334dc885d124d38cd4350f1cb4606c03ce58e9f53dc51a84c2c8d11c84e1
 
 Package: libstdc++6
 Source: gcc-16
-Version: 16-20260322-1ubuntu1
+Version: 16-20260322-1ubuntu1.1
 Architecture: amd64
 Maintainer: Ubuntu Core developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 3256
-Depends: gcc-16-base (= 16-20260322-1ubuntu1), libc6 (>= 2.38), libgcc-s1 (>= 4.3)
+Depends: gcc-16-base (= 16-20260322-1ubuntu1.1), libc6 (>= 2.38), libgcc-s1 (>= 4.3)
 Conflicts: scim (<< 1.4.2-1)
 Breaks: gcc-4.3 (<< 4.3.6-1), gcc-4.4 (<< 4.4.6-4), gcc-4.5 (<< 4.5.3-2)
 Replaces: libstdc++6-16-dbg (<< 4.9.0-3)
@@ -1250,8 +1250,8 @@ Description: GNU Standard C++ Library v3
  in g++-3.0.
 Original-Maintainer: Debian GCC Maintainers <debian-gcc@lists.debian.org>
 Filename: ./libstdc++6.deb
-Size: 842676
-SHA256: a32b9ad585e39bdc7bd15d1eae6293461e6d466859a1dd2f7862d1e40f89b9d8
+Size: 842572
+SHA256: c5ec55659cb6ec16583cc929ec4fe4b2ef179708788120d98f0991745382a0a1
 
 Package: libtasn1-6
 Version: 4.21.0-2
@@ -1464,13 +1464,12 @@ SHA256: d5f37616b30209d8c10c4a705d7bf9558ca21e058fc2b2bd2ffcf37a74a42861
 
 Package: python3.14-minimal
 Source: python3.14
-Version: 3.14.4-1
+Version: 3.14.4-1ubuntu0.2
 Architecture: amd64
-Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Original-Maintainer: Matthias Klose <doko@debian.org>
-Installed-Size: 7394
+Maintainer: Ubuntu Core Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 7395
 Pre-Depends: libc6 (>= 2.38)
-Depends: libpython3.14-minimal (= 3.14.4-1), libexpat1 (>= 2.7.2), zlib1g (>= 1:1.2.0)
+Depends: libpython3.14-minimal (= 3.14.4-1ubuntu0.2), libexpat1 (>= 2.7.2), zlib1g (>= 1:1.2.0)
 Recommends: python3.14
 Suggests: binfmt-support
 Conflicts: binfmt-support (<< 1.1.2)
@@ -1483,17 +1482,17 @@ Description: Minimal subset of the Python language (version 3.14)
  See /usr/share/doc/python3.14-minimal/README.Debian for a list of the modules
  contained in this package.
 Cnf-Visible-Pkgname: python3.14
+Original-Maintainer: Matthias Klose <doko@debian.org>
 Filename: ./python3.14-minimal.deb
-Size: 2579068
-SHA256: 7c25ce41fc15cd737664bea334cd941ecd0c64b3f51523c44c51254e7dfd7926
+Size: 2579044
+SHA256: 0a7ea8a52834f9b3de0f11758924f80f7a6ebcbb4b02a55ba4f457503569f55f
 
 Package: python3.14
-Version: 3.14.4-1
+Version: 3.14.4-1ubuntu0.2
 Architecture: amd64
-Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Original-Maintainer: Matthias Klose <doko@debian.org>
-Installed-Size: 912
-Depends: python3.14-minimal (= 3.14.4-1), libpython3.14-stdlib (= 3.14.4-1), media-types | mime-support, tzdata
+Maintainer: Ubuntu Core Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 913
+Depends: python3.14-minimal (= 3.14.4-1ubuntu0.2), libpython3.14-stdlib (= 3.14.4-1ubuntu0.2), media-types | mime-support, tzdata
 Recommends: ca-certificates
 Suggests: python3.14-venv, python3.14-doc, binutils
 Breaks: python3-all (<< 3.6.5~rc1-1), python3-dev (<< 3.6.5~rc1-1), python3-venv (<< 3.6.5-2)
@@ -1504,9 +1503,10 @@ Description: Interactive high-level object-oriented language (version 3.14)
  Python is a high-level, interactive, object-oriented language. Its 3.14 version
  includes an extensive class library with lots of goodies for
  network programming, system administration, sounds and graphics.
+Original-Maintainer: Matthias Klose <doko@debian.org>
 Filename: ./python3.14.deb
-Size: 830274
-SHA256: 243b02ca4ce4008daad2cda307b21e1f39cda04b2e46a087ea6fc41592c2690a
+Size: 830272
+SHA256: 780c308c47d8afcbb7d339f0023350e7cf60c1a37e9572a1f88774cc18f60526
 
 Package: python3
 Source: python3-defaults
@@ -1615,11 +1615,10 @@ Size: 2371132
 SHA256: c3b9f260fb1d54fe4793d4c3c313d9358082b0b0e557a158117b27ea740cc1e9
 
 Package: tmux
-Version: 3.6a-2
+Version: 3.6a-2ubuntu0.3
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Original-Maintainer: Sebastien Delafond <seb@debian.org>
-Installed-Size: 1275
+Installed-Size: 1273
 Depends: libc6 (>= 2.42), libevent-core-2.1-7t64 (>= 2.1.8-stable), libjemalloc2 (>= 2.1.1), libsystemd0 (>= 237), libtinfo6 (>= 6.5)
 Section: admin
 Priority: optional
@@ -1636,15 +1635,16 @@ Description: terminal multiplexer
  interface, with the same syntax whether used interactively, as a key
  binding, or from the shell. It offers a choice of vim or Emacs key
  layouts.
+Original-Maintainer: Sebastien Delafond <seb@debian.org>
 Filename: ./tmux.deb
-Size: 518724
-SHA256: 083d4a74bd25dc7bf30284d7fb9cb2d4978e8647fc43fa9ffee9a2d9ffdfa4f5
+Size: 517128
+SHA256: deba83536c974d9f32ab0867b28fec4eb884f31af896da35e37fef8b2ada622f
 
 Package: tzdata
-Version: 2026a-3ubuntu1
+Version: 2026f-0ubuntu0.26.04.1
 Architecture: all
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Installed-Size: 1360
+Installed-Size: 1359
 Depends: debconf (>= 0.5) | debconf-2.0
 Breaks: rust-coreutils (<< 0.5.0), tzdata-legacy (= 2023c-8), tzdata-legacy (= 2023c-9)
 Replaces: tzdata-legacy (= 2023c-8), tzdata-legacy (= 2023c-9)
@@ -1661,8 +1661,8 @@ Description: time zone and daylight-saving time data
  daylight-saving rules.
 Original-Maintainer: GNU Libc Maintainers <debian-glibc@lists.debian.org>
 Filename: ./tzdata.deb
-Size: 193718
-SHA256: 88bfe1faddda7b905746429af8ee26ac5ace881c8fb9a994de8b54572445e728
+Size: 193408
+SHA256: 4310a039863c3dbc4924c4c9521abe7810f8b73b41c166ff421fa09b4c123afa
 
 Package: unzip
 Version: 6.0-29ubuntu1

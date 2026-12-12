@@ -2,6 +2,7 @@ zsh-pro (0.3.0) resolute; urgency=medium
 
   * Verify release provenance, test repeatable builds, stage shell profiles
     before switching generations and retain rollback information.
+  * Refresh bundled Ubuntu tools and libraries from signed Ubuntu indexes.
   * Harden interactive helpers, history and terminal clipboard handling.
 
  -- pktvoid <pktvoid@users.noreply.github.com>  Sat, 12 Dec 2026 12:00:00 +0000
