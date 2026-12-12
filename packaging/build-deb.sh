@@ -27,13 +27,16 @@ Architecture: amd64
 Maintainer: pktvoid <pktvoid@users.noreply.github.com>
 Section: shells
 Priority: optional
-Depends: bash, apt, coreutils, tar, gzip
+Depends: apt
 Homepage: https://github.com/pktvoid/zsh-pro
 Description: Offline Zsh terminal setup for Ubuntu 26.04 LTS
  Bundled Ubuntu packages, plugins, fonts and a Ptyxis theme.
  Run zsh-pro-install as the user whose terminal you want to configure.
 CONTROL
 payload="$stage/usr/share/zsh-pro"
+chmod 755 "$payload/install.sh"
+install -d "$stage/usr/share/man/man1"
+gzip -n -9 < packaging/zsh-pro-install.1 > "$stage/usr/share/man/man1/zsh-pro-install.1.gz"
 (cd "$payload" && find . -type f ! -name PAYLOAD.sha256 -print0 | sort -z | xargs -0 sha256sum > PAYLOAD.sha256)
 install -m644 packaging/copyright "$stage/usr/share/doc/zsh-pro/copyright"
 gzip -n -9 < packaging/changelog > "$stage/usr/share/doc/zsh-pro/changelog.gz"

@@ -93,7 +93,7 @@ if [[ -f $HERE/PAYLOAD.sha256 ]]; then
     diff -q <(LC_ALL=C find . -type f ! -name PAYLOAD.sha256 | LC_ALL=C sort) <(cut -c67- PAYLOAD.sha256 | LC_ALL=C sort) >/dev/null) || die "Повреждён манифест поставки"
 else
   (cd "$HERE" && "${checksum[@]}" -c SOURCE.sha256 >/dev/null &&
-    diff -q <(printf '%s\n' pro/*.zsh | LC_ALL=C sort) <(awk '$2 ~ /^pro\// {print $2}' SOURCE.sha256 | LC_ALL=C sort) >/dev/null) || die "Повреждён манифест исходного дерева"
+    diff -q <(printf '%s\n' apt/90zsh-pro-output fonts/install-windows.ps1 fonts/JetBrainsMono/SHA256SUMS install.sh profile.sh profile-entry.zsh pro/*.zsh ptyxis/zsh-pro-vs-dark.palette starship.toml tmux.conf vendor/plugins/SHA256SUMS vendor/ubuntu-26.04-amd64/SHA256SUMS zshrc | LC_ALL=C sort) <(cut -c67- SOURCE.sha256 | LC_ALL=C sort) >/dev/null) || die "Повреждён манифест исходного дерева"
 fi
 for f in profile.sh zshrc starship.toml tmux.conf pro/{00-core,10-guard,20-history,30-dirs,40-sys,45-welcome,50-work,60-clip,90-palette}.zsh fonts/install-windows.ps1 apt/90zsh-pro-output ptyxis/zsh-pro-vs-dark.palette; do
   [[ -s "$HERE/$f" ]] || die "В репозитории отсутствует $f"

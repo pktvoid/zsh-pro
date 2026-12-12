@@ -7,3 +7,6 @@ are installed under /usr/share/zsh-pro/vendor/. Each plugin archive contains
 its upstream license. The fzf-tab native patch is distributed with the plugin
 under its MIT license. JetBrains Mono and Nerd Fonts license notices are in
 /usr/share/zsh-pro/fonts/JetBrainsMono/OFL.txt and LICENSE-Nerd-Fonts.txt.
+
+JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors. SIL OFL 1.1.
+fzf-tab: Copyright (c) 2019-2026 Aloxaf. MIT license.

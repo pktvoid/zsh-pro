@@ -1,0 +1,48 @@
+.TH ZSH-PRO-INSTALL 1 "December 2026" "zsh-pro" "User Commands"
+.SH NAME
+zsh-pro-install \- install or manage an offline Zsh terminal profile
+.SH SYNOPSIS
+.B zsh-pro-install
+.RI [ options ]
+.SH DESCRIPTION
+Run from the account whose interactive terminal is to be configured.
+On Ubuntu 26.04 amd64 the installer can use the bundled APT repository.
+It verifies a staged shell profile before activating it.
+.SH OPTIONS
+.TP
+.B --dry-run
+Show destinations, disk usage and requested installation stages.
+.TP
+.B --profile-only
+Use previously installed system dependencies.
+.TP
+.B --no-root
+Configure only the current account.
+.TP
+.B --root
+Also configure the root account using the installed package.
+.TP
+.B --no-chsh
+Keep the current login shell.
+.TP
+.B --no-appearance
+Skip installing fonts and applying terminal appearance.
+.TP
+.BR --apt-quiet ", " --apt-default
+Install or remove the managed APT output settings.
+.TP
+.B --rollback
+Switch to the previous shell generation.
+.TP
+.B --uninstall
+Restore the user profile and managed settings where they still match.
+.TP
+.B --prune
+Remove unused managed generations, retaining the current and previous ones.
+.SH FILES
+.I ~/.zsh/zsh-pro-vendor
+holds installed generations and restoration records.
+User startup overrides belong in .zshrc.pre or .zshrc.local under ZDOTDIR.
+.SH SEE ALSO
+.BR zsh (1),
+.BR apt-get (8)
