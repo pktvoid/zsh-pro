@@ -55,6 +55,7 @@ runuser -u qa-profile -- env -u SSH_CONNECTION HOME=/home/qa-profile PATH="/tmp/
 grep -Fxq "'original'" /tmp/ptyxis-test/palette
 grep -Fxq "'Monospace 12'" /tmp/ptyxis-test/font-name
 runuser -u qa-profile -- env TERM=xterm-256color bash /src/tests/history-sessions.sh
+runuser -u qa-profile -- env TERM=xterm-256color bash /src/tests/clipboard.sh
 useradd -m qa-lifecycle
 runuser -u qa-lifecycle -- bash /src/tests/profile-lifecycle.sh
 runuser -u qa-profile -- env TERM=xterm-256color script -qec 'zsh -i /src/tests/audit.zsh' /dev/null
@@ -99,8 +100,7 @@ runuser -u qa-profile -- zsh /src/tests/zle.zsh
 runuser -u qa-profile -- env ZSH_PRO_FZF_TAB_NATIVE=0 zsh /src/tests/zle.zsh --tab-only
 # A newer installed tool is kept. The disposable fixture has the same package
 # contents with a higher version, so the shell still works after the test.
-original=(/src/vendor/ubuntu-26.04-amd64/bat_*.deb)
-dpkg-deb -R "${original[0]}" /tmp/newer-bat
+dpkg-deb -R /src/vendor/ubuntu-26.04-amd64/bat.deb /tmp/newer-bat
 sed -i 's/^Version: .*/Version: 999:1/' /tmp/newer-bat/DEBIAN/control
 dpkg-deb --build /tmp/newer-bat /tmp/newer-bat.deb >/dev/null
 dpkg -i /tmp/newer-bat.deb >/dev/null

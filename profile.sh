@@ -117,7 +117,7 @@ profile_action() (
     rm -rf -- "$stage"; stage="$base/$old"
   fi
   for entry in "$stage"/zshrc "$stage"/pro/*.zsh; do "$ZSH_BIN" -n "$entry" || die "Синтаксис: $entry"; done
-  smoke=$(mktemp -d)
+  smoke=$(mktemp -d "$base/.smoke.XXXXXXXX")
   mkdir -p "$smoke/.zsh"
   ln -s "$stage/pro" "$smoke/.zsh/pro"
   env -i HOME="$smoke" PATH=/usr/bin:/bin TERM=xterm-256color LC_ALL=C ZSH_NO_BRIEF=1 \

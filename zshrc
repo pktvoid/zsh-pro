@@ -7,9 +7,14 @@
 # Не продолжаем в неинтерактивных оболочках (scp, rsync и т.п.)
 [[ $- != *i* ]] && return
 [[ -n ${_ZPRO_LOADED:-} ]] && return 0
+if (( EUID == 0 )); then
+  path=(/usr/sbin /usr/bin /sbin /bin)
+  [[ -d $HOME && -O $HOME && ! -L $HOME ]] || { print -u2 'zsh-pro: для root требуется его домашний каталог'; return 1; }
+  module_path=(${(M)module_path:#/usr/lib/*} ${(M)module_path:#/lib/*} ${(M)module_path:#/usr/lib64/*})
+fi
 typeset -g _ZPRO_LOADED=1
-_zpro_trusted_file() {
-  [[ -f $1 && -r $1 ]] || return 1
+_zpro_trusted_path() {
+  [[ ( -f $1 || -d $1 ) && -r $1 ]] || return 1
   (( EUID )) && return 0
   local f=${1:A}; local -A attrs
   zmodload -F zsh/stat b:zstat || return 1
@@ -20,7 +25,16 @@ _zpro_trusted_file() {
     f=${f:h}
   done
 }
-_zpro_trusted_file "${ZDOTDIR:-$HOME}/.zshrc.pre" && source "${ZDOTDIR:-$HOME}/.zshrc.pre"
+if (( EUID == 0 )); then
+  _zpro_trusted_path "$HOME" || return 1
+  local -a _zpro_fpath
+  for _zpro_dir in "$fpath[@]"; do
+    [[ $_zpro_dir == /usr/* ]] && _zpro_trusted_path "$_zpro_dir" && _zpro_fpath+=("$_zpro_dir")
+  done
+  fpath=("${_zpro_fpath[@]}"); unset _zpro_dir _zpro_fpath
+  unset XDG_CACHE_HOME XDG_CONFIG_HOME XDG_DATA_HOME STARSHIP_CONFIG
+fi
+_zpro_trusted_path "${ZDOTDIR:-$HOME}/.zshrc.pre" && source "${ZDOTDIR:-$HOME}/.zshrc.pre"
 
 typeset -gA _zpro_initial_aliases
 _zpro_initial_aliases=("${(@kv)aliases}")
@@ -68,7 +82,9 @@ ZSH_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
 # ───────────────────────── 2. ИСТОРИЯ ───────────────────────────
 HISTFILE="$ZSH_CACHE/history"
 [[ ! -e $HISTFILE && ! -L $HISTFILE && -f $HOME/.zsh_history && -O $HOME/.zsh_history && ! -L $HOME/.zsh_history ]] && cp "$HOME/.zsh_history" "$HISTFILE"   # переносим старую историю
-(umask 077; : >> "$HISTFILE") && chmod 600 "$HISTFILE"
+if [[ -L $HISTFILE || ( -e $HISTFILE && ( ! -f $HISTFILE || ! -O $HISTFILE ) ) ]]; then
+  unset HISTFILE
+else (umask 077; : >> "$HISTFILE") && chmod 600 "$HISTFILE"; fi
 HISTSIZE=200000
 SAVEHIST=200000
 setopt EXTENDED_HISTORY          # хранить время и длительность команды
@@ -127,7 +143,7 @@ zstyle ':completion:*' squeeze-slashes true
 
 # ───────────────────────── 5. ПЛАГИНЫ ───────────────────────────
 # Порядок важен: fzf-tab → autosuggestions → substring-search → syntax-highlighting (всегда последним)
-_load() { [[ -r "$ZSH_PLUGINS/$1/$2" ]] && source "$ZSH_PLUGINS/$1/$2"; }
+_load() { _zpro_trusted_path "$ZSH_PLUGINS/$1/$2" && source "$ZSH_PLUGINS/$1/$2"; }
 
 _load fzf-tab                    fzf-tab.plugin.zsh
 _load zsh-autosuggestions        zsh-autosuggestions.zsh
@@ -549,9 +565,9 @@ EOF
 # Защита от опасных команд, история по проектам, сводка сервера, заметки,
 # SSH/git-помощники, буфер обмена, палитра команд (Alt+/).
 # Грузятся по порядку имён. Не нужен модуль — переименуй файл (20-history.zsh.off) или удали.
-if _zpro_trusted_file "$ZSH_DIR/pro/00-core.zsh" && zmodload zsh/datetime && zmodload zsh/system; then
+if _zpro_trusted_path "$ZSH_DIR/pro/00-core.zsh" && zmodload zsh/datetime && zmodload zsh/system; then
   for _f in "$ZSH_DIR"/pro/*.zsh(N); do
-    _zpro_trusted_file "$_f" || continue
+    _zpro_trusted_path "$_f" || continue
     if [[ -L $_f && -f $ZSH_PLUGINS/pro/${_f:t} && ${_f:A:h:h} == "$ZSH_DIR"/zsh-pro-vendor/release.* ]]; then
       source "$ZSH_PLUGINS/pro/${_f:t}"
     else source "$_f"; fi
@@ -595,7 +611,7 @@ done
 unset _zpro_initial_aliases _zpro_alias_option _zpro_name
 
 # ───────────────────────── 11. ЛОКАЛЬНЫЕ ПРАВКИ ─────────────────
-_zpro_trusted_file "${ZDOTDIR:-$HOME}/.zshrc.local" && source "${ZDOTDIR:-$HOME}/.zshrc.local"
+_zpro_trusted_path "${ZDOTDIR:-$HOME}/.zshrc.local" && source "${ZDOTDIR:-$HOME}/.zshrc.local"
 if [[ $ZSH_GLOBAL_ALIASES == 1 ]]; then
   alias -g G='| grep -i' L='| less' H='| head' T='| tail' W='| wc -l' J='| jq .'
 fi
