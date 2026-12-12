@@ -46,7 +46,18 @@ if (( EUID == 0 )); then
   for tree in / /usr /usr/share "$system_dir" "$HOME"; do
     [[ ! -L $tree && $(stat -c %u "$tree") == 0 && -z $(find "$tree" -maxdepth 0 -perm /022 -print) ]] || die "Недоверенный путь: $tree"
   done
-  for tree in "$system_dir" "$HOME/.zsh" "$HOME/.config" "$HOME/.local" "$HOME/.cache"; do
+  targets=("$system_dir")
+  if [[ $SYSTEM_ONLY == no ]]; then
+    targets+=("$HOME/.zsh" "$HOME/.config/starship.toml" "$HOME/.tmux.conf" "$HOME/.zshrc" "$HOME/.zshrc.pre" "$HOME/.zshrc.local" "$HOME/.local/bin/bat" "$HOME/.local/bin/fd" "$HOME/.cache/zsh" "$HOME/.local/share/fonts/JetBrainsMonoNerdFontMono" "$HOME/.local/share/org.gnome.Ptyxis/palettes/zsh-pro-vs-dark.palette")
+  fi
+  for tree in "${targets[@]}"; do
+    parent=${tree%/*}
+    while [[ $parent == "$HOME/"* ]]; do
+      if [[ -e $parent || -L $parent ]]; then
+        [[ ! -L $parent && -d $parent && $(stat -c %u "$parent") == 0 && -z $(find "$parent" -maxdepth 0 -perm /022 -print) ]] || die "Недоверенный каталог: $parent"
+      fi
+      parent=${parent%/*}
+    done
     [[ -e $tree || -L $tree ]] || continue
     if [[ -n $(find "$tree" ! -type l \( ! -uid 0 -o -perm /022 \) -print -quit) ]]; then die "Небезопасные права: $tree"; fi
     while IFS= read -r -d '' link; do
@@ -68,7 +79,13 @@ done
 verify_bundle "$plugin_src" || die "Повреждён комплект плагинов."
 verify_bundle "$HERE/fonts/JetBrainsMono" || die "Повреждён комплект шрифтов."
 if [[ $HERE == "$system_dir" && ! -s $HERE/PAYLOAD.sha256 ]]; then die "Отсутствует манифест поставки"; fi
-if [[ -f $HERE/PAYLOAD.sha256 ]]; then (cd "$HERE" && "${checksum[@]}" -c PAYLOAD.sha256 >/dev/null) || die "Повреждён манифест поставки"; fi
+if [[ -f $HERE/PAYLOAD.sha256 ]]; then
+  (cd "$HERE" && "${checksum[@]}" -c PAYLOAD.sha256 >/dev/null &&
+    diff -q <(LC_ALL=C find . -type f ! -name PAYLOAD.sha256 | LC_ALL=C sort) <(cut -c67- PAYLOAD.sha256 | LC_ALL=C sort) >/dev/null) || die "Повреждён манифест поставки"
+else
+  (cd "$HERE" && "${checksum[@]}" -c SOURCE.sha256 >/dev/null &&
+    diff -q <(printf '%s\n' pro/*.zsh | LC_ALL=C sort) <(awk '$2 ~ /^pro\// {print $2}' SOURCE.sha256 | LC_ALL=C sort) >/dev/null) || die "Повреждён манифест исходного дерева"
+fi
 for f in profile.sh zshrc starship.toml tmux.conf pro/{00-core,10-guard,20-history,30-dirs,40-sys,45-welcome,50-work,60-clip,90-palette}.zsh fonts/install-windows.ps1 apt/90zsh-pro-output ptyxis/zsh-pro-vs-dark.palette; do
   [[ -s "$HERE/$f" ]] || die "В репозитории отсутствует $f"
 done

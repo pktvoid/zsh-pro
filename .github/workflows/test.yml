@@ -11,7 +11,7 @@ jobs:
   offline-install:
     name: Ubuntu 26.04 · offline installation and shell tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -23,6 +23,12 @@ jobs:
           cmp dist/zsh-pro_amd64.deb "$RUNNER_TEMP/rebuild/zsh-pro_amd64.deb"
           bash packaging/inventory.sh > dist/components.cdx.json
           jq -e '(.components | length) > 10' dist/components.cdx.json
+      - name: Debian package diagnostics
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get install -y --no-install-recommends lintian >/dev/null
+          lintian --allow-root --no-tag-display-limit --fail-on none dist/zsh-pro_amd64.deb > dist/lintian.txt
+          cat dist/lintian.txt
       - name: Scan bundled components
         uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7
         with:
@@ -77,6 +83,6 @@ jobs:
           gh attestation verify zsh-pro_amd64.deb --repo "$GITHUB_REPOSITORY" --bundle provenance.jsonl --source-ref "$GITHUB_REF"
           curl --retry 3 -fsSL -o gh-verifier.tar.gz https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_linux_amd64.tar.gz
           echo '3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270  gh-verifier.tar.gz' | sha256sum -c -
-          gh release create "$GITHUB_REF_NAME" zsh-pro_amd64.deb zsh-pro_amd64.deb.sha256 provenance.jsonl components.cdx.json vulnerability-report.json install-release.sh gh-verifier.tar.gz \
+          gh release create "$GITHUB_REF_NAME" zsh-pro_amd64.deb zsh-pro_amd64.deb.sha256 provenance.jsonl components.cdx.json vulnerability-report.json lintian.txt install-release.sh gh-verifier.tar.gz \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "zsh-pro $GITHUB_REF_NAME" \
             --notes "Verified offline bundle for Ubuntu 26.04 amd64. Includes staged profile activation and rollback, updated shell helpers, a component inventory and the vulnerability scan. See README for the verified installation command."

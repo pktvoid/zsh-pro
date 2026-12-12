@@ -8,6 +8,9 @@ case "${1:-}" in
 esac
 
 for script in install.sh profile.sh packaging/*.sh packaging/fzf-tab/build.sh tests/*.sh; do bash -n "$script"; done
+if command -v sha256sum >/dev/null; then
+  bash packaging/source-manifest.sh | diff -u SOURCE.sha256 -
+fi
 bash install.sh --help >/dev/null
 if bash install.sh --unknown-option >/dev/null 2>&1; then
   echo "Installer accepted an unknown option" >&2; exit 1

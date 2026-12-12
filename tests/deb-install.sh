@@ -54,14 +54,23 @@ chown qa-profile /tmp/ptyxis-test
 runuser -u qa-profile -- env -u SSH_CONNECTION HOME=/home/qa-profile PATH="/tmp/ptyxis-test:$PATH" PTYXIS_PROFILE=abcd zsh-pro-install --no-root --profile-only --no-chsh
 grep -Fxq "'original'" /tmp/ptyxis-test/palette
 grep -Fxq "'Monospace 12'" /tmp/ptyxis-test/font-name
+runuser -u qa-profile -- env TERM=xterm-256color bash /src/tests/history-sessions.sh
 useradd -m qa-lifecycle
 runuser -u qa-lifecycle -- bash /src/tests/profile-lifecycle.sh
 runuser -u qa-profile -- env TERM=xterm-256color script -qec 'zsh -i /src/tests/audit.zsh' /dev/null
-printf x >> /usr/share/zsh-pro/vendor/plugins/fzf-tab.tar.gz
+archive=/usr/share/zsh-pro/vendor/plugins/fzf-tab.tar.gz
+cp "$archive" /tmp/fzf-tab.original
+printf x >> "$archive"
 if zsh-pro-install --no-root >/tmp/bad-bundle.log 2>&1; then
   echo 'Installer accepted a damaged plugin archive' >&2; exit 1
 fi
 grep -Fq 'Повреждён комплект плагинов' /tmp/bad-bundle.log
+mv /tmp/fzf-tab.original "$archive"
+# Holding an installed tool must survive a repeat system installation.
+apt-mark hold bat >/dev/null
+zsh-pro-install --system-only --no-chsh --no-root
+apt-mark showhold | grep -Fx bat
+apt-mark unhold bat >/dev/null
 test "$release" = "$(cat "$HOME/.zsh/zsh-pro-vendor/active")"
 for f in /src/zshrc /src/pro/*.zsh /src/tests/*.zsh; do zsh -n "$f"; done
 export XDG_STATE_HOME=/tmp/welcome-state
@@ -69,6 +78,16 @@ for attempt in first second; do
   script -qec 'zsh -ic _zpro_first_welcome' /dev/null > "/tmp/welcome-$attempt"
 done
 grep -Fq 'Kernel:' /tmp/welcome-first
+for width in 40 80 140; do
+  start=$(date +%s%N)
+  script -qec "stty cols $width; zsh -ic zwelcome" /dev/null > "/tmp/banner-$width"
+  grep -Fq 'Kernel:' "/tmp/banner-$width"
+  echo "PTY banner $width columns: $(( ($(date +%s%N)-start)/1000000 )) ms including shell startup"
+done
+for attempt in 1 2; do
+  start=$(date +%s%N); zsh -ic exit </dev/null >/dev/null
+  echo "Interactive Zsh start $attempt: $(( ($(date +%s%N)-start)/1000000 )) ms"
+done
 if grep -Fq 'Kernel:' /tmp/welcome-second; then
   echo 'The first-run banner appeared twice' >&2; exit 1
 fi
@@ -78,4 +97,23 @@ ZSH_PRO_FZF_TAB_NATIVE=0 script -qec 'zsh -ic "(( ! \$+builtins[fzf-tab-candidat
 runuser -u qa-profile -- env HOME=/home/qa-profile script -qec 'zsh -i /src/tests/checks.zsh' /dev/null
 runuser -u qa-profile -- zsh /src/tests/zle.zsh
 runuser -u qa-profile -- env ZSH_PRO_FZF_TAB_NATIVE=0 zsh /src/tests/zle.zsh --tab-only
+# A newer installed tool is kept. The disposable fixture has the same package
+# contents with a higher version, so the shell still works after the test.
+original=(/src/vendor/ubuntu-26.04-amd64/bat_*.deb)
+dpkg-deb -R "${original[0]}" /tmp/newer-bat
+sed -i 's/^Version: .*/Version: 999:1/' /tmp/newer-bat/DEBIAN/control
+dpkg-deb --build /tmp/newer-bat /tmp/newer-bat.deb >/dev/null
+dpkg -i /tmp/newer-bat.deb >/dev/null
+zsh-pro-install --system-only --no-chsh --no-root
+test "$(dpkg-query -W -f='${Version}' bat)" = 999:1
+# A missing dependency plus an installed conflicting package must fail without
+# removing the conflicting package or advancing the active profile.
+dpkg -r jq >/dev/null
+mkdir -p /tmp/conflict/DEBIAN
+printf '%s\n' 'Package: zsh-pro-qa-conflict' 'Version: 1' 'Architecture: all' 'Maintainer: QA <qa@example.test>' 'Conflicts: jq' 'Description: disposable fixture' > /tmp/conflict/DEBIAN/control
+dpkg-deb --build /tmp/conflict /tmp/conflict.deb >/dev/null
+dpkg -i /tmp/conflict.deb >/dev/null
+if zsh-pro-install --no-root >/tmp/apt-conflict.log 2>&1; then exit 1; fi
+dpkg-query -W zsh-pro-qa-conflict
+test "$release" = "$(cat "$HOME/.zsh/zsh-pro-vendor/active")"
 echo 'PASS: offline install, repeat install, integrity, welcome screen, shell functions and ZLE'

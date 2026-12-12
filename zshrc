@@ -334,8 +334,9 @@ weather() { _zpro_web_text "https://wttr.in/$1?lang=ru&format=3"; }
 extract() (
   emulate -L zsh
   setopt pipefail
-  if [[ $1 == --trusted ]]; then shift; _zpro_extract_here "$@"; return; fi
-  (( $# == 1 )) && [[ -f $1 ]] || { print -u2 'extract [--trusted] файл'; return 2; }
+  if [[ $1 != --safe ]]; then _zpro_extract_here "$@"; return; fi
+  shift
+  (( $# == 1 )) && [[ -f $1 ]] || { print -u2 'extract [--safe] файл'; return 2; }
   local archive=${1:A} dir tmp
   dir=$(mktemp -d -- "./${1:t}.unpacked-XXXXXXXX") || return 1
   trap '[[ -z $dir ]] || command rm -rf -- "$dir"' EXIT
@@ -352,7 +353,7 @@ extract() (
     *.gz|*.bz2|*.xz)
       local decoder; case $archive in *.gz) decoder=gzip;; *.bz2) decoder=bzip2;; *.xz) decoder=xz;; esac
       "$decoder" -dc -- "$archive" > "$dir/${archive:t:r}" || return 1 ;;
-    *) print -u2 'Для доверенного архива этого формата используйте extract --trusted'; return 2 ;;
+    *) print -u2 'Безопасная распаковка поддерживает tar, zip и однопоточное сжатие'; return 2 ;;
   esac
   print -r -- "$dir"; dir=""
 )
@@ -370,7 +371,9 @@ _zpro_extract_here() {
 # fcd — интерактивно выбрать папку и перейти;  fe — выбрать файл и открыть в редакторе
 _zpro_select_path() {
   local kind=$1
-  find . -name .git -prune -o -type "$kind" -print0 | fzf --read0 --print0
+  local -a preview
+  [[ $kind == f ]] && preview=(--preview 'bat --color=always --line-range=:100 -- {} 2>/dev/null || head -n 100 -- {}')
+  find . -name .git -prune -o -type "$kind" -print0 | fzf --read0 --print0 "${preview[@]}"
 }
 fcd() {
   local d

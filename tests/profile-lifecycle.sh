@@ -22,24 +22,31 @@ zsh -ic '(( $+functions[zhelp] && !$+functions[hist] ))'
 src="$HOME/checkout"
 mkdir "$src"
 cp -R /usr/share/zsh-pro/{apt,pro,ptyxis,fonts,install.sh,profile.sh,zshrc,starship.toml,tmux.conf} "$src/"
-mkdir "$src/vendor"; cp -R /usr/share/zsh-pro/vendor/plugins "$src/vendor/"
+mkdir -p "$src/vendor/ubuntu-26.04-amd64" "$src/packaging"
+cp /src/packaging/source-manifest.sh "$src/packaging/"
+cp /src/vendor/ubuntu-26.04-amd64/SHA256SUMS "$src/vendor/ubuntu-26.04-amd64/"
+cp -R /usr/share/zsh-pro/vendor/plugins "$src/vendor/"
 printf '\n# next generation\n' >> "$src/starship.toml"
+bash "$src/packaging/source-manifest.sh" > "$src/SOURCE.sha256"
 bash "$src/install.sh" "${opts[@]}" & a=$!
 bash "$src/install.sh" "${opts[@]}" & b=$!
 wait "$a"; wait "$b"
 second=$(readlink "$base/current")
 test "$first" != "$second"; cmp "$src/starship.toml" "$XDG_CONFIG_HOME/starship.toml"
 printf '\nreturn 1\n' > "$src/pro/00-core.zsh"
+bash "$src/packaging/source-manifest.sh" > "$src/SOURCE.sha256"
 if bash "$src/install.sh" "${opts[@]}" > "$HOME/rejected" 2>&1; then exit 1; fi
 test "$(readlink "$base/current")" = "$second"
 zsh-pro-install --rollback
 test "$(readlink "$base/current")" = "$first"
 zsh-pro-install --prune
 test -d "$base/$first" && test -d "$base/$second"
+printf '\n# personal change through symlink\n' >> "$XDG_CONFIG_HOME/starship.toml"
 # A local replacement belongs to the user on uninstall.
 rm -- "$HOME/.tmux.conf"; printf 'personal tmux\n' > "$HOME/.tmux.conf"
 zsh-pro-install --uninstall
 test "$(readlink "$ZDOTDIR/.zshrc")" = personal-rc
-grep -Fx personal "$XDG_CONFIG_HOME/starship.toml"
+grep -Fx "# personal change through symlink" "$XDG_CONFIG_HOME/starship.toml"
+grep -Fx personal "$XDG_CONFIG_HOME"/starship.toml.bak-*
 grep -Fx 'personal tmux' "$HOME/.tmux.conf"
 test -e "$HOME/.zsh/pro/personal.zsh"; test ! -e "$base/active"

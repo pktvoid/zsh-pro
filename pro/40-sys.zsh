@@ -270,13 +270,46 @@ killport() {
 }
 
 # ── SSH ──────────────────────────────────────────────────────────
+_ssh_config_hosts() {
+  emulate -L zsh
+  local cfg=$1 depth=$2 line word pattern file
+  local -a words files
+  [[ -f $cfg && -r $cfg && -z ${visited[${cfg:A}]} ]] || return 0
+  (( depth <= 8 && ${#visited} < 128 )) || return 0
+  visited[${cfg:A}]=1
+  while IFS= read -r line || [[ -n $line ]]; do
+    words=( ${(z)line} )
+    case ${(L)words[1]} in
+      host)
+        for word in "${words[@]:1}"; do
+          [[ $word == \#* ]] && break
+          [[ $word =~ '^[[:alnum:]_][[:alnum:].@:_-]*$' ]] && print -r -- "$word"
+        done ;;
+      include)
+        for word in "${words[@]:1}"; do
+          pattern=${(Q)word}
+          [[ $pattern == \#* ]] && break
+          case $pattern in '~/'*) pattern="$HOME/${pattern#\~/}";; /*) ;; *) pattern="$HOME/.ssh/$pattern";; esac
+          [[ $pattern != *'('* && $pattern != *')'* && $pattern != *'**'* ]] || continue
+          files=( ${~pattern}(N-.) )
+          for file in "$files[@]"; do
+            case ${file:A} in "$HOME"/.ssh/*|/etc/ssh/*) _ssh_config_hosts "$file" $((depth+1));; esac
+          done
+        done ;;
+    esac
+  done < "$cfg"
+  return 0
+}
 _ssh_hosts() {
+  local -A visited
+  local f
   {
-    grep -hiE '^[[:space:]]*host[[:space:]]' ~/.ssh/config ~/.ssh/config.d/*(N) 2>/dev/null \
-      | sed -E 's/^[[:space:]]*[Hh][Oo][Ss][Tt][[:space:]]+//' | tr ' ' '\n' | grep -vE '[*?!]'
-    [[ -r ~/.ssh/known_hosts ]] && awk '{print $1}' ~/.ssh/known_hosts | tr ',' '\n' \
-      | grep -vE '^[|]'
-  } 2>/dev/null | grep -v '^$' | sort -u
+    for f in "$HOME/.ssh/config" "$HOME"/.ssh/config.d/*(N-.); do _ssh_config_hosts "$f" 0; done
+    if [[ -r ~/.ssh/known_hosts ]]; then
+      awk '$1 !~ /^[@|#]/ {print $1}' ~/.ssh/known_hosts | tr ',' '\n' |
+        grep -E '^([[:alnum:]_][[:alnum:].:_-]*|\[[[:alnum:].:_-]+\]:[0-9]+)$'
+    fi
+  } | sort -u
 }
 _ssh_pick() {
   (( $+commands[fzf] )) || { print "нужен fzf" >&2; return 1; }

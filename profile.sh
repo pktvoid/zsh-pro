@@ -42,9 +42,21 @@ profile_action() (
   read_record() {
     { IFS= read -r -d '' dest && IFS= read -r -d '' target && IFS= read -r -d '' backup; } < "$1"
   }
+  detach_edit() {
+    local dest=$1 target=$2 rel=${2#"$current/"} expected actual tmp
+    [[ -L $dest && $(readlink "$dest") == "$target" && -f $target && -f $current/.managed.sha256 ]] || return 1
+    expected=$(awk -v path="$rel" '$2==path {print $1}' "$current/.managed.sha256")
+    [[ -n $expected ]] || return 1
+    actual=$("${checksum[@]}" < "$dest" | cut -d' ' -f1) || die "Не удалось прочитать $dest"
+    [[ $actual != "$expected" ]] || return 1
+    tmp=$(mktemp "$dest.edit.XXXXXXXX") || die "Не удалось сохранить $dest"
+    cp -pL -- "$dest" "$tmp" && replace_path "$tmp" "$dest" || die "Не удалось сохранить $dest"
+    echo "Сохранена пользовательская версия $dest"
+  }
   restore_record() {
     local item=$1
     read_record "$item" || die "Повреждена запись профиля: $item"
+    detach_edit "$dest" "$target" || :
     if [[ -L $dest && $(readlink "$dest") == "$target" ]]; then
       if [[ -n $backup ]]; then
         [[ -e $backup || -L $backup ]] || die "Отсутствует резервная копия: $backup"
@@ -76,6 +88,8 @@ profile_action() (
   }
   case $ACTION in
     rollback)
+      [[ -n $old && -d $current ]] || die "Нет активного профиля"
+      for record in "$state"/record.*; do [[ -f $record ]] && { read_record "$record"; detach_edit "$dest" "$target" || :; }; done
       [[ $prev =~ ^release\.[[:alnum:]]+$ && -f $base/$prev/.generation ]] || die "Нет предыдущего поколения"
       switch_to "$prev"; printf '%s\n' "$old" > "$state/previous"; return ;;
     uninstall)
@@ -96,6 +110,7 @@ profile_action() (
     tar -xzf "$plugin_src/$name.tar.gz" --no-same-owner --no-same-permissions -C "$stage"
   done
   cp -R -- "$HERE/pro" "$HERE/zshrc" "$HERE/tmux.conf" "$HERE/starship.toml" "$stage/"
+  (cd "$stage" && "${checksum[@]}" zshrc starship.toml tmux.conf pro/*.zsh > .managed.sha256)
   printf '%s\n' "${stage##*/}" > "$stage/.generation"
   if [[ $old =~ ^release\.[[:alnum:]]+$ && -d $base/$old ]] &&
      diff -qr -x .generation "$base/$old" "$stage" >/dev/null; then
@@ -116,7 +131,7 @@ profile_action() (
     for record in "$state"/record.*; do
       [[ -f $record ]] || continue
       IFS= read -r -d '' tracked < "$record" || return 1
-      if [[ $tracked == "$dest" ]]; then return 0; fi
+      if [[ $tracked == "$dest" ]]; then detach_edit "$dest" "$target" || :; return 0; fi
     done
     if [[ -L $dest && $(readlink "$dest") == "$target" ]]; then return 0; fi
     [[ ! -e $dest || -f $dest || -L $dest ]] || die "Ожидался файл: $dest"

@@ -38,7 +38,7 @@ done
 print -r -- 'regular data' > data; bak data; bak data
 local -a backups; backups=(data.bak-*(/)); (( $#backups == 2 ))
 tar -czf fixture.tar.gz data
-local out=$(extract fixture.tar.gz)
+local out=$(extract --safe fixture.tar.gz)
 cmp "$out/data" data
 ZSH_DANGER_PATTERNS+=('^fixture-tool reset@@fixture')
 alias first-fixture='second-fixture' second-fixture='fixture-tool'
