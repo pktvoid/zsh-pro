@@ -1,0 +1,9 @@
+Upstream: https://github.com/pktvoid/zsh-pro
+Maintainer: pktvoid
+
+Bundled Ubuntu packages retain their upstream licensing information in each
+.deb under /usr/share/doc/<package>/copyright. The package index and origins
+are installed under /usr/share/zsh-pro/vendor/. Each plugin archive contains
+its upstream license. The fzf-tab native patch is distributed with the plugin
+under its MIT license. JetBrains Mono and Nerd Fonts license notices are in
+/usr/share/zsh-pro/fonts/JetBrainsMono/OFL.txt and LICENSE-Nerd-Fonts.txt.

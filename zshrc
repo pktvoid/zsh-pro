@@ -6,6 +6,9 @@
 
 # Не продолжаем в неинтерактивных оболочках (scp, rsync и т.п.)
 [[ $- != *i* ]] && return
+[[ -n ${_ZPRO_LOADED:-} ]] && return 0
+typeset -g _ZPRO_LOADED=1
+[[ -r ${ZDOTDIR:-$HOME}/.zshrc.pre ]] && source "${ZDOTDIR:-$HOME}/.zshrc.pre"
 
 # Замер скорости старта:  zshprof   (включает профайлер на один запуск)
 [[ -n $ZSH_PROFILE ]] && zmodload zsh/zprof
@@ -13,32 +16,39 @@
 # ───────────────────────── 1. ОКРУЖЕНИЕ ─────────────────────────
 # Редактор: свой $EDITOR не трогаем; иначе первый найденный из nvim → vim → vi → nano
 if [[ -z $EDITOR ]]; then
-  for EDITOR in nvim vim vi nano; do command -v $EDITOR >/dev/null && break; done
+  for _editor in nvim vim vi nano; do
+    if (( $+commands[$_editor] )); then EDITOR=$_editor; break; fi
+  done
+  unset _editor
 fi
 export EDITOR
-export VISUAL="$EDITOR"
-export PAGER="less"
+export VISUAL="${VISUAL:-$EDITOR}"
+export PAGER="${PAGER:-less}"
 export LESS="-R -F -X -i -M"                 # цвета, не открывать короткие, ignore-case
-export LANG="${LANG:-en_US.UTF-8}"
+export LANG="${LANG:-C.UTF-8}"
 export CLICOLOR=1
 
 # PATH без дублей
 typeset -U path PATH
-path=("$HOME/.local/bin" "$HOME/bin" "$HOME/go/bin" "$HOME/.cargo/bin" $path)
+if (( EUID )); then path=("$HOME/.local/bin" "$HOME/bin" "$HOME/go/bin" "$HOME/.cargo/bin" $path)
+else path=(/usr/sbin /usr/bin /sbin /bin); fi
 
 ZSH_DIR="$HOME/.zsh"
 ZSH_PLUGINS="$ZSH_DIR/zsh-pro-vendor/uninstalled"
-if [[ -r "$ZSH_DIR/zsh-pro-vendor/active" ]]; then
+_zpro_source=${${(%):-%x}:A:h}
+if [[ -f "$_zpro_source/.generation" ]]; then
+  ZSH_PLUGINS=$_zpro_source
+elif [[ -r "$ZSH_DIR/zsh-pro-vendor/active" ]]; then
   IFS= read -r _release < "$ZSH_DIR/zsh-pro-vendor/active"
   [[ $_release =~ '^release\.[[:alnum:]]+$' ]] && ZSH_PLUGINS="$ZSH_DIR/zsh-pro-vendor/$_release"
   unset _release
 fi
-ZSH_CACHE="$HOME/.cache/zsh"
+ZSH_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
 (umask 077; mkdir -p "$ZSH_CACHE") && chmod 700 "$ZSH_CACHE"
 
 # ───────────────────────── 2. ИСТОРИЯ ───────────────────────────
 HISTFILE="$ZSH_CACHE/history"
-[[ ! -e $HISTFILE && -r $HOME/.zsh_history ]] && cp "$HOME/.zsh_history" "$HISTFILE"   # переносим старую историю
+[[ ! -e $HISTFILE && ! -L $HISTFILE && -f $HOME/.zsh_history && -O $HOME/.zsh_history && ! -L $HOME/.zsh_history ]] && cp "$HOME/.zsh_history" "$HISTFILE"   # переносим старую историю
 (umask 077; : >> "$HISTFILE") && chmod 600 "$HISTFILE"
 HISTSIZE=200000
 SAVEHIST=200000
@@ -158,8 +168,8 @@ bindkey '^X^E' edit-command-line
 
 # ───────────────────────── 7. FZF / ZOXIDE ──────────────────────
 if command -v fzf >/dev/null; then
-  if fzf --zsh >/dev/null 2>&1; then
-    source <(fzf --zsh)                              # fzf ≥ 0.48
+  if _fzf_init=$(fzf --zsh 2>/dev/null); then
+    source <(print -r -- "$_fzf_init"); unset _fzf_init                              # fzf ≥ 0.48
   else
     for f in /usr/share/doc/fzf/examples/{key-bindings,completion}.zsh \
              /usr/share/fzf/{key-bindings,completion}.zsh \
@@ -267,13 +277,39 @@ fi
 
 # ───────────────────────── 9. ФУНКЦИИ ───────────────────────────
 mkcd()  { mkdir -p -- "$1" && cd -- "$1"; }                       # создать папку и зайти
-up()    { local n=${1:-1} p="" i; for ((i=0;i<n;i++)); do p+="../"; done; cd "$p"; }   # up 3
-bak()   { cp -a -- "$1" "$1.bak-$(date +%Y%m%d-%H%M%S)"; }        # быстрый бэкап файла
-serve() { echo "http://0.0.0.0:${1:-8000}"; python3 -m http.server "${1:-8000}"; }  # раздать папку
-psg()   { [[ -n $1 ]] || { echo "psg имя"; return 1; }; ps aux | grep -i -- "[${1[1]}]${1[2,-1]}"; }               # найти процесс
-killp() {                                                          # убить процесс через fzf
-  local pid; pid=$(ps -eo pid,user,%cpu,%mem,comm --sort=-%cpu | fzf --header-lines=1 -m | awk '{print $1}')
-  [[ -n $pid ]] && echo "$pid" | xargs kill "${1:--15}"
+up() {
+  local n=${1:-1} i
+  [[ $n == <1-100> ]] || { print -u2 'up: 1..100'; return 2; }
+  local destination=.
+  for ((i=0;i<n;i++)); do destination+=/..; done
+  cd -- "$destination"
+}
+bak() {
+  (( $# == 1 )) && [[ -e $1 || -L $1 ]] || return 2
+  local dir
+  dir=$(mktemp -d -- "$1.bak-XXXXXXXX") || return 1
+  cp -a -- "$1" "$dir/" && print -r -- "$dir"
+}
+serve() {
+  local host=127.0.0.1
+  if [[ $1 == --lan ]]; then host=0.0.0.0; shift; fi
+  local port=${1:-8000}
+  (( $# <= 1 )) && [[ $port == <1-65535> ]] || { print -u2 'serve [--lan] [1..65535]'; return 2; }
+  command python3 -m http.server --bind "$host" "$port"
+}
+psg() {
+  [[ -n $1 ]] || return 1
+  ps aux | NEEDLE="$1" awk 'index(tolower($0),tolower(ENVIRON["NEEDLE"]))'
+}
+killp() {
+  local sig=${1:--15} selection
+  sig=${sig#-}; [[ $sig =~ '^([1-9][0-9]?|[A-Z]+) || return 2
+  kill -l "$sig" >/dev/null 2>&1 || return 2
+  selection=$(ps -eo pid,user,%cpu,%mem,comm --sort=-%cpu | fzf --header-lines=1 -m) || return 1
+  local -a pids; pids=( ${@(f)"$(print -r -- "$selection" | awk '$1+0>1 {print $1}')"} )
+  (( $#pids )) || return 1
+  print -r -- "$selection"; _ask "Отправить SIG$sig?" || return 1
+  kill "-$sig" "$pids[@]"
 }
 fkill() { killp "$@"; }
 _zpro_web_text() {
@@ -295,16 +331,29 @@ extract() {                                                        # extract л�
 }
 
 # fcd — интерактивно выбрать папку и перейти;  fe — выбрать файл и открыть в редакторе
-fcd() {
-  local d fd=${commands[fd]:-${commands[fdfind]}}
-  if [[ -n $fd ]]; then d=$("$fd" . -t d --hidden --exclude .git 2>/dev/null | fzf)
-  else d=$(find . -type d -not -path '*/.git*' 2>/dev/null | fzf); fi      # у find нет «-t d»
-  [[ -n $d ]] && cd -- "$d"
+_zpro_select_path() {
+  local kind=$1
+  find . -name .git -prune -o -type "$kind" -print0 | fzf --read0 --print0
 }
-fe()  { local f; f=$(fzf --preview 'bat --color=always --line-range=:100 {} 2>/dev/null || head -100 {}') && "$EDITOR" "$f"; }
+fcd() {
+  local d
+  IFS= read -r -d '' d < <(_zpro_select_path d) && cd -- "$d"
+}
+fe() {
+  local f
+  IFS= read -r -d '' f < <(_zpro_select_path f) && "${EDITOR:-vi}" "$f"
+}
 
 # fgb — переключение git-ветки через fzf
-fgb() { local b; b=$(git branch --all | grep -v HEAD | sed 's/^[* ]*//; s#remotes/origin/##' | sort -u | fzf) && git switch "$b"; }
+fgb() {
+  local ref
+  ref=$(git for-each-ref --format='%(if)%(symref)%(then)%(else)%(refname)%(end)' refs/heads refs/remotes | sed '/^$/d' | fzf) || return 1
+  case $ref in
+    refs/heads/*) git switch -- "${ref#refs/heads/}";;
+    refs/remotes/*) git switch --track -- "${ref#refs/remotes/}";;
+    *) return 1;;
+  esac
+}
 
 # Цветные man-страницы
 export MANPAGER="less -R"        # --use-color нет в less < 581 (Ubuntu 20.04) — man бы не открывался
@@ -452,7 +501,14 @@ EOF
 # Защита от опасных команд, история по проектам, сводка сервера, заметки,
 # SSH/git-помощники, буфер обмена, палитра команд (Alt+/).
 # Грузятся по порядку имён. Не нужен модуль — переименуй файл (20-history.zsh.off) или удали.
-for _f in "$ZSH_DIR"/pro/*.zsh(N); do source "$_f"; done; unset _f
+if [[ -r "$ZSH_DIR/pro/00-core.zsh" ]]; then
+  for _f in "$ZSH_DIR"/pro/*.zsh(N); do
+    if [[ -L $_f && -f $ZSH_PLUGINS/pro/${_f:t} && ${_f:A:h:h} == "$ZSH_DIR"/zsh-pro-vendor/release.* ]]; then
+      source "$ZSH_PLUGINS/pro/${_f:t}"
+    else source "$_f"; fi
+  done
+else print -u2 'zsh-pro: модули требуют 00-core.zsh'; fi
+unset _f _zpro_source
 
 # ───────────────────────── 10. ПОДСКАЗКА (PROMPT) ───────────────
 _starship=${commands[starship]:-}
@@ -478,7 +534,266 @@ precmd_title() {
 precmd_functions+=(precmd_title)
 
 # ───────────────────────── 11. ЛОКАЛЬНЫЕ ПРАВКИ ─────────────────
-[[ -r "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+[[ -r "${ZDOTDIR:-$HOME}/.zshrc.local" ]] && source "${ZDOTDIR:-$HOME}/.zshrc.local"
+if [[ $ZSH_GLOBAL_ALIASES == 1 ]]; then
+  alias -g G='| grep -i' L='| less' H='| head' T='| tail' W='| wc -l' J='| jq .'
+fi
+
+# Плашка «кто я» для промпта — её рисует starship.toml (env_var ZSH_WHO_ROOT / ZSH_WHO_USER):
+#   root → красная «⚡ root»,  обычный пользователь → тёмная « user».
+#   Имя хоста добавляется само по SSH (чтобы не перепутать машины); всегда — ZSH_PROMPT_HOST=1 в ~/.zshrc.local.
+# Считаем ПОСЛЕ ~/.zshrc.local, чтобы работал ZSH_PROMPT_HOST.
+() {
+  local who="${(%):-%n}"
+  [[ -n $ZSH_PROMPT_HOST || -n $SSH_CONNECTION || -n $SSH_TTY ]] && who+="@${(%):-%m}"
+  if (( EUID == 0 )); then
+    export ZSH_WHO_ROOT="⚡ $who"; unset ZSH_WHO_USER
+  else
+    export ZSH_WHO_USER=" $who"; unset ZSH_WHO_ROOT
+  fi
+}
+
+# ───────────────────────── 12. ЗАПУСК (после .zshrc.local) ──────
+# (сводка сервера при входе по SSH показывается модулем 40-sys; отключить: ZSH_NO_BRIEF=1)
+# Авто-вход в tmux-сессию «work» при SSH-подключении (включить: ZSH_AUTO_TMUX=1 в ~/.zshrc.local).
+# Оборвалась связь — работа не потеряна: после входа окажешься в той же сессии.
+if [[ -n $ZSH_AUTO_TMUX && -n $SSH_CONNECTION && -z $TMUX ]] && (( $+commands[tmux] )); then
+  exec tmux new-session -A -s work
+fi
+
+[[ -n $ZSH_PROFILE ]] && zprof
+ ]] || return 2
+  kill -l "$sig" >/dev/null 2>&1 || return 2
+  selection=$(ps -eo pid,user,%cpu,%mem,comm --sort=-%cpu | fzf --header-lines=1 -m) || return 1
+  local -a pids; pids=( ${@(f)"$(print -r -- "$selection" | awk '$1+0>1 {print $1}')"} )
+  (( $#pids )) || return 1
+  print -r -- "$selection"; _ask "Отправить SIG$sig?" || return 1
+  kill -s "$sig" "$pids[@]"
+}
+fkill() { killp "$@"; }
+_zpro_web_text() {
+  setopt localoptions pipefail
+  curl -fgsSL --max-time 15 --proto '=https' --proto-redir '=https' -- "$1" | LC_ALL=C tr -d '\000-\010\013-\037\177'
+}
+cheat() { _zpro_web_text "https://cheat.sh/$1"; }
+weather() { _zpro_web_text "https://wttr.in/$1?lang=ru&format=3"; }
+
+extract() {                                                        # extract любой_архив
+  [[ -f $1 ]] || { echo "extract: '$1' не файл"; return 1; }
+  case "$1" in
+    *.tar.bz2|*.tbz2) tar xjf "$1" ;;  *.tar.gz|*.tgz) tar xzf "$1" ;;
+    *.tar.xz|*.txz)   tar xJf "$1" ;;  *.tar.zst)      tar --zstd -xf "$1" ;;
+    *.tar)  tar xf "$1" ;;  *.zip) unzip "$1" ;;  *.7z) 7z x "$1" ;;
+    *.gz)   gunzip "$1" ;;  *.bz2) bunzip2 "$1" ;;  *.xz) unxz "$1" ;;
+    *.rar)  unrar x "$1" ;; *) echo "extract: неизвестный формат '$1'"; return 1 ;;
+  esac
+}
+
+# fcd — интерактивно выбрать папку и перейти;  fe — выбрать файл и открыть в редакторе
+_zpro_select_path() {
+  local kind=$1
+  find . -name .git -prune -o -type "$kind" -print0 | fzf --read0 --print0
+}
+fcd() {
+  local d
+  IFS= read -r -d '' d < <(_zpro_select_path d) && cd -- "$d"
+}
+fe() {
+  local f
+  IFS= read -r -d '' f < <(_zpro_select_path f) && "${EDITOR:-vi}" "$f"
+}
+
+# fgb — переключение git-ветки через fzf
+fgb() {
+  local ref
+  ref=$(git for-each-ref --format='%(if)%(symref)%(then)%(else)%(refname)%(end)' refs/heads refs/remotes | sed '/^$/d' | fzf) || return 1
+  case $ref in
+    refs/heads/*) git switch -- "${ref#refs/heads/}";;
+    refs/remotes/*) git switch --track -- "${ref#refs/remotes/}";;
+    *) return 1;;
+  esac
+}
+
+# Цветные man-страницы
+export MANPAGER="less -R"        # --use-color нет в less < 581 (Ubuntu 20.04) — man бы не открывался
+export LESS_TERMCAP_mb=$'\e[1;31m' LESS_TERMCAP_md=$'\e[1;36m' LESS_TERMCAP_me=$'\e[0m'
+export LESS_TERMCAP_so=$'\e[1;44;33m' LESS_TERMCAP_se=$'\e[0m' LESS_TERMCAP_us=$'\e[1;32m' LESS_TERMCAP_ue=$'\e[0m'
+
+# ───────── Цветной вывод: bat для man/--help/логов, grc для утилит ─────────
+_bat=${$(command -v bat || command -v batcat):-}
+if [[ -n $_bat ]]; then
+  export BAT_THEME="${BAT_THEME:-Nord}"
+  export COLORTERM="${COLORTERM:-truecolor}"
+  export MANPAGER="sh -c 'col -bx | $_bat --language=man --style=plain'"
+  export MANROFFOPT="-c"
+  # help git  /  help docker — справка в цвете (функция объявлена ДО глобального алиаса)
+  help()    { "$@" --help 2>&1 | "$_bat" --language=help --style=plain --paging=auto; }
+  tailf()   { tail -f "$@" | "$_bat" --paging=never --language=log; }     # tailf /var/log/syslog
+  batdiff() { git diff --name-only --relative --diff-filter=d | xargs "$_bat" --diff; }
+fi
+
+# grc раскрашивает ping, ss, df, ps, dig и т.д. Только когда вывод идёт в терминал —
+# в пайпах и скриптах команды работают как обычно. Интерактивные (docker, systemctl) не трогаем.
+if command -v grc >/dev/null; then
+  for _c in ping traceroute netstat ss ps df du free mount findmnt lsblk lsof dig ifconfig \
+            stat uptime w who last nmap whois sysctl iptables blkid fdisk lspci tcpdump; do
+    command -v "$_c" >/dev/null || continue
+    _real="${aliases[$_c]:-$_c}"          # сохраняем уже заданные флаги (df -hT и т.п.)
+    unalias "$_c" 2>/dev/null
+    eval "$_c() { if [[ -t 1 ]]; then command grc --colour=auto --stderr --stdout ${_real} \"\$@\"; else command $_c \"\$@\"; fi; }"   # в пайпах/скриптах — чистая команда без добавленных флагов
+  done
+  unset _c _real
+fi
+
+# ───────── Библиотека готовых команд ─────────
+# Ctrl+G — выбрать через fzf и вставить в строку (ничего не выполняется, можно поправить HOST/URL/DIR)
+# cmd — то же из командной строки;  cmd <Tab> — список;  свои добавляй в ~/.zshrc.local:
+#   ZSH_SNIPPETS[my_key]="команда"
+typeset -gA ZSH_SNIPPETS
+ZSH_SNIPPETS=(
+  top_cpu        "ps --sort=-%cpu -eo user,pid,ppid,state,comm | head -n 6"
+  top_mem        "ps --sort=-%mem -eo user,pid,ppid,state,comm | head -n 6"
+  zombies        "ps -eo user,pid,ppid,state,comm | awk '\$4==\"Z\"'"
+  disk_top20     "du -xh / 2>/dev/null | sort -rh | head -n 20"
+  disk_over80    "df -h | awk '\$5+0>=80 {print \$6, \$5}'"
+  big_files      "find . -type f -size +100M -exec ls -lh {} + 2>/dev/null"
+  port_who       "sudo lsof -i :PORT"
+  ports_listen   "sudo ss -tulpn"
+  cert_check     "echo | openssl s_client -connect HOST:443 -servername HOST 2>/dev/null | openssl x509 -noout -subject -dates"
+  curl_timing    "curl -o /dev/null -s -w 'dns %{time_namelookup}s connect %{time_connect}s tls %{time_appconnect}s ttfb %{time_starttransfer}s total %{time_total}s\n' URL"
+  journal_errors "journalctl -p err -b --no-pager | tail -n 50"
+  journal_vacuum "sudo journalctl --vacuum-size=500M"
+  git_undo       "git reset --soft HEAD~1"
+  git_prune_br   "git branch --merged | grep -vE '^\*|main|master|develop' | xargs -r git branch -d"
+  git_who        "git shortlog -sn --no-merges"
+  docker_clean   "docker system prune -af --volumes"
+  docker_stats   "docker stats --no-stream"
+  docker_ips     "docker inspect -f '{{.Name}} {{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' \$(docker ps -q)"
+  ssh_keygen     "ssh-keygen -t ed25519 -C \"\$(whoami)@\$(hostname)\""
+  rsync_push     "rsync -avzh --progress ./ user@host:/path/"
+  tar_pack       "tar czf archive.tar.gz DIR/"
+)
+
+cmd() {
+  local key="$1" k v
+  if [[ -z $key ]]; then
+    if command -v fzf >/dev/null; then
+      key=$(for k v in "${(@kv)ZSH_SNIPPETS}"; do printf '%-16s %s\n' "$k" "$v"; done | sort \
+            | fzf --prompt='snippet> ' --preview 'echo {}' --preview-window=down:3:wrap | awk '{print $1}') || return
+      [[ -z $key ]] && return
+    else
+      printf '%-16s %s\n' "${(@kv)ZSH_SNIPPETS}" | sort; return
+    fi
+  fi
+  [[ -n ${ZSH_SNIPPETS[$key]} ]] || { echo "cmd: нет сниппета '$key'"; return 1; }
+  print -zr -- "${ZSH_SNIPPETS[$key]}"        # кладём в строку ввода, не выполняем
+}
+_cmd_snip() { compadd -- "${(@k)ZSH_SNIPPETS}"; }
+compdef _cmd_snip cmd
+
+snippet-widget() {
+  local sel k v tab=$'\t'
+  sel=$(for k v in "${(@kv)ZSH_SNIPPETS}"; do printf '%s\t%s\n' "$k" "$v"; done | sort \
+        | fzf --delimiter='\t' --prompt='snippet> ' --preview-window=down:3:wrap --preview 'echo {2}') || { zle reset-prompt; return; }
+  [[ -n $sel ]] && LBUFFER+="${sel#*$tab}"
+  zle reset-prompt
+}
+zle -N snippet-widget; bindkey '^G' snippet-widget
+
+# ───────── tmux и kubectl (если установлены) ─────────
+command -v tmux >/dev/null && alias t='tmux attach -t work 2>/dev/null || tmux new -s work'
+if command -v kubectl >/dev/null; then
+  source <(kubectl completion zsh)
+  alias k='kubectl' kgp='kubectl get pods' kgs='kubectl get svc' kgn='kubectl get nodes' \
+        kl='kubectl logs -f' kd='kubectl describe' kx='kubectl config use-context'
+  compdef k=kubectl
+fi
+
+# Шпаргалка по всему настроенному
+zhelp() {
+  local b=$'\e[1m' y=$'\e[33m' c=$'\e[36m' r=$'\e[0m'
+  command cat <<EOF
+${b}${y}═══ ШПАРГАЛКА ZSH ═══${r}
+
+${b}Клавиши${r}
+  ${c}Ctrl+R${r}        поиск по истории (fzf)         ${c}Ctrl+T${r}   вставить файл (fzf + превью)
+  ${c}Alt+C${r}         перейти в папку (fzf)          ${c}Tab${r}      меню автодополнения (fzf-tab)
+  ${c}↑ / ↓${r}         история по набранному началу   ${c}Ctrl+Space${r} принять серую подсказку
+  ${c}→ / End${r}       принять подсказку              ${c}Alt+S${r}    добавить/убрать sudo
+  ${c}Ctrl+←/→${r}      прыжок по словам               ${c}Ctrl+W/U/K${r} удалить слово / до начала / до конца
+  ${c}Ctrl+X Ctrl+E${r} открыть строку в редакторе     ${c}Ctrl+/${r}   вкл/выкл превью в fzf
+  ${c}Ctrl+G${r}        библиотека готовых команд      ${c}Esc Esc${r}  то же, что Alt+S (sudo)
+
+${b}Навигация${r}
+  ${c}cd слово${r}      zoxide: прыжок в частую папку  ${c}cdi${r}      выбор из частых папок
+  ${c}..  ...  -${r}    вверх / вверх×2 / назад        ${c}up 3${r}     вверх на 3 уровня
+  ${c}mkcd dir${r}      создать и зайти                ${c}fcd${r}      выбрать папку через fzf
+  ${c}d${r}             стек папок (потом  cd -2)
+
+${b}Файлы${r}
+  ${c}ll la lt lta${r}  списки (eza)    ${c}fe${r} найти и открыть файл    ${c}bak f${r} бэкап с датой
+  ${c}extract a.tgz${r} распаковать что угодно    ${c}serve 8080${r} раздать папку по HTTP
+
+${b}Git${r}   gs gd gds ga gaa gc gcm gca gl gla gp gpl gf gco gsw gb gst gstp   ${c}fgb${r} выбор ветки
+${b}Docker${r} dk dps dpa dim dc dcu dcd dcl dcr
+${b}Система${r} sc scs jc jcf jcu ports myip upd ins killp please   ${c}psg имя${r} найти процесс
+${b}Прочее${r}  reload (перезапуск zsh)  zshrc (правка конфига)  cheat tar  weather
+${b}Цвет и справка${r}  ${c}help git${r} цветная справка   ${c}tailf файл${r} цветные логи   ${c}t${r} tmux-сессия «work»
+${b}Сниппеты${r}  ${c}Ctrl+G${r} или ${c}cmd${r} + Tab — готовые команды (disk_top20, port_who, cert_check, git_undo …)
+
+${b}${y}── Модули pro ──${r}   ${c}Alt+/${r} — палитра: ВСЕ команды и клавиши с поиском
+${b}Защита${r}   опасная команда (rm -rf /, push --force, DROP TABLE…) — первый Enter предупреждает, второй выполняет
+         ${c}guard test 'cmd'${r} проверить · ${c}guard off/on${r} · ${c}prod on/off${r} строгий режим + плашка PROD
+${b}История${r}  ${c}Alt+R${r} команды ЭТОГО проекта · ${c}hist -a${r} по всем · пароли/токены в историю не пишутся
+${b}Папки${r}    при cd: авто-venv, сводка git-репозитория (ветка ↑↓ ±), список файлов
+${b}Сервер${r}   ${c}sysbrief${r} сводка (сама при входе по SSH) · ${c}netcheck host${r} DNS/порт/TLS/HTTP · ${c}killport 8080${r}
+${b}SSH${r}      ${c}sshf${r} выбор хоста · ${c}sshm host${r} сразу в tmux на сервере · ${c}devsetup ssh${r}
+${b}Git${r}      ${c}gstandup${r} что делал вчера во всех репо · ${c}gteam${r} статистика · ${c}gfix${r} fixup старого коммита · ${c}devsetup git${r}
+${b}Работа${r}   ${c}note "…"${r}/${c}notes${r} заметки · ${c}remind 10m "…"${r} · уведомление после команд дольше 30 с
+${b}Буфер${r}    ${c}cmd | clip${r} (и по SSH) · ${c}copypath${r} · ${c}copylast${r} · ${c}Ctrl+X Y${r} копировать строку
+${b}Скорость${r} ${c}zshtime${r} · ${c}zshprof${r}
+${b}Глобальные алиасы (ZSH_GLOBAL_ALIASES=1)${r}: ps aux ${c}G${r} nginx  |  cmd ${c}L${r}  |  cmd ${c}W${r}  |  curl url ${c}J${r}
+EOF
+}
+
+# ───────────────────────── 9b. МОДУЛИ  ~/.zsh/pro/*.zsh ─────────
+# Защита от опасных команд, история по проектам, сводка сервера, заметки,
+# SSH/git-помощники, буфер обмена, палитра команд (Alt+/).
+# Грузятся по порядку имён. Не нужен модуль — переименуй файл (20-history.zsh.off) или удали.
+if [[ -r "$ZSH_DIR/pro/00-core.zsh" ]]; then
+  for _f in "$ZSH_DIR"/pro/*.zsh(N); do
+    if [[ -L $_f && -f $ZSH_PLUGINS/pro/${_f:t} && ${_f:A:h:h} == "$ZSH_DIR"/zsh-pro-vendor/release.* ]]; then
+      source "$ZSH_PLUGINS/pro/${_f:t}"
+    else source "$_f"; fi
+  done
+else print -u2 'zsh-pro: модули требуют 00-core.zsh'; fi
+unset _f _zpro_source
+
+# ───────────────────────── 10. ПОДСКАЗКА (PROMPT) ───────────────
+_starship=${commands[starship]:-}
+if (( EUID == 0 )) && [[ -x /usr/bin/starship ]]; then _starship=/usr/bin/starship; fi
+if [[ -n $_starship ]]; then
+  export STARSHIP_CONFIG="${STARSHIP_CONFIG:-$HOME/.config/starship.toml}"
+  eval "$("$_starship" init zsh)"
+else
+  # Запасной вариант без внешних программ
+  autoload -Uz vcs_info; precmd() { vcs_info }
+  zstyle ':vcs_info:git:*' formats ' %F{magenta}(%b)%f'
+  setopt PROMPT_SUBST
+  PROMPT='%(!.%F{red}%B⚡ %n%b.%F{green}%n)${SSH_CONNECTION:+@%m}%f %F{blue}%~%f${vcs_info_msg_0_} %(?.%F{green}.%F{red})❯%f '
+fi
+
+unset _starship
+
+# Заголовок окна терминала = текущая папка
+precmd_title() {
+  local title="${(%):-%n@%m: %~}"
+  printf '\e]0;%s\a' "${title//[[:cntrl:]]/}"
+}
+precmd_functions+=(precmd_title)
+
+# ───────────────────────── 11. ЛОКАЛЬНЫЕ ПРАВКИ ─────────────────
+[[ -r "${ZDOTDIR:-$HOME}/.zshrc.local" ]] && source "${ZDOTDIR:-$HOME}/.zshrc.local"
 if [[ $ZSH_GLOBAL_ALIASES == 1 ]]; then
   alias -g G='| grep -i' L='| less' H='| head' T='| tail' W='| wc -l' J='| jq .'
 fi

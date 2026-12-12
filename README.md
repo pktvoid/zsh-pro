@@ -6,22 +6,22 @@ A Zsh terminal setup for Ubuntu 26.04 LTS (amd64), with a Starship prompt, searc
 
 ## Install on Ubuntu with one command
 
-Paste this line into Bash as your **normal user**. It downloads the latest Debian package, installs the bundle, configures your account and opens Zsh:
+Paste this line into Bash as your **normal user**. It downloads and verifies the v0.3.0 Debian package, installs the bundle, configures your account and opens Zsh:
 
 ```bash
-wget -N https://github.com/pktvoid/zsh-pro/releases/latest/download/zsh-pro_amd64.deb && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root && exec zsh
+(command -v gh >/dev/null || sudo apt-get install -y gh) && (d=$(mktemp -d) && cd "$d" && gh_url=https://github.com/pktvoid/zsh-pro/releases/download/v0.3.0 && wget -q "$gh_url/zsh-pro_amd64.deb" "$gh_url/provenance.jsonl" && gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.3.0 && sudo dpkg -i zsh-pro_amd64.deb) && zsh-pro-install --no-root && exec zsh
 ```
 
-Only the initial GitHub download needs internet access. Each [release](https://github.com/pktvoid/zsh-pro/releases) includes a SHA-256 checksum. The package puts the installer in `/usr/share/zsh-pro`; running `zsh-pro-install` selects the account to configure. The installer and the built-in command guide use Russian.
+The initial download and Sigstore trust-root retrieval need internet access. Each [release](https://github.com/pktvoid/zsh-pro/releases) includes a SHA-256 checksum. The package puts the installer in `/usr/share/zsh-pro`; running `zsh-pro-install` selects the account to configure. The installer and the built-in command guide use Russian.
 
 ![The raccoon welcome screen and system information in a translucent Visual Studio Dark Ptyxis window on Ubuntu 26.04](docs/images/ubuntu-ptyxis.png)
 
 ## Offline installation and updates
 
-On an offline machine, copy the release’s `.deb` and `.sha256` files into one directory and run:
+On a trusted connected machine, run `gh attestation trusted-root > trusted-root.jsonl`. Transfer this root over a trusted channel, and copy the release package and `provenance.jsonl` to the offline machine. With a recent GitHub CLI installed, run:
 
 ```bash
-sha256sum -c zsh-pro_amd64.deb.sha256 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
+gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.3.0 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
 ```
 
 You can also use a checkout or the [source ZIP](https://github.com/pktvoid/zsh-pro/archive/refs/heads/main.zip). From the directory containing `install.sh` and `vendor/`, run:
@@ -30,6 +30,8 @@ You can also use a checkout or the [source ZIP](https://github.com/pktvoid/zsh-p
 bash install.sh --no-root
 exec zsh
 ```
+
+Use `--dry-run` to see destinations and space, `--no-appearance` for servers and `--no-chsh` to keep your login shell. A checkout can install a profile with `--profile-only` when dependencies are already installed. Privileged setup uses the verified system package. A profile update keeps the preceding generation for `--rollback`. Use `--prune` to remove older managed generations and `--uninstall` to restore files replaced by the profile. APT dependencies stay installed. Personal startup options go in `.zshrc.pre` under ZDOTDIR (default HOME), and interactive overrides in `.zshrc.local`. Launch `zsh -f` for recovery.
 
 Run the installer as your **normal user**. It uses `sudo` to install system packages and configure APT. Use `--root` if you also want the Zsh profile for root. Installation messages and the built-in command guide are in Russian.
 

@@ -2,6 +2,7 @@
 # Установка из распакованной копии репозитория.
 set -euo pipefail
 
+if (( EUID == 0 )); then export PATH=/usr/sbin:/usr/bin:/sbin:/bin; fi
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 SUDO=""; [[ $EUID -ne 0 ]] && SUDO=sudo
 say() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
@@ -9,17 +10,51 @@ die() { printf 'Ошибка: %s\n' "$*" >&2; exit 1; }
 
 WITH_ROOT=ask
 APT_QUIET=keep
+CHANGE_SHELL=yes
+APPEARANCE=yes
+ACTION=install
+PROFILE_ONLY=no
+SYSTEM_ONLY=no
 for a in "$@"; do
   case $a in
+    --no-chsh) CHANGE_SHELL=no ;;
+    --no-appearance) APPEARANCE=no ;;
+    --profile-only) PROFILE_ONLY=yes ;;
+    --system-only) SYSTEM_ONLY=yes ;;
+    --dry-run|--rollback|--uninstall|--prune) [[ $ACTION == install ]] || die "Выберите одно действие"; ACTION=${a#--} ;;
     --apt-quiet) APT_QUIET=yes ;;
     --apt-default) APT_QUIET=no ;;
     --root) WITH_ROOT=yes ;;
     --no-root) WITH_ROOT=no ;;
-    -h|--help) echo "Использование: bash install.sh [--root | --no-root] [--apt-quiet | --apt-default]"; exit 0 ;;
+    -h|--help) echo "Использование: bash install.sh [--root|--no-root] [--apt-quiet|--apt-default] [--no-chsh] [--no-appearance] [--profile-only] [--dry-run|--rollback|--uninstall|--prune]"; exit 0 ;;
     *) die "Неизвестный параметр: $a" ;;
   esac
 done
 
+system_dir=/usr/share/zsh-pro
+account_home=$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6) || account_home=
+if [[ $(uname -s) == Darwin ]]; then account_home=$(dscl . -read "/Users/$(id -un)" NFSHomeDirectory | cut -d' ' -f2-); fi
+[[ -n $account_home && $HOME == "$account_home" && -d $HOME && -O $HOME ]] || die "HOME не соответствует владельцу учётной записи"
+if [[ $ACTION == dry-run ]]; then
+  printf 'Профиль: %s\nКонфигурация: %s\nСистемные пакеты: %s (profile-only=%s)\nОформление: %s\nСмена оболочки: %s\n' "$HOME" "${ZDOTDIR:-$HOME}" "$system_dir" "$PROFILE_ONLY" "$APPEARANCE" "$CHANGE_SHELL"
+  df -Pk "$HOME" /usr; du -sk "$HERE/vendor"; exit 0
+fi
+if (( EUID == 0 )); then
+  [[ $HERE == "$system_dir" ]] || die "Для root запустите установленный из проверенного .deb /usr/bin/zsh-pro-install"
+  unset XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME XDG_STATE_HOME ZDOTDIR WSL_DISTRO_NAME
+  # Only the root account may control package input and the managed root profile.
+  for tree in / /usr /usr/share "$system_dir" "$HOME"; do
+    [[ ! -L $tree && $(stat -c %u "$tree") == 0 && -z $(find "$tree" -maxdepth 0 -perm /022 -print) ]] || die "Недоверенный путь: $tree"
+  done
+  for tree in "$system_dir" "$HOME/.zsh" "$HOME/.config" "$HOME/.local" "$HOME/.cache"; do
+    [[ -e $tree || -L $tree ]] || continue
+    if [[ -n $(find "$tree" ! -type l \( ! -uid 0 -o -perm /022 \) -print -quit) ]]; then die "Небезопасные права: $tree"; fi
+    while IFS= read -r -d '' link; do
+      resolved=$(realpath -m "$link")
+      case $resolved in "$HOME"/*|"$system_dir"/*|/usr/bin/batcat|/usr/bin/fdfind) ;; *) die "Недоверенная ссылка: $link";; esac
+    done < <(find "$tree" -type l -print0)
+  done
+fi
 # Оба варианта читают один и тот же формат SHA256SUMS (GNU / macOS).
 if command -v sha256sum >/dev/null; then checksum=(sha256sum)
 else checksum=(shasum -a 256); fi
@@ -32,10 +67,13 @@ for name in "${plugin_names[@]}"; do
 done
 verify_bundle "$plugin_src" || die "Повреждён комплект плагинов."
 verify_bundle "$HERE/fonts/JetBrainsMono" || die "Повреждён комплект шрифтов."
-for f in zshrc starship.toml tmux.conf pro/{00-core,10-guard,20-history,30-dirs,40-sys,45-welcome,50-work,60-clip,90-palette}.zsh fonts/install-windows.ps1 apt/90zsh-pro-output ptyxis/zsh-pro-vs-dark.palette; do
+if [[ -f $HERE/PAYLOAD.sha256 ]]; then (cd "$HERE" && "${checksum[@]}" -c PAYLOAD.sha256 >/dev/null) || die "Повреждён манифест поставки"; fi
+for f in profile.sh zshrc starship.toml tmux.conf pro/{00-core,10-guard,20-history,30-dirs,40-sys,45-welcome,50-work,60-clip,90-palette}.zsh fonts/install-windows.ps1 apt/90zsh-pro-output ptyxis/zsh-pro-vs-dark.palette; do
   [[ -s "$HERE/$f" ]] || die "В репозитории отсутствует $f"
 done
 
+source "$HERE/profile.sh"
+if [[ $ACTION != install ]]; then profile_action; exit; fi
 install_debs() (
   set -e
   local src=$1 work
@@ -45,11 +83,12 @@ install_debs() (
   trap '$SUDO rm -rf -- "$work"' EXIT
   $SUDO chmod 755 "$work"
   $SUDO mkdir -p "$work/repo" "$work/lists/partial" "$work/cache/partial"
-  $SUDO cp "$src/Packages" "$src"/*.deb "$work/repo/"
+  $SUDO cp "$src/Packages" "$src/SHA256SUMS" "$src"/*.deb "$work/repo/"
+  verify_bundle "$work/repo" || die "Ошибка копирования локального комплекта"
   # Перечисляем единственный доступный индекс, чтобы APT не искал сжатые копии.
   {
     printf 'Date: %s\nSHA256:\n' "$(LC_ALL=C date -Ru)"
-    printf ' %s %s Packages\n' "$(sha256sum < "$src/Packages" | cut -d' ' -f1)" "$(wc -c < "$src/Packages")"
+    printf ' %s %s Packages\n' "$(sha256sum < "$work/repo/Packages" | cut -d' ' -f1)" "$(wc -c < "$work/repo/Packages")"
   } | $SUDO tee "$work/repo/Release" >/dev/null
   printf 'deb [trusted=yes] file:%s/repo ./\n' "$work" | $SUDO tee "$work/sources.list" >/dev/null
   # Используем только локальный индекс. Системные списки, кеш и фоновые
@@ -68,11 +107,16 @@ os_id= os_version=
 if [[ -r /etc/os-release ]]; then
   read -r os_id os_version < <(. /etc/os-release; printf '%s %s\n' "$ID" "$VERSION_ID")
 fi
-if [[ $os_id == ubuntu && $os_version == 26.04 && $(dpkg --print-architecture) == amd64 ]]; then
-  say "Устанавливаю программы из локального комплекта Ubuntu 26.04 amd64"
-  install_debs "$HERE/vendor/ubuntu-26.04-amd64"
-else
-  echo "Для этой платформы используются уже установленные программы. Комплект пакетов в репозитории — для Ubuntu 26.04 amd64."
+if [[ $os_id == ubuntu && $os_version == 26.04 && $(dpkg --print-architecture) == amd64 && $PROFILE_ONLY == no ]]; then
+  if (( EUID != 0 )); then
+    [[ -x /usr/bin/zsh-pro-install ]] || die "Сначала установите проверенный .deb или используйте --profile-only с установленными зависимостями"
+    args=(--system-only --no-root --no-appearance --no-chsh)
+    [[ $APT_QUIET == keep ]] || { [[ $APT_QUIET == yes ]] && args+=(--apt-quiet) || args+=(--apt-default); }
+    sudo -H -- /usr/bin/zsh-pro-install "${args[@]}"
+  else
+    say "Устанавливаю программы из локального комплекта Ubuntu 26.04 amd64"
+    install_debs "$system_dir/vendor/ubuntu-26.04-amd64"
+  fi
 fi
 
 # Для login shell, включая root, используем путь системного пакета.
@@ -82,7 +126,7 @@ for shell_path in /usr/bin/zsh /bin/zsh; do
 done
 [[ -n $ZSH_BIN ]] || die "Для этой системы нужен установленный системный zsh (/usr/bin/zsh или /bin/zsh)."
 
-if command -v apt-get >/dev/null; then
+if command -v apt-get >/dev/null && (( EUID == 0 )) && [[ $PROFILE_ONLY == no ]]; then
   apt_output=/etc/apt/apt.conf.d/90zsh-pro-output
   if [[ $APT_QUIET == no ]] && cmp -s "$HERE/apt/90zsh-pro-output" "$apt_output"; then
     $SUDO rm -f -- "$apt_output"
@@ -91,6 +135,9 @@ if command -v apt-get >/dev/null; then
   elif [[ $APT_QUIET != keep && -e $apt_output ]] && ! cmp -s "$HERE/apt/90zsh-pro-output" "$apt_output"; then
     echo "  Сохранены локальные настройки $apt_output"
   fi
+fi
+[[ $SYSTEM_ONLY != yes ]] || exit 0
+if command -v apt-get >/dev/null; then
   mkdir -p "$HOME/.local/bin"
   for pair in bat:batcat fd:fdfind; do
     alias_name=${pair%:*}; binary=${pair#*:}
@@ -155,7 +202,7 @@ install_terminal_font() {
   fi
   echo "  В профиле терминала выбери JetBrainsMono Nerd Font Mono."
 }
-install_terminal_font || die "  ✗ Не удалось установить шрифт. Проверь папку fonts и запусти install.sh повторно."
+if [[ $APPEARANCE == yes ]]; then install_terminal_font || echo "Не удалось установить шрифт или обновить кеш" >&2; fi
 
 configure_ptyxis_colors() {
   local profile=${PTYXIS_PROFILE:-} palette=zsh-pro-vs-dark
@@ -170,7 +217,7 @@ configure_ptyxis_colors() {
   install -m 644 "$HERE/ptyxis/$palette.palette" "$dir/$palette.palette" || return 1
   set_ptyxis_pair "$schema" palette "$palette" opacity 0.86
 }
-if [[ -z ${SSH_CONNECTION:-} && -n ${PTYXIS_PROFILE:-}${PTYXIS_VERSION:-} ]] && command -v gsettings >/dev/null; then
+if [[ $APPEARANCE == yes && -z ${SSH_CONNECTION:-} && -n ${PTYXIS_PROFILE:-}${PTYXIS_VERSION:-} ]] && command -v gsettings >/dev/null; then
   if configure_ptyxis_colors; then
     echo "  ✓ Ptyxis: Visual Studio Dark, прозрачность фона 14 %"
   else
@@ -178,111 +225,14 @@ if [[ -z ${SSH_CONNECTION:-} && -n ${PTYXIS_PROFILE:-}${PTYXIS_VERSION:-} ]] && 
   fi
 fi
 
-# Подготавливаем полное новое дерево. Один rename переключает профиль на
-# готовую версию. Старые пользовательские плагины и предыдущая копия сохраняются.
-deploy_plugins() (
-  set -e
-  local home_dir=$1 r=$2 base stage active pointer="" name
-  base="$home_dir/.zsh/zsh-pro-vendor"
-  $r mkdir -p "$base"
-  stage=$($r mktemp -d "$base/release.XXXXXXXX")
-  trap 'if [[ -n $stage ]]; then $r rm -rf -- "$stage"; fi; if [[ -n $pointer ]]; then $r rm -f -- "$pointer"; fi' EXIT
-  for name in "${plugin_names[@]}"; do
-    $r tar -xzf "$plugin_src/$name.tar.gz" -C "$stage"
-  done
-  active=$($r cat "$base/active" 2>/dev/null) || active=
-  if [[ $active =~ ^release\.[[:alnum:]]+$ ]] && $r diff -qr "$base/$active" "$stage" >/dev/null; then
-    return 0
-  fi
-  pointer=$($r mktemp "$base/.active.XXXXXXXX")
-  printf '%s\n' "${stage##*/}" | $r tee "$pointer" >/dev/null
-  $r mv -f "$pointer" "$base/active"
-  stage=""; pointer=""
-)
-
-# ── 4. Конфиги (с бэкапом) ───────────────────────────────────
-say "Копирую конфиги"
-ts="$(date +%Y%m%d-%H%M%S)"
-
-# put <как запускать> <откуда> <куда> — копирует файл; если там уже лежит другой, делает бэкап рядом
-put() (
-  set -e
-  local r=$1 src=$2 dst=$3 tmp backup
-  if $r test -f "$dst" && $r cmp -s "$src" "$dst"; then return 0; fi
-  $r test ! -d "$dst" || die "Ожидался файл: $dst"
-  tmp=$($r mktemp "$dst.new.XXXXXXXX")
-  trap '$r rm -f -- "$tmp"' EXIT
-  $r install -m 600 "$src" "$tmp"
-  if $r test -f "$dst" || $r test -L "$dst"; then
-    backup=$($r mktemp "$dst.bak-$ts.XXXXXXXX")
-    $r cp -pL "$dst" "$backup"
-    echo "  бэкап: $backup"
-  fi
-  $r mv -f "$tmp" "$dst"
-)
-
-# deploy_configs <домашняя папка> [sudo] — конфиги, модули, tmux, ~/.zshrc.local, ~/notes
-deploy_configs() {
-  local h=$1 r=${2:-} m n
-  $r mkdir -p "$h/.config" "$h/.zsh/pro" "$h/notes"
-  deploy_plugins "$h" "$r"
-  put "$r" "$HERE/starship.toml" "$h/.config/starship.toml"
-  # Модули (защита, история проектов, sysbrief, заметки, буфер обмена, палитра)
-  for m in "$HERE"/pro/*.zsh; do            # выключенные (имя.zsh.off) не включаем обратно
-    n=$(basename "$m")
-    if $r test -e "$h/.zsh/pro/$n.off"; then echo "  пропускаю $n (выключен)"; else put "$r" "$m" "$h/.zsh/pro/$n"; fi
-  done
-  echo "  модули: $(ls "$HERE"/pro/*.zsh | wc -l) шт. → $h/.zsh/pro/"
-  if [[ -f "$HERE/tmux.conf" ]]; then put "$r" "$HERE/tmux.conf" "$h/.tmux.conf"; fi
-  $r test -f "$h/.zshrc.local" || echo "# Личные настройки (не перезаписываются установщиком)" | $r tee "$h/.zshrc.local" >/dev/null
-  put "$r" "$HERE/zshrc" "$h/.zshrc"
-}
-
-deploy_configs "$HOME"
-
-# ── 5. zsh по умолчанию ──────────────────────────────────────
-if [[ "${SHELL:-}" != "$ZSH_BIN" ]]; then
-  say "Делаю zsh оболочкой по умолчанию"
-  grep -qx "$ZSH_BIN" /etc/shells || echo "$ZSH_BIN" | $SUDO tee -a /etc/shells >/dev/null
-  chsh -s "$ZSH_BIN" </dev/null 2>/dev/null || $SUDO chsh -s "$ZSH_BIN" "$(id -un)" || echo "Не получилось автоматически. Выполни вручную: chsh -s $ZSH_BIN"
+say "Проверяю и активирую профиль"
+profile_action
+login_shell=$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f7) || login_shell=
+if [[ $(uname -s) == Darwin ]]; then login_shell=$(dscl . -read "/Users/$(id -un)" UserShell | cut -d' ' -f2-); fi
+if [[ $CHANGE_SHELL == yes && ${login_shell##*/} != zsh ]]; then
+  if grep -qx "$ZSH_BIN" /etc/shells; then chsh -s "$ZSH_BIN" || echo "Сменить оболочку вручную: chsh -s $ZSH_BIN"
+  else echo "Системный Zsh отсутствует в /etc/shells" >&2; fi
 fi
-
-# ── 6. То же для root (sudo -i / su -) ───────────────────────
-# У root свой ~/.zshrc (часто остаётся от oh-my-zsh — отсюда «plugin ... not found»), поэтому ставим и ему.
-install_for_root() {
-  local rh rsh
-  if [[ $(uname -s) == Darwin ]]; then
-    rh=$(dscl . -read /Users/root NFSHomeDirectory | cut -d' ' -f2-)
-    rsh=$(dscl . -read /Users/root UserShell | cut -d' ' -f2-)
-  else
-    rh=$(getent passwd root | cut -d: -f6)
-    rsh=$(getent passwd root | cut -d: -f7)
-  fi
-  [[ $rh == /* && $rh != / ]] || die "Не удалось определить домашний каталог root."
-  # Resolve the system shell and verify its ownership and directory permissions.
-  local real candidate owner mode item
-  if command -v realpath >/dev/null; then real=$(realpath "$ZSH_BIN") || die "realpath: $ZSH_BIN"
-  elif [[ ! -L $ZSH_BIN ]]; then real="$(cd -P "$(dirname "$ZSH_BIN")" && pwd)/${ZSH_BIN##*/}"
-  else die "Не удалось проверить системную ссылку $ZSH_BIN"; fi
-  for candidate in "$real" "$ZSH_BIN"; do
-    item=$candidate
-    while :; do
-      if [[ $(uname -s) == Darwin ]]; then
-        read -r owner mode < <(/usr/bin/stat -Lf '%u %Lp' "$item")
-      else
-        read -r owner mode < <(/usr/bin/stat -Lc '%u %a' "$item")
-      fi
-      [[ $owner == 0 && $mode =~ ^[0-7]+$ ]] && (( (8#$mode & 022) == 0 )) || die "Небезопасные права: $item"
-      [[ $item == / ]] && break
-      item=${item%/*}; item=${item:-/}
-    done
-  done
-  say "Устанавливаю root-профиль из файлов репозитория ($rh)"
-  deploy_configs "$rh" "$SUDO"
-  if [[ ${rsh##*/} != zsh ]]; then
-    $SUDO chsh -s "$ZSH_BIN" root || echo "Не удалось сменить оболочку root."
-  fi
-}
 
 if [[ $EUID -ne 0 ]]; then
   if [[ $WITH_ROOT == ask ]]; then
@@ -293,7 +243,11 @@ if [[ $EUID -ne 0 ]]; then
       WITH_ROOT=no
     fi
   fi
-  if [[ $WITH_ROOT == yes ]]; then install_for_root; fi
+  if [[ $WITH_ROOT == yes ]]; then
+    root_args=(--profile-only --no-appearance --no-root)
+    [[ $CHANGE_SHELL == yes ]] || root_args+=(--no-chsh)
+    sudo -H -- /usr/bin/zsh-pro-install "${root_args[@]}"
+  fi
 fi
 
 say "Готово! Открой новый терминал или выполни:  exec zsh"

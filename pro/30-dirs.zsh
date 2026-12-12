@@ -14,12 +14,15 @@ export VIRTUAL_ENV_DISABLE_PROMPT=1          # имя окружения пок�
 typeset -g _AUTO_VENV="" _BRIEF_ROOT=""
 
 _dirs_venv() {
-  local v="" root d=${PWD:A} n
+  local v="" root d=${PWD:A} n candidate bin trusted=""
   if [[ $ZSH_AUTO_VENV == 1 ]]; then
     for root in "${ZSH_TRUSTED_PROJECTS[@]}"; do
       [[ $root == /* && ( $d == "${root:A}" || $d == "${root:A}/"* ) ]] || continue
+      root=${root:A}
+      (( ${#root} > ${#trusted} )) || continue
       for n in .venv venv; do
-        [[ -f $root/$n/bin/activate ]] && { v=${root:A}/$n; break 2; }
+        candidate=$root/$n; bin=$candidate/bin
+        [[ ${bin:A} == "$root/"* && -f $bin/activate ]] && { v=$candidate; trusted=$root; break; }
       done
     done
   fi
@@ -27,13 +30,14 @@ _dirs_venv() {
     local entry
     local -a keep
     for entry in "$path[@]"; do [[ $entry == "$_AUTO_VENV/bin" ]] || keep+=("$entry"); done
-    path=("$keep[@]")
+    [[ $_ZPRO_ADDED_BIN == 1 ]] && path=("$keep[@]")
     [[ $VIRTUAL_ENV == "$_AUTO_VENV" ]] && unset VIRTUAL_ENV
     _AUTO_VENV=""
   fi
   if [[ -n $v && -z $VIRTUAL_ENV ]]; then
     export VIRTUAL_ENV=$v
-    path=("$v/bin" "$path[@]")
+    _ZPRO_ADDED_BIN=0
+    if (( ! ${path[(Ie)$v/bin]} )); then path=("$v/bin" "$path[@]"); _ZPRO_ADDED_BIN=1; fi
     _AUTO_VENV=$v
   fi
   return 0
@@ -45,11 +49,11 @@ _dirs_brief() {
   _proj_root || { _BRIEF_ROOT=""; return 0; }
   local root=$REPLY
   [[ $root == "$_BRIEF_ROOT" ]] && return 0          # внутри того же репозитория — не повторяем
-  _BRIEF_ROOT=$root
   (( $+commands[git] )) || return 0
   local -a tmo status_lines; (( $+commands[timeout] )) && tmo=(timeout 2)
   local st head br last ahead=0 behind=0 dirty=0
   st=$(${tmo[@]} git -C "$root" status --porcelain=v1 -b 2>/dev/null) || return 0
+  _BRIEF_ROOT=$root
   status_lines=("${(@f)st}")
   head=${status_lines[1]:3}                        # «main...origin/main [ahead 1, behind 2]»
   br=${head%%...*}; br=${br%% \[*}

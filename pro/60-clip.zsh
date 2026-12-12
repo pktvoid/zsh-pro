@@ -21,8 +21,16 @@ _clip_write() {
     elif (( $+commands[clip.exe] && $+commands[iconv] )); then iconv -f UTF-8 -t UTF-16LE | clip.exe; return
     fi
   fi
-  local b64
-  b64=$(base64 | tr -d '\n') || return 1
+  [[ ${ZSH_OSC52:-1} == 1 ]] || { print -u2 'OSC 52 отключён'; return 1; }
+  local b64 bytes limit=65536 temp
+  ( : >/dev/tty ) 2>/dev/null || { print -u2 'OSC 52 требует терминал'; return 1; }
+  temp=$(mktemp) || return 1
+  {
+    head -c $((limit+1)) > "$temp" || return 1
+    bytes=$(wc -c < "$temp") || return 1
+    (( bytes <= limit )) || { print -u2 'OSC 52: максимум 65536 байт'; return 1; }
+    b64=$(base64 < "$temp" | tr -d '\n') || return 1
+  } always { command rm -f -- "$temp"; }
   if [[ -n $TMUX ]]; then printf '\ePtmux;\e\e]52;c;%s\a\e\\' "$b64" >/dev/tty
   else printf '\e]52;c;%s\a' "$b64" >/dev/tty; fi
 }

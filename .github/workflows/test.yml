@@ -17,6 +17,19 @@ jobs:
         with:
           persist-credentials: false
       - run: bash tests/run.sh
+      - name: Rebuild from clean staging and compare bytes
+        run: |
+          bash packaging/build-deb.sh "$RUNNER_TEMP/rebuild"
+          cmp dist/zsh-pro_amd64.deb "$RUNNER_TEMP/rebuild/zsh-pro_amd64.deb"
+          bash packaging/inventory.sh > dist/components.cdx.json
+          jq -e '(.components | length) > 10' dist/components.cdx.json
+      - name: Scan bundled components
+        uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7
+        with:
+          sbom: dist/components.cdx.json
+          fail-build: false
+          output-format: json
+          output-file: dist/vulnerability-report.json
       - name: Rebuild native module and check memory use
         run: |
           docker run --rm --platform linux/amd64 --mount "type=bind,src=$PWD,dst=/src,readonly" \
@@ -31,7 +44,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: debian-package
-          path: dist/zsh-pro_amd64.deb*
+          path: dist/*
           if-no-files-found: error
 
   release:
@@ -40,16 +53,26 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      attestations: write
+      id-token: write
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: debian-package
+      - name: Attest the tested package
+        id: provenance
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: zsh-pro_amd64.deb
       - name: Publish tested Debian package
         env:
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c zsh-pro_amd64.deb.sha256
           test "$GITHUB_REF_NAME" = "v$(dpkg-deb -f zsh-pro_amd64.deb Version)"
-          gh release create "$GITHUB_REF_NAME" zsh-pro_amd64.deb zsh-pro_amd64.deb.sha256 \
+          cp "$BUNDLE" provenance.jsonl
+          gh attestation verify zsh-pro_amd64.deb --repo "$GITHUB_REPOSITORY" --bundle provenance.jsonl --source-ref "$GITHUB_REF"
+          gh release create "$GITHUB_REF_NAME" zsh-pro_amd64.deb zsh-pro_amd64.deb.sha256 provenance.jsonl components.cdx.json vulnerability-report.json \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "zsh-pro $GITHUB_REF_NAME" \
-            --notes "Ubuntu 26.04 LTS (amd64) offline bundle with the patched native fzf-tab accelerator and a portable Zsh fallback. Install the Debian package, then run \`zsh-pro-install --no-root\` from your own account. The SHA-256 checksum is included below."
+            --notes "Verified offline bundle for Ubuntu 26.04 amd64. Includes staged profile activation and rollback, updated shell helpers, a component inventory and the vulnerability scan. See README for the verified installation command."

@@ -48,7 +48,9 @@ case "$1/$3" in
 esac
 MOCK
 chmod +x /tmp/ptyxis-test/gsettings
-PATH="/tmp/ptyxis-test:$PATH" PTYXIS_PROFILE=abcd zsh-pro-install --no-root
+useradd -m tester
+chown tester /tmp/ptyxis-test
+runuser -u tester -- env HOME=/home/tester PATH="/tmp/ptyxis-test:$PATH" PTYXIS_PROFILE=abcd zsh-pro-install --no-root --profile-only --no-chsh
 grep -Fxq "'original'" /tmp/ptyxis-test/palette
 grep -Fxq "'Monospace 12'" /tmp/ptyxis-test/font-name
 printf x >> /usr/share/zsh-pro/vendor/plugins/fzf-tab.tar.gz

@@ -65,10 +65,12 @@ gfix() {
 : ${ZSH_NOTES_DIR:=$HOME/notes}
 
 note() {
-  mkdir -p "$ZSH_NOTES_DIR" || return 1
+  [[ ! -L $ZSH_NOTES_DIR ]] && (umask 077; mkdir -p -- "$ZSH_NOTES_DIR") || return 1
   local f now
   strftime -s f "%Y-%m.md" $EPOCHSECONDS || return 1
   f="$ZSH_NOTES_DIR/$f"
+  [[ ! -L $f && ( ! -e $f || ( -f $f && -O $f ) ) ]] || return 1
+  (umask 077; : >> "$f") || return 1
   if (( $# )); then
     strftime -s now '%Y-%m-%d %H:%M' $EPOCHSECONDS
     print -r -- "- $now · ${PWD/#$HOME/~} · $*" >> "$f" || return 1
@@ -81,7 +83,7 @@ note() {
 notes() {
   local -a files; files=( $ZSH_NOTES_DIR/*.md(N) )
   (( $#files )) || { print 'заметок пока нет (note "текст")'; return 0; }
-  if (( $# )); then command cat $files | grep -i --color=always -- "$*" | tail -n 40
+  if (( $# )); then command cat $files | grep -Fi --color=always -- "$*" | tail -n 40
   else command cat $files | tail -n 25; fi
 }
 
