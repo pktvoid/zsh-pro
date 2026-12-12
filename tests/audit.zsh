@@ -1,6 +1,7 @@
 # Run in a user-owned interactive profile with synthetic data.
 emulate -L zsh
 setopt errexit pipefail
+ZSH_AUTO_LS= ZSH_REPO_BRIEF=
 local scratch=$(mktemp -d) svc=''
 trap '[[ -z $svc ]] || kill "$svc" 2>/dev/null; command rm -rf -- "$scratch"' EXIT
 cd "$scratch"

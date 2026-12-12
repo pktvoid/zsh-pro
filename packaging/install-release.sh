@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Verified online installer for Ubuntu 26.04 amd64.
+set -euo pipefail
+version=v0.3.0
+repo=pktvoid/zsh-pro
+base="https://github.com/$repo/releases/download/$version"
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+cd "$work"
+get() { if command -v curl >/dev/null; then curl -fsSL --retry 2 -o "$1" "$base/$1"; else wget -q -O "$1" "$base/$1"; fi; }
+get zsh-pro_amd64.deb
+get provenance.jsonl
+verifier=gh
+if ! gh attestation verify --help 2>/dev/null | grep -F -- --source-ref >/dev/null; then
+  get gh-verifier.tar.gz
+  echo '3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270  gh-verifier.tar.gz' | sha256sum -c -
+  tar -xzf gh-verifier.tar.gz gh_2.107.0_linux_amd64/bin/gh
+  verifier="$work/gh_2.107.0_linux_amd64/bin/gh"
+fi
+"$verifier" attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --repo "$repo" \
+  --signer-workflow "$repo/.github/workflows/test.yml" --source-ref "refs/tags/$version" --deny-self-hosted-runners
+sudo dpkg -i zsh-pro_amd64.deb
+cd "$HOME"
+zsh-pro-install --no-root "$@"

@@ -9,7 +9,7 @@ A Zsh terminal setup for Ubuntu 26.04 LTS (amd64), with a Starship prompt, searc
 Paste this line into Bash as your **normal user**. It downloads and verifies the v0.3.0 Debian package, installs the bundle, configures your account and opens Zsh:
 
 ```bash
-(command -v gh >/dev/null || sudo apt-get install -y gh) && (d=$(mktemp -d) && cd "$d" && gh_url=https://github.com/pktvoid/zsh-pro/releases/download/v0.3.0 && wget -q "$gh_url/zsh-pro_amd64.deb" "$gh_url/provenance.jsonl" && gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.3.0 && sudo dpkg -i zsh-pro_amd64.deb) && zsh-pro-install --no-root && exec zsh
+(d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.0/install-release.sh && echo 'dd62bcec0d97fbe85e68988e5ba21d569b65cd1fc18a3b7043b86b0052569640  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 ```
 
 The initial download and Sigstore trust-root retrieval need internet access. Each [release](https://github.com/pktvoid/zsh-pro/releases) includes a SHA-256 checksum. The package puts the installer in `/usr/share/zsh-pro`; running `zsh-pro-install` selects the account to configure. The installer and the built-in command guide use Russian.

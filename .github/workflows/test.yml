@@ -39,6 +39,8 @@ jobs:
               bash /src/packaging/fzf-tab/build.sh /tmp/native
               valgrind --leak-check=full --show-leak-kinds=definite --errors-for-leak-kinds=definite \
                 --error-exitcode=1 zsh -f /src/tests/fzf-tab-native.zsh /tmp/native'
+      - name: Save verified installer
+        run: cp packaging/install-release.sh dist/install-release.sh
       - name: Save tested release files
         if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -73,6 +75,8 @@ jobs:
           test "$GITHUB_REF_NAME" = "v$(dpkg-deb -f zsh-pro_amd64.deb Version)"
           cp "$BUNDLE" provenance.jsonl
           gh attestation verify zsh-pro_amd64.deb --repo "$GITHUB_REPOSITORY" --bundle provenance.jsonl --source-ref "$GITHUB_REF"
-          gh release create "$GITHUB_REF_NAME" zsh-pro_amd64.deb zsh-pro_amd64.deb.sha256 provenance.jsonl components.cdx.json vulnerability-report.json \
+          curl --retry 3 -fsSL -o gh-verifier.tar.gz https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_linux_amd64.tar.gz
+          echo '3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270  gh-verifier.tar.gz' | sha256sum -c -
+          gh release create "$GITHUB_REF_NAME" zsh-pro_amd64.deb zsh-pro_amd64.deb.sha256 provenance.jsonl components.cdx.json vulnerability-report.json install-release.sh gh-verifier.tar.gz \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "zsh-pro $GITHUB_REF_NAME" \
             --notes "Verified offline bundle for Ubuntu 26.04 amd64. Includes staged profile activation and rollback, updated shell helpers, a component inventory and the vulnerability scan. See README for the verified installation command."

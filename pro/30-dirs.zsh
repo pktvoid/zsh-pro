@@ -78,7 +78,7 @@ _dirs_ls() {
   local limit=$(( ZSH_AUTO_LS_MAX + 1 ))
   local -a e; e=( *(NY${limit}) )
   if   (( ${#e} == 0 ));              then print -P "%F{244}  (пусто)%f"
-  elif (( ${#e} <= ZSH_AUTO_LS_MAX )); then ls
+  elif (( ${#e} <= ZSH_AUTO_LS_MAX )); then ls . </dev/null
   else print -P "%F{244}  (больше $ZSH_AUTO_LS_MAX элементов — список пропущен, ZSH_AUTO_LS_MAX=$ZSH_AUTO_LS_MAX)%f"; fi
   return 0
 }

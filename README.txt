@@ -2,7 +2,7 @@ zsh-pro — терминал «как у тимлида»
 =====================================
 
 Одна команда для Ubuntu 26.04 amd64 (запусти в Bash от своего пользователя):
-    (command -v gh >/dev/null || sudo apt-get install -y gh) && (d=$(mktemp -d) && cd "$d" && gh_url=https://github.com/pktvoid/zsh-pro/releases/download/v0.3.0 && wget -q "$gh_url/zsh-pro_amd64.deb" "$gh_url/provenance.jsonl" && gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.3.0 && sudo dpkg -i zsh-pro_amd64.deb) && zsh-pro-install --no-root && exec zsh
+    (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.0/install-release.sh && echo 'dd62bcec0d97fbe85e68988e5ba21d569b65cd1fc18a3b7043b86b0052569640  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 
 Установка из локальной копии репозитория:
     # Открой каталог, где находятся install.sh и папка vendor.

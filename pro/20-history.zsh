@@ -20,7 +20,7 @@ _hist_store() (
   umask 077
   local fd tmp
   : >> "$ZSH_DIRHIST.lock" || return 1
-  zsystem flock -t 3 -f fd "$ZSH_DIRHIST.lock" || return 1
+  zsystem flock -t 3 -i 0.02 -f fd "$ZSH_DIRHIST.lock" || return 1
   : >> "$ZSH_DIRHIST" && chmod 600 "$ZSH_DIRHIST" || return 1
   if (( $# )); then print -r -- "$1" >> "$ZSH_DIRHIST"
   elif [[ -n $ZSH_DIRHIST(#qN.Lm+3) ]]; then
@@ -75,7 +75,7 @@ _hist_hook() {
   # мусор — только в память сессии: стрелка ↑ его находит, а в файл истории он не попадает
   [[ $line == cd || $line == cd\ * || ${ZSH_HIST_IGNORE[(Ie)$line]} -gt 0 ]] && return 2
   if [[ ${ZSH_PROJECT_HISTORY:-1} == 1 && $line != *$'\n'* && $line != ' '* ]]; then       # история проекта: однострочные, без «пробельных»
-    _proj_root
+    _proj_root || :
     local private
     for private in "${ZSH_HISTORY_PRIVATE_DIRS[@]}"; do
       [[ -n $private ]] || continue
