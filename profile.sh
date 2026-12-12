@@ -101,17 +101,23 @@ profile_action() (
      diff -qr -x .generation "$base/$old" "$stage" >/dev/null; then
     rm -rf -- "$stage"; stage="$base/$old"
   fi
+  for entry in "$stage"/zshrc "$stage"/pro/*.zsh; do "$ZSH_BIN" -n "$entry" || die "Синтаксис: $entry"; done
   smoke=$(mktemp -d)
   mkdir -p "$smoke/.zsh"
   ln -s "$stage/pro" "$smoke/.zsh/pro"
   env -i HOME="$smoke" PATH=/usr/bin:/bin TERM=xterm-256color LC_ALL=C ZSH_NO_BRIEF=1 \
-    "$ZSH_BIN" -fic 'ZSH_PRO_GENERATION=$1; source "$1/zshrc"; (( $+functions[zhelp] && $+functions[guard] && $+functions[_hist_hook] && $+functions[enable-fzf-tab] ))' \
+    "$ZSH_BIN" -fic 'ZSH_PRO_GENERATION=$1; source "$1/zshrc"; (( $+functions[zdoc] && $+functions[_proj_root] && $+functions[zhelp] && $+functions[guard] && $+functions[_hist_hook] && $+functions[enable-fzf-tab] ))' \
     smoke "$stage" </dev/null >/dev/null || die "Новое поколение не прошло проверку загрузки"
   mkdir -p -- "$dot" "$cfg" "$HOME/.zsh/pro"
   mkdir "$state/pending"; printf '%s\n' "${stage##*/}" > "$state/pending/generation"
   trap 'rc=$?; recover; cleanup_profile; exit "$rc"' EXIT
   link_entry() {
-    local dest=$1 target=$2 backup="" record
+    local dest=$1 target=$2 backup="" record tracked=""
+    for record in "$state"/record.*; do
+      [[ -f $record ]] || continue
+      IFS= read -r -d '' tracked < "$record" || return 1
+      if [[ $tracked == "$dest" ]]; then return 0; fi
+    done
     if [[ -L $dest && $(readlink "$dest") == "$target" ]]; then return 0; fi
     [[ ! -e $dest || -f $dest || -L $dest ]] || die "Ожидался файл: $dest"
     if [[ -e $dest || -L $dest ]]; then
@@ -139,3 +145,58 @@ profile_action() (
   recover
   stage=""
 )
+
+
+# Prior values are recorded only once. Update the owned value independently
+# so removal can preserve subsequent changes made by the account owner.
+save_setting() (
+  set -e
+  umask 077
+  local kind=$1 domain=$2 key=$3 previous=$4 installed=$5 id dir tmp
+  id=$(printf '%s\0%s\0%s' "$kind" "$domain" "$key" | "${checksum[@]}" | cut -d' ' -f1)
+  dir="$HOME/.zsh/zsh-pro-vendor/profile-state/settings/$id"
+  mkdir -p -- "$dir"
+  if [[ ! -f $dir/original ]]; then
+    tmp=$(mktemp "$dir/.original.XXXXXXXX")
+    printf '%s\0%s\0%s\0%s\0' "$kind" "$domain" "$key" "$previous" > "$tmp"
+    mv -- "$tmp" "$dir/original"
+  fi
+  tmp=$(mktemp "$dir/.value.XXXXXXXX"); printf '%s' "$installed" > "$tmp"; mv -- "$tmp" "$dir/value"
+)
+managed_asset() {
+  local src=$1 dest=$2 old="" tmp hash
+  [[ ! -d $dest ]] || return 1
+  if [[ ! -L $dest ]] && cmp -s -- "$src" "$dest"; then return 0; fi
+  if [[ -e $dest || -L $dest ]]; then
+    old=$(mktemp "$dest.bak-XXXXXXXX") || return 1
+    rm -- "$old" && cp -a -- "$dest" "$old" || return 1
+  fi
+  hash=$("${checksum[@]}" < "$src" | cut -d' ' -f1) || return 1
+  tmp=$(mktemp "$dest.new.XXXXXXXX") || return 1
+  install -m 644 -- "$src" "$tmp" && replace_path "$tmp" "$dest" || { rm -f -- "$tmp"; return 1; }
+  save_setting file "$dest" content "$old" "$hash"
+}
+restore_settings() {
+  local dir kind domain key previous installed now
+  for dir in "$HOME"/.zsh/zsh-pro-vendor/profile-state/settings/*; do
+    [[ -f $dir/original && -f $dir/value ]] || continue
+    { IFS= read -r -d '' kind && IFS= read -r -d '' domain && IFS= read -r -d '' key && IFS= read -r -d '' previous; } < "$dir/original" || return 1
+    installed=$(cat "$dir/value")
+    case $kind in
+      gsettings)
+        now=$(gsettings get "$domain" "$key") || { echo "Не удалось прочитать $domain $key" >&2; return 1; }
+        if [[ $now == "$installed" ]]; then gsettings set "$domain" "$key" "$previous" || return 1; fi ;;
+      shell)
+        [[ $CHANGE_SHELL == yes ]] || continue
+        now=$(getent passwd "$domain" | cut -d: -f7) || return 1
+        if [[ $now == "$installed" && -n $previous ]]; then chsh -s "$previous" || return 1; fi ;;
+      file)
+        if [[ -f $domain && ! -L $domain && $("${checksum[@]}" < "$domain" | cut -d' ' -f1) == "$installed" ]]; then
+          if [[ -n $previous ]]; then replace_path "$previous" "$domain" || return 1
+          else rm -- "$domain" || return 1; fi
+        fi ;;
+    esac
+    rm -- "$dir/original" "$dir/value"; rmdir -- "$dir"
+  done
+  return 0
+}

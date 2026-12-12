@@ -51,7 +51,7 @@ if (( EUID == 0 )); then
     if [[ -n $(find "$tree" ! -type l \( ! -uid 0 -o -perm /022 \) -print -quit) ]]; then die "Небезопасные права: $tree"; fi
     while IFS= read -r -d '' link; do
       resolved=$(realpath -m "$link")
-      case $resolved in "$HOME"/*|"$system_dir"/*|/usr/bin/batcat|/usr/bin/fdfind) ;; *) die "Недоверенная ссылка: $link";; esac
+      case $resolved in "$HOME"/*|"$system_dir"/*|"/usr/bin/batcat"|"/usr/bin/fdfind"|"/usr/lib/cargo/bin/fd") ;; *) die "Недоверенная ссылка: $link";; esac
     done < <(find "$tree" -type l -print0)
   done
 fi
@@ -67,13 +67,19 @@ for name in "${plugin_names[@]}"; do
 done
 verify_bundle "$plugin_src" || die "Повреждён комплект плагинов."
 verify_bundle "$HERE/fonts/JetBrainsMono" || die "Повреждён комплект шрифтов."
+if [[ $HERE == "$system_dir" && ! -s $HERE/PAYLOAD.sha256 ]]; then die "Отсутствует манифест поставки"; fi
 if [[ -f $HERE/PAYLOAD.sha256 ]]; then (cd "$HERE" && "${checksum[@]}" -c PAYLOAD.sha256 >/dev/null) || die "Повреждён манифест поставки"; fi
 for f in profile.sh zshrc starship.toml tmux.conf pro/{00-core,10-guard,20-history,30-dirs,40-sys,45-welcome,50-work,60-clip,90-palette}.zsh fonts/install-windows.ps1 apt/90zsh-pro-output ptyxis/zsh-pro-vs-dark.palette; do
   [[ -s "$HERE/$f" ]] || die "В репозитории отсутствует $f"
 done
 
 source "$HERE/profile.sh"
-if [[ $ACTION != install ]]; then profile_action; exit; fi
+if [[ $SYSTEM_ONLY == no ]] && command -v flock >/dev/null; then
+  (umask 077; mkdir -p "$HOME/.zsh/zsh-pro-vendor")
+  exec 8>"$HOME/.zsh/zsh-pro-vendor/install.lock"
+  flock -w 60 8 || die "Другая установка ещё работает"
+fi
+if [[ $ACTION != install ]]; then profile_action; [[ $ACTION != uninstall ]] || restore_settings; exit 0; fi
 install_debs() (
   set -e
   local src=$1 work
@@ -151,13 +157,18 @@ fi
 # Шрифт устанавливается рядом с терминалом пользователя, в том числе на стороне Windows в WSL.
 say "Устанавливаю JetBrainsMono Nerd Font Mono"
 set_ptyxis_pair() {
-  local schema=$1 old
+  local schema=$1 old second
   old=$(gsettings get "$schema" "$2") || return 1
+  second=$(gsettings get "$schema" "$4") || return 1
   gsettings set "$schema" "$2" "$3" || return 1
   if ! gsettings set "$schema" "$4" "$5"; then
     gsettings set "$schema" "$2" "$old" || echo "Не удалось восстановить $schema $2" >&2
     return 1
   fi
+  local actual1 actual2
+  actual1=$(gsettings get "$schema" "$2") && actual2=$(gsettings get "$schema" "$4") || return 1
+  save_setting gsettings "$schema" "$2" "$old" "$actual1"
+  save_setting gsettings "$schema" "$4" "$second" "$actual2"
 }
 install_terminal_font() {
   local src="$HERE/fonts/JetBrainsMono" dst style name current size
@@ -174,7 +185,7 @@ install_terminal_font() {
   mkdir -p "$dst" || return 1
   for style in Regular Bold Italic BoldItalic; do
     name="JetBrainsMonoNerdFontMono-$style.ttf"
-    cmp -s "$src/$name" "$dst/$name" || install -m 644 "$src/$name" "$dst/$name" || return 1
+    managed_asset "$src/$name" "$dst/$name" || return 1
   done
   if command -v fc-cache >/dev/null; then fc-cache "$dst" || return 1; fi
   echo "  ✓ $dst"
@@ -214,7 +225,7 @@ configure_ptyxis_colors() {
   [[ $profile =~ ^[[:xdigit:]]+(-[[:xdigit:]]+)*$ ]] || return 1
   local schema="org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/$profile/"
   mkdir -p "$dir" || return 1
-  install -m 644 "$HERE/ptyxis/$palette.palette" "$dir/$palette.palette" || return 1
+  managed_asset "$HERE/ptyxis/$palette.palette" "$dir/$palette.palette" || return 1
   set_ptyxis_pair "$schema" palette "$palette" opacity 0.86
 }
 if [[ $APPEARANCE == yes && -z ${SSH_CONNECTION:-} && -n ${PTYXIS_PROFILE:-}${PTYXIS_VERSION:-} ]] && command -v gsettings >/dev/null; then
@@ -230,7 +241,7 @@ profile_action
 login_shell=$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f7) || login_shell=
 if [[ $(uname -s) == Darwin ]]; then login_shell=$(dscl . -read "/Users/$(id -un)" UserShell | cut -d' ' -f2-); fi
 if [[ $CHANGE_SHELL == yes && ${login_shell##*/} != zsh ]]; then
-  if grep -qx "$ZSH_BIN" /etc/shells; then chsh -s "$ZSH_BIN" || echo "Сменить оболочку вручную: chsh -s $ZSH_BIN"
+  if grep -qx "$ZSH_BIN" /etc/shells; then if chsh -s "$ZSH_BIN"; then save_setting shell "$(id -un)" shell "$login_shell" "$ZSH_BIN"; else echo "Сменить оболочку вручную: chsh -s $ZSH_BIN"; fi
   else echo "Системный Zsh отсутствует в /etc/shells" >&2; fi
 fi
 

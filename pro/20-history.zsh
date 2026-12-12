@@ -78,6 +78,7 @@ _hist_hook() {
     _proj_root
     local private
     for private in "${ZSH_HISTORY_PRIVATE_DIRS[@]}"; do
+      [[ -n $private ]] || continue
       [[ $PWD == "${private:A}" || $PWD == "${private:A}/"* ]] && return 0
     done
     _hist_path_key "$REPLY"

@@ -8,7 +8,19 @@
 [[ $- != *i* ]] && return
 [[ -n ${_ZPRO_LOADED:-} ]] && return 0
 typeset -g _ZPRO_LOADED=1
-[[ -r ${ZDOTDIR:-$HOME}/.zshrc.pre ]] && source "${ZDOTDIR:-$HOME}/.zshrc.pre"
+_zpro_trusted_file() {
+  [[ -f $1 && -r $1 ]] || return 1
+  (( EUID )) && return 0
+  local f=${1:A}; local -A attrs
+  zmodload -F zsh/stat b:zstat || return 1
+  while true; do
+    zstat -H attrs -- "$f" || return 1
+    (( attrs[uid] == 0 && (attrs[mode] & 8#022) == 0 )) || return 1
+    [[ $f == / ]] && return 0
+    f=${f:h}
+  done
+}
+_zpro_trusted_file "${ZDOTDIR:-$HOME}/.zshrc.pre" && source "${ZDOTDIR:-$HOME}/.zshrc.pre"
 
 # Замер скорости старта:  zshprof   (включает профайлер на один запуск)
 [[ -n $ZSH_PROFILE ]] && zmodload zsh/zprof
@@ -24,7 +36,7 @@ fi
 export EDITOR
 export VISUAL="${VISUAL:-$EDITOR}"
 export PAGER="${PAGER:-less}"
-export LESS="-R -F -X -i -M"                 # цвета, не открывать короткие, ignore-case
+export LESS="${LESS:--R -F -X -i -M}"                 # цвета, не открывать короткие, ignore-case
 export LANG="${LANG:-C.UTF-8}"
 export CLICOLOR=1
 
@@ -319,7 +331,32 @@ _zpro_web_text() {
 cheat() { _zpro_web_text "https://cheat.sh/$1"; }
 weather() { _zpro_web_text "https://wttr.in/$1?lang=ru&format=3"; }
 
-extract() {                                                        # extract любой_архив
+extract() (
+  emulate -L zsh
+  setopt pipefail
+  if [[ $1 == --trusted ]]; then shift; _zpro_extract_here "$@"; return; fi
+  (( $# == 1 )) && [[ -f $1 ]] || { print -u2 'extract [--trusted] файл'; return 2; }
+  local archive=${1:A} dir tmp
+  dir=$(mktemp -d -- "./${1:t}.unpacked-XXXXXXXX") || return 1
+  trap '[[ -z $dir ]] || command rm -rf -- "$dir"' EXIT
+  local check='/(^|\/)\.\.(\/|$)|^\/|[\\[:cntrl:]]/ {exit 1}'
+  case $archive in
+    *.tar|*.tar.*|*.tbz2|*.tgz|*.txz)
+      LC_ALL=C tar -tf "$archive" | LC_ALL=C awk "$check" || return 1
+      LC_ALL=C tar -tvf "$archive" | LC_ALL=C awk '!/^[d-]/ {exit 1}' || return 1
+      tar --no-same-owner --no-same-permissions -xf "$archive" -C "$dir" || return 1 ;;
+    *.zip)
+      unzip -Z1 "$archive" | LC_ALL=C awk "$check" || return 1
+      unzip -Z -l "$archive" | LC_ALL=C awk '/^[lbcps]/ {exit 1}' || return 1
+      unzip -q "$archive" -d "$dir" || return 1 ;;
+    *.gz|*.bz2|*.xz)
+      local decoder; case $archive in *.gz) decoder=gzip;; *.bz2) decoder=bzip2;; *.xz) decoder=xz;; esac
+      "$decoder" -dc -- "$archive" > "$dir/${archive:t:r}" || return 1 ;;
+    *) print -u2 'Для доверенного архива этого формата используйте extract --trusted'; return 2 ;;
+  esac
+  print -r -- "$dir"; dir=""
+)
+_zpro_extract_here() {
   [[ -f $1 ]] || { echo "extract: '$1' не файл"; return 1; }
   case "$1" in
     *.tar.bz2|*.tbz2) tar xjf "$1" ;;  *.tar.gz|*.tgz) tar xzf "$1" ;;
@@ -503,6 +540,7 @@ EOF
 # Грузятся по порядку имён. Не нужен модуль — переименуй файл (20-history.zsh.off) или удали.
 if [[ -r "$ZSH_DIR/pro/00-core.zsh" ]]; then
   for _f in "$ZSH_DIR"/pro/*.zsh(N); do
+    _zpro_trusted_file "$_f" || continue
     if [[ -L $_f && -f $ZSH_PLUGINS/pro/${_f:t} && ${_f:A:h:h} == "$ZSH_DIR"/zsh-pro-vendor/release.* ]]; then
       source "$ZSH_PLUGINS/pro/${_f:t}"
     else source "$_f"; fi
@@ -534,7 +572,7 @@ precmd_title() {
 precmd_functions+=(precmd_title)
 
 # ───────────────────────── 11. ЛОКАЛЬНЫЕ ПРАВКИ ─────────────────
-[[ -r "${ZDOTDIR:-$HOME}/.zshrc.local" ]] && source "${ZDOTDIR:-$HOME}/.zshrc.local"
+_zpro_trusted_file "${ZDOTDIR:-$HOME}/.zshrc.local" && source "${ZDOTDIR:-$HOME}/.zshrc.local"
 if [[ $ZSH_GLOBAL_ALIASES == 1 ]]; then
   alias -g G='| grep -i' L='| less' H='| head' T='| tail' W='| wc -l' J='| jq .'
 fi

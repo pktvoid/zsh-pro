@@ -6,3 +6,6 @@ Packages -text
 *.deb binary
 *.tar.gz binary
 *.ttf binary
+
+packaging/version text eol=lf
+packaging/changelog text eol=lf

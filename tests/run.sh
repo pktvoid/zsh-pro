@@ -7,7 +7,7 @@ case "${1:-}" in
   *) echo "Usage: bash tests/run.sh [--check]" >&2; exit 2 ;;
 esac
 
-for script in install.sh packaging/*.sh packaging/fzf-tab/build.sh tests/*.sh; do bash -n "$script"; done
+for script in install.sh profile.sh packaging/*.sh packaging/fzf-tab/build.sh tests/*.sh; do bash -n "$script"; done
 bash install.sh --help >/dev/null
 if bash install.sh --unknown-option >/dev/null 2>&1; then
   echo "Installer accepted an unknown option" >&2; exit 1

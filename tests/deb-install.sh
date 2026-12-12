@@ -39,6 +39,7 @@ mkdir -p /tmp/ptyxis-test
 cat > /tmp/ptyxis-test/gsettings <<'MOCK'
 #!/bin/sh
 case "$1/$3" in
+  get/opacity) echo 1.0 ;;
   get/palette) echo "'original'" ;;
   get/use-system-font) echo false ;;
   get/font-name) echo "'Monospace 12'" ;;
@@ -50,9 +51,12 @@ MOCK
 chmod +x /tmp/ptyxis-test/gsettings
 useradd -m qa-profile
 chown qa-profile /tmp/ptyxis-test
-runuser -u qa-profile -- env HOME=/home/qa-profile PATH="/tmp/ptyxis-test:$PATH" PTYXIS_PROFILE=abcd zsh-pro-install --no-root --profile-only --no-chsh
+runuser -u qa-profile -- env -u SSH_CONNECTION HOME=/home/qa-profile PATH="/tmp/ptyxis-test:$PATH" PTYXIS_PROFILE=abcd zsh-pro-install --no-root --profile-only --no-chsh
 grep -Fxq "'original'" /tmp/ptyxis-test/palette
 grep -Fxq "'Monospace 12'" /tmp/ptyxis-test/font-name
+useradd -m qa-lifecycle
+runuser -u qa-lifecycle -- bash /src/tests/profile-lifecycle.sh
+runuser -u qa-profile -- env TERM=xterm-256color script -qec 'zsh -i /src/tests/audit.zsh' /dev/null
 printf x >> /usr/share/zsh-pro/vendor/plugins/fzf-tab.tar.gz
 if zsh-pro-install --no-root >/tmp/bad-bundle.log 2>&1; then
   echo 'Installer accepted a damaged plugin archive' >&2; exit 1

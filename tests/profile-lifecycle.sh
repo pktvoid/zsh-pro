@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Runs as a fresh unprivileged user in the disposable Ubuntu environment.
+set -euo pipefail
+export ZDOTDIR="$HOME/dot files" XDG_CONFIG_HOME="$HOME/config files" XDG_CACHE_HOME="$HOME/cache files"
+mkdir -p "$ZDOTDIR" "$XDG_CONFIG_HOME" "$HOME/.zsh/pro"
+ln -s personal-rc "$ZDOTDIR/.zshrc"
+printf 'personal\n' > "$XDG_CONFIG_HOME/starship.toml"
+touch "$HOME/.zsh/pro/20-history.zsh.off" "$HOME/.zsh/pro/personal.zsh"
+opts=(--no-root --no-appearance --no-chsh --profile-only)
+zsh-pro-install --dry-run "${opts[@]}" > "$HOME/plan"
+test ! -e "$HOME/.zsh/zsh-pro-vendor"
+zsh-pro-install "${opts[@]}"
+base="$HOME/.zsh/zsh-pro-vendor"
+first=$(readlink "$base/current")
+test ! -e "$HOME/.zsh/pro/20-history.zsh"
+test -e "$HOME/.zsh/pro/personal.zsh"
+test ! -e "$HOME/.local/share/fonts"
+test -L "$ZDOTDIR/.zshrc"
+test "$(readlink "$ZDOTDIR"/.zshrc.bak-*)" = personal-rc
+zsh -ic '(( $+functions[zhelp] && !$+functions[hist] ))'
+# A private checkout can stage new generations as this user.
+src="$HOME/checkout"
+mkdir "$src"
+cp -R /usr/share/zsh-pro/{apt,pro,ptyxis,fonts,install.sh,profile.sh,zshrc,starship.toml,tmux.conf} "$src/"
+mkdir "$src/vendor"; cp -R /usr/share/zsh-pro/vendor/plugins "$src/vendor/"
+printf '\n# next generation\n' >> "$src/starship.toml"
+bash "$src/install.sh" "${opts[@]}" & a=$!
+bash "$src/install.sh" "${opts[@]}" & b=$!
+wait "$a"; wait "$b"
+second=$(readlink "$base/current")
+test "$first" != "$second"; cmp "$src/starship.toml" "$XDG_CONFIG_HOME/starship.toml"
+printf '\nreturn 1\n' > "$src/pro/00-core.zsh"
+if bash "$src/install.sh" "${opts[@]}" > "$HOME/rejected" 2>&1; then exit 1; fi
+test "$(readlink "$base/current")" = "$second"
+zsh-pro-install --rollback
+test "$(readlink "$base/current")" = "$first"
+zsh-pro-install --prune
+test -d "$base/$first" && test -d "$base/$second"
+# A local replacement belongs to the user on uninstall.
+rm -- "$HOME/.tmux.conf"; printf 'personal tmux\n' > "$HOME/.tmux.conf"
+zsh-pro-install --uninstall
+test "$(readlink "$ZDOTDIR/.zshrc")" = personal-rc
+grep -Fx personal "$XDG_CONFIG_HOME/starship.toml"
+grep -Fx 'personal tmux' "$HOME/.tmux.conf"
+test -e "$HOME/.zsh/pro/personal.zsh"; test ! -e "$base/active"
