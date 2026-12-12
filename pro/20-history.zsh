@@ -34,10 +34,10 @@ _hist_store() (
 
 typeset -ga ZSH_SECRET_PATTERNS ZSH_SECRET_PATTERNS_CI ZSH_HIST_IGNORE
 ZSH_SECRET_PATTERNS=(
-  'AKIA[0-9A-Z]{16}'                              # ключ AWS
+  '(AKIA|ASIA)[0-9A-Z]{16}'                              # ключ AWS
   'gh[pousr]_[A-Za-z0-9]{30,}'                    # токен GitHub
   'github_pat_[A-Za-z0-9_]{30,}'
-  'glpat-[A-Za-z0-9_-]{15,}'                      # токен GitLab
+  '(glpat-|npm_|pypi-)[A-Za-z0-9_-]{15,}'                      # токен GitLab
   'xox[abprs]-[A-Za-z0-9-]{10,}'                  # токен Slack
   'sk-[A-Za-z0-9_-]{20,}'                         # ключи в стиле OpenAI / Anthropic
   'AIza[0-9A-Za-z_-]{30,}'                        # ключ Google API
@@ -58,6 +58,13 @@ ZSH_HIST_IGNORE=(ls ll la l lt cd pwd clear c exit q reload zhelp history h fg b
 
 _hist_is_secret() {
   local line=$1 lc=${(L)1} re
+  local -a words; local w last=""
+  words=( ${(z)line} )
+  for w in "$words[@]"; do
+    w=${(Q)w}
+    if [[ $last == (--password|--passwd|--token|--api-key|--secret) && -n $w ]]; then return 0; fi
+    last=${(L)w}
+  done
   for re in "${ZSH_SECRET_PATTERNS[@]}";    do [[ $line =~ $re ]] && return 0; done
   for re in "${ZSH_SECRET_PATTERNS_CI[@]}"; do [[ $lc   =~ $re ]] && return 0; done
   return 1

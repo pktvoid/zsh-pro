@@ -22,12 +22,17 @@ _zpro_trusted_file() {
 }
 _zpro_trusted_file "${ZDOTDIR:-$HOME}/.zshrc.pre" && source "${ZDOTDIR:-$HOME}/.zshrc.pre"
 
+typeset -gA _zpro_initial_aliases
+_zpro_initial_aliases=("${(@kv)aliases}")
+_zpro_alias_option=$options[aliases]
+[[ ${ZSH_PRO_ALIASES:-1} == 1 ]] || unsetopt aliases
+
 # Замер скорости старта:  zshprof   (включает профайлер на один запуск)
 [[ -n $ZSH_PROFILE ]] && zmodload zsh/zprof
 
 # ───────────────────────── 1. ОКРУЖЕНИЕ ─────────────────────────
 # Редактор: свой $EDITOR не трогаем; иначе первый найденный из nvim → vim → vi → nano
-if [[ -z $EDITOR ]]; then
+if [[ -z $EDITOR || ( -z ${commands[$EDITOR]} && ! -x $EDITOR && $EDITOR != *" "* ) ]]; then
   for _editor in nvim vim vi nano; do
     if (( $+commands[$_editor] )); then EDITOR=$_editor; break; fi
   done
@@ -37,7 +42,9 @@ export EDITOR
 export VISUAL="${VISUAL:-$EDITOR}"
 export PAGER="${PAGER:-less}"
 export LESS="${LESS:--R -F -X -i -M}"                 # цвета, не открывать короткие, ignore-case
-export LANG="${LANG:-C.UTF-8}"
+if [[ -z $LANG ]]; then
+  if LC_ALL=C.UTF-8 locale charmap 2>/dev/null | command grep -qx UTF-8; then export LANG=C.UTF-8; else export LANG=C; fi
+fi
 export CLICOLOR=1
 
 # PATH без дублей
@@ -396,7 +403,7 @@ fgb() {
 }
 
 # Цветные man-страницы
-export MANPAGER="less -R"        # --use-color нет в less < 581 (Ubuntu 20.04) — man бы не открывался
+export MANPAGER="${MANPAGER:-less -R}"        # --use-color нет в less < 581 (Ubuntu 20.04) — man бы не открывался
 export LESS_TERMCAP_mb=$'\e[1;31m' LESS_TERMCAP_md=$'\e[1;36m' LESS_TERMCAP_me=$'\e[0m'
 export LESS_TERMCAP_so=$'\e[1;44;33m' LESS_TERMCAP_se=$'\e[0m' LESS_TERMCAP_us=$'\e[1;32m' LESS_TERMCAP_ue=$'\e[0m'
 
@@ -405,7 +412,7 @@ _bat=${$(command -v bat || command -v batcat):-}
 if [[ -n $_bat ]]; then
   export BAT_THEME="${BAT_THEME:-Nord}"
   export COLORTERM="${COLORTERM:-truecolor}"
-  export MANPAGER="sh -c 'col -bx | $_bat --language=man --style=plain'"
+  [[ $MANPAGER != "less -R" ]] || export MANPAGER="sh -c 'col -bx | $_bat --language=man --style=plain'"
   export MANROFFOPT="-c"
   # help git  /  help docker — справка в цвете (функция объявлена ДО глобального алиаса)
   help()    { "$@" --help 2>&1 | "$_bat" --language=help --style=plain --paging=auto; }
@@ -541,14 +548,14 @@ EOF
 # Защита от опасных команд, история по проектам, сводка сервера, заметки,
 # SSH/git-помощники, буфер обмена, палитра команд (Alt+/).
 # Грузятся по порядку имён. Не нужен модуль — переименуй файл (20-history.zsh.off) или удали.
-if [[ -r "$ZSH_DIR/pro/00-core.zsh" ]]; then
+if _zpro_trusted_file "$ZSH_DIR/pro/00-core.zsh" && zmodload zsh/datetime && zmodload zsh/system; then
   for _f in "$ZSH_DIR"/pro/*.zsh(N); do
     _zpro_trusted_file "$_f" || continue
     if [[ -L $_f && -f $ZSH_PLUGINS/pro/${_f:t} && ${_f:A:h:h} == "$ZSH_DIR"/zsh-pro-vendor/release.* ]]; then
       source "$ZSH_PLUGINS/pro/${_f:t}"
     else source "$_f"; fi
   done
-else print -u2 'zsh-pro: модули требуют 00-core.zsh'; fi
+else print -u2 'zsh-pro: модули требуют 00-core.zsh, zsh/datetime и zsh/system'; fi
 unset _f _zpro_source
 
 # ───────────────────────── 10. ПОДСКАЗКА (PROMPT) ───────────────
@@ -573,6 +580,13 @@ precmd_title() {
   printf '\e]0;%s\a' "${title//[[:cntrl:]]/}"
 }
 precmd_functions+=(precmd_title)
+
+for _zpro_name in ${(k)aliases}; do
+  if (( ${+_zpro_initial_aliases[$_zpro_name]} )); then aliases[$_zpro_name]=${_zpro_initial_aliases[$_zpro_name]}
+  elif [[ ${ZSH_PRO_ALIASES:-1} != 1 ]]; then unalias -- "$_zpro_name"; fi
+done
+[[ $_zpro_alias_option == on ]] && setopt aliases
+unset _zpro_initial_aliases _zpro_alias_option _zpro_name
 
 # ───────────────────────── 11. ЛОКАЛЬНЫЕ ПРАВКИ ─────────────────
 _zpro_trusted_file "${ZDOTDIR:-$HOME}/.zshrc.local" && source "${ZDOTDIR:-$HOME}/.zshrc.local"

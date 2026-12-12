@@ -89,7 +89,7 @@ sysbrief() {
   fi
 
   if (( $+commands[systemctl] )) && [[ -d /run/systemd/system ]]; then
-    fu=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | head -5 | paste -sd' ')
+    fu=$(${tmo[@]} systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | head -5 | paste -sd' ')
     [[ -n $fu ]] && warns+=("упавшие службы: $fu")
   fi
   [[ -e /var/run/reboot-required ]] && warns+=("нужна перезагрузка (обновилось ядро или библиотеки)")
@@ -153,13 +153,15 @@ netcheck() {
   print -r -- "${D}── netcheck ${host}:${port} ──${R}"
 
   # DNS
+  local diagnostic="" tcp_error tls_error
   if [[ $host == <->.<->.<->.<-> || $host == *:*:* ]]; then ips=$host
   elif (( $+commands[getent] )); then ips=$(${tmo[@]} getent ahosts "$host" 2>/dev/null | awk '{print $1}' | sort -u | head -6 | paste -sd' ')
   elif (( $+commands[dig] ));    then ips=$(${tmo[@]} dig +short "$host" 2>/dev/null | grep -E '^[0-9a-f:.]+$' | head -6 | paste -sd' ')
   elif (( $+commands[host] ));   then ips=$(${tmo[@]} host "$host" 2>/dev/null | awk '/has (IPv6 )?address/{print $NF}' | head -6 | paste -sd' ')
   fi
   if [[ -n $ips ]]; then print -r -- "  $OK DNS        $ips"
-  else print -r -- "  $NO DNS        имя не резолвится"; return 1; fi
+  elif (( ! $+commands[getent] && ! $+commands[dig] && ! $+commands[host] )); then print -r -- "  $IN DNS: нет доступного резолвера"; return 1
+  else print -r -- "  $NO DNS: адрес не получен для $host"; return 1; fi
 
   # ping (ICMP часто закрыт — это не ошибка)
   if (( $+commands[ping] )); then
@@ -173,12 +175,13 @@ netcheck() {
 
   # TCP-порт
   t0=$EPOCHREALTIME
-  if   (( $+commands[nc] ));      then nc -z -w 3 "$host" "$port" >/dev/null 2>&1; rc=$?
-  elif (( $+commands[timeout] )); then timeout 3 bash -c 'exec 3<>"/dev/tcp/$1/$2"' zsh-pro "$host" "$port" >/dev/null 2>&1; rc=$?
+  if   (( $+commands[nc] ));      then tcp_error=$(LC_ALL=C nc -zv -w 3 "$host" "$port" 2>&1); rc=$?
+  elif (( $+commands[timeout] )); then tcp_error=$(LC_ALL=C timeout 3 bash -c 'exec 3<>"/dev/tcp/$1/$2"' zsh-pro "$host" "$port" 2>&1); rc=$?
   else rc=2; fi
   if   (( rc == 0 )); then print -r -- "  $OK порт $port   открыт ($(_ms $(( EPOCHREALTIME - t0 ))) мс до соединения)"
   elif (( ! $+commands[nc] && ! $+commands[timeout] )); then failed=1; print -r -- "  $IN порт $port   проверить нечем (нет nc и timeout)"
-  elif (( rc == 124 )); then print -r -- "  $NO TCP: истёк таймаут"; return 1
+  elif [[ ${(L)tcp_error} == *refused* ]]; then print -r -- "  $NO TCP: соединение отклонено"; return 1
+  elif (( rc == 124 )) || [[ ${(L)tcp_error} == *'timed out'* ]]; then print -r -- "  $NO TCP: истёк таймаут"; return 1
   else print -r -- "  $NO порт $port   соединение отклонено или недоступно"; return 1; fi
 
   # TLS-сертификат
@@ -186,7 +189,12 @@ netcheck() {
     (( $+commands[openssl] )) || { print -u2 "TLS: нужен openssl"; return 1; }
     local -a verify=(-verify_hostname "$host")
     [[ $host == *:* || $host == <->.<->.<->.<-> ]] && verify=(-verify_ip "$host")
-    sc=$(print | ${tmo[@]} openssl s_client -connect "$authority:$port" -servername "$host" -verify_return_error "${verify[@]}" 2>/dev/null) || failed=1
+    sc=$(print | ${tmo[@]} openssl s_client -connect "$authority:$port" -servername "$host" -verify_return_error "${verify[@]}" 2>&1) || { failed=1
+      case ${(L)sc} in
+        *"hostname mismatch"*|*"ip address mismatch"*) print -r -- "  $NO TLS: имя сертификата не соответствует $host" ;;
+        *"verify error"*|*"certificate verify failed"*) print -r -- "  $NO TLS: не удалось проверить цепочку сертификата" ;;
+      esac
+    }
     cert=$(print -r -- "$sc" | openssl x509 -noout -issuer -enddate 2>/dev/null)
     if [[ -n $cert ]]; then
       end=${${(f)cert}[(r)notAfter=*]#notAfter=}
@@ -209,6 +217,7 @@ netcheck() {
     (( $+commands[curl] )) || { print -u2 "HTTP: нужен curl"; return 1; }
     if [[ -z $scheme ]]; then [[ $port == (443|8443) ]] && scheme=https || scheme=http; fi
     url="$scheme://$authority:$port$resource"
+    [[ -z ${https_proxy:-}${HTTPS_PROXY:-}${http_proxy:-}${HTTP_PROXY:-}${ALL_PROXY:-} ]] || print -r -- "  $IN HTTP: прямое соединение, без прокси"
     w=$(curl --noproxy '*' -gso /dev/null -m 10 -w '%{http_code} dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total} ip=%{remote_ip} ver=%{http_version}' -- "$url" 2>/dev/null) || failed=1
     f=( ${=w} ); code=${f[1]}
     for k in ${f[2,-1]}; do m[${k%%=*}]=${k#*=}; done

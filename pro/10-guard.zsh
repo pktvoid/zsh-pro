@@ -125,7 +125,7 @@ _guard_ctx_name() {
 
 # Главная проверка. Код 0 — команда рискованная, причина в $REPLY.
 _guard_reason() {
-  local line=$1 token word head=1 skip=0 depth=0 segment="" rendered="" value wrapper=""
+  local line=$1 token word head=1 skip=0 depth=0 segment="" rendered="" value wrapper="" cmd=""
   local -a words
   if [[ $line == ':(){'* ]]; then _guard_match "$line" && return 0; fi
   words=( ${(z)line} )
@@ -134,7 +134,7 @@ _guard_reason() {
     case $token in
       '|'|'||'|'&&'|';'|'&'|$'\n')
         [[ -n $segment ]] && _guard_match "$segment" && return 0
-        rendered+=" $segment $token"; segment=""; head=1; skip=0; wrapper=""; depth=0; continue ;;
+        rendered+=" $segment $token"; segment=""; head=1; skip=0; wrapper=""; cmd=""; depth=0; continue ;;
     esac
     word=${(Q)token}
     if (( head )); then
@@ -147,7 +147,9 @@ _guard_reason() {
       if [[ $token == "$word" && -n ${aliases[$word]} ]] && (( depth++ < 8 )); then
         value=$aliases[$word]; words=( ${(z)value} "$words[@]" ); continue
       fi
-      word=${word:t}; head=0
+      word=${word:t}; cmd=${(L)word}; head=0
+    elif [[ $cmd == (update|delete) ]]; then word=$token
+    elif [[ $cmd == (man|echo|print|printf|grep|rg|cat|less|note|remind) && $word != "$token" ]]; then word=argument
     fi
     segment+=${segment:+ }$word
   done

@@ -72,6 +72,9 @@ gfix() {
 
 note() {
   [[ ! -L $ZSH_NOTES_DIR ]] && (umask 077; mkdir -p -- "$ZSH_NOTES_DIR") || return 1
+  local -A attrs
+  zmodload -F zsh/stat b:zstat && zstat -H attrs -- "$ZSH_NOTES_DIR" || return 1
+  (( attrs[uid] == EUID && (attrs[mode] & 8#022) == 0 )) || { print -u2 "Небезопасные права каталога заметок"; return 1; }
   local f now
   strftime -s f "%Y-%m.md" $EPOCHSECONDS || return 1
   f="$ZSH_NOTES_DIR/$f"
@@ -150,6 +153,7 @@ EOF
 
 _devsetup_ssh() {
   local f=~/.ssh/config
+  [[ ! -L $f ]] || { print -u2 "Ссылка ~/.ssh/config сохранена"; return 1; }
   if [[ -f $f ]] && grep -qE 'zsh-pro defaults|^[[:space:]]*ControlMaster' "$f"; then
     print "ControlMaster/zsh-pro уже есть в ~/.ssh/config — ничего не меняю"; return 0
   fi
@@ -165,7 +169,11 @@ _devsetup_ssh() {
     if [[ -f $f ]]; then
       command cp -p "$f" "$tmp" && command cp -p "$f" "$tmp.bak" || return 1
     fi
-    chmod 600 "$tmp" && { print; _ssh_block; } >> "$tmp" && command ssh -G -F "$tmp" localhost >/dev/null && command mv -f "$tmp" "$f" || return 1
+    chmod 600 "$tmp" && { print; _ssh_block; } >> "$tmp" && command ssh -G -F "$tmp" localhost >/dev/null || return 1
+    _devsetup_state || return 1
+    command cp -- "$tmp" "$REPLY/ssh-installed" || return 1
+    print -r -- "$tmp.bak" >| "$REPLY/ssh-backup" || return 1
+    command mv -f "$tmp" "$f" || return 1
   } always { command rm -f -- "$tmp"; }
   print -P "%F{green}✓ готово%f (копия прежнего конфига: ~/.ssh/config.*.bak)"
 }
@@ -199,19 +207,50 @@ _devsetup_git() {
   (( $+commands[delta] )) && want+=("core.pager=delta" "interactive.diffFilter=delta --color-only" "delta.navigate=true" "delta.line-numbers=true")
   for kv in $want; do
     k=${kv%%=*}; v=${kv#*=}
-    cur=$(git config --global --includes --get "$k" 2>/dev/null)
-    [[ $k == alias.wip && $cur == '!git add -A && git commit -qm wip --no-verify' ]] && cur=""
-    if [[ -n $cur ]]; then printf '  = %s уже задано: %s\n' "$k" "${${cur[1,50]}//[[:cntrl:]]/}"
+    if cur=$(git config --global --includes --get "$k" 2>/dev/null); then printf '  = %s уже задано: %s\n' "$k" "${${cur[1,50]}//[[:cntrl:]]/}"
     else printf '  + %s  %s\n' "$k" "$v"; todo+=("$kv"); fi
   done
   (( $#todo )) || { print "всё уже настроено"; return 0; }
   _ask "Записать ${#todo} настроек в ~/.gitconfig?" || return 1
-  for kv in $todo; do git config --global "${kv%%=*}" "${kv#*=}" || return 1; done
-  print -P "%F{green}✓ готово%f (откатить — отредактировать ~/.gitconfig)"
+  _devsetup_state || return 1
+  local state_dir=$REPLY
+  for kv in "$todo[@]"; do
+    k=${kv%%=*}; v=${kv#*=}
+    print -rn -- "$v" >| "$state_dir/git-$k" && git config --global "$k" "$v" || return 1
+  done
+  print -P "%F{green}✓ готово%f (откатить — devsetup undo git)"
 }
 
+_devsetup_state() {
+  REPLY="${XDG_STATE_HOME:-$HOME/.local/state}/zsh-pro/devsetup"
+  (umask 077; command mkdir -p -- "$REPLY")
+}
+_devsetup_undo() {
+  _devsetup_state || return 1
+  local dir=$REPLY f k v actual backup
+  case $1 in
+    git)
+      for f in "$dir"/git-*(N.); do
+        k=${f:t}; k=${k#git-}; v=$(<"$f")
+        if actual=$(git config --global --no-includes --get-all "$k") && [[ $actual == "$v" ]]; then
+          git config --global --fixed-value --unset-all "$k" "$v" || return 1
+        fi
+        command rm -- "$f" || return 1
+      done ;;
+    ssh)
+      [[ -f $dir/ssh-installed ]] || return 0
+      if [[ ! -L ~/.ssh/config ]] && cmp -s ~/.ssh/config "$dir/ssh-installed"; then
+        backup=$(<"$dir/ssh-backup")
+        if [[ -f $backup ]]; then command mv -- "$backup" ~/.ssh/config || return 1
+        else command rm -- ~/.ssh/config || return 1; fi
+      fi
+      command rm -- "$dir/ssh-installed" "$dir/ssh-backup" ;;
+    *) print -u2 'devsetup undo git|ssh'; return 2 ;;
+  esac
+}
 devsetup() {
   case $1 in
+    undo) _devsetup_undo "$2" ;;
     git) _devsetup_git ;;
     ssh) _devsetup_ssh ;;
     *)   print "devsetup git   — рекомендуемые настройки git (существующие не трогает)"

@@ -46,4 +46,30 @@ _guard_reason 'command first-fixture reset'
 if _guard_reason 'print fixture-tool'; then return 1; fi
 ZSH_OSC52=0 SSH_CONNECTION=fixture
 if print -n test | _clip_write; then return 1; fi
+(
+  export HOME="$scratch/account" GIT_CONFIG_GLOBAL="$scratch/account/.gitconfig"
+  export XDG_STATE_HOME="$HOME/state"
+  command mkdir -p "$HOME/.ssh/parts"
+  print -r -- 'Include parts/*.conf' > "$HOME/.ssh/config"
+  print -r -- 'Host sample-fixture' > "$HOME/.ssh/parts/example.conf"
+  print -r -- '[example.test]:2201 ssh-ed25519 fixture' > "$HOME/.ssh/known_hosts"
+  _ssh_hosts | command grep -Fxq sample-fixture
+  local -a reply; _ssh_target '[example.test]:2201'
+  [[ "$reply[*]" == '-p 2201 -- example.test' ]]
+  _ask() { return 0; }
+  git config --file "$HOME/included" init.defaultBranch localChoice
+  git config --global include.path "$HOME/included"
+  devsetup git >/dev/null
+  [[ $(git config --global --includes --get init.defaultBranch) == localChoice ]]
+  git config --global fetch.prune false
+  devsetup undo git
+  [[ $(git config --global --get fetch.prune) == false ]]
+  if git config --global --get alias.st; then exit 1; fi
+  if (( $+commands[ssh] )); then
+    devsetup ssh >/dev/null
+    devsetup undo ssh
+    [[ $(<"$HOME/.ssh/config") == 'Include parts/*.conf' ]]
+  fi
+)
+_hist_is_secret $'example --token\n"synthetic test"'
 print 'PASS audit regressions'

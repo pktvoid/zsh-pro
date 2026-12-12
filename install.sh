@@ -37,6 +37,9 @@ if [[ $(uname -s) == Darwin ]]; then account_home=$(dscl . -read "/Users/$(id -u
 [[ -n $account_home && $HOME == "$account_home" && -d $HOME && -O $HOME ]] || die "HOME не соответствует владельцу учётной записи"
 if [[ $ACTION == dry-run ]]; then
   printf 'Профиль: %s\nКонфигурация: %s\nСистемные пакеты: %s (profile-only=%s)\nОформление: %s\nСмена оболочки: %s\n' "$HOME" "${ZDOTDIR:-$HOME}" "$system_dir" "$PROFILE_ONLY" "$APPEARANCE" "$CHANGE_SHELL"
+  estimated=$(LC_ALL=C tar -tzvf "$HERE/vendor/plugins/fzf-tab.tar.gz" >/dev/null &&
+    for archive in "$HERE"/vendor/plugins/*.tar.gz; do LC_ALL=C tar -tzvf "$archive"; done | awk '{n+=$3} END{print int(n/1024)+1}')
+  printf 'Для распаковки плагинов нужно примерно %s КиБ. Свободное место (КиБ):\n' "$estimated"
   df -Pk "$HOME" /usr; du -sk "$HERE/vendor"; exit 0
 fi
 if (( EUID == 0 )); then
@@ -69,15 +72,21 @@ fi
 # Оба варианта читают один и тот же формат SHA256SUMS (GNU / macOS).
 if command -v sha256sum >/dev/null; then checksum=(sha256sum)
 else checksum=(shasum -a 256); fi
-verify_bundle() ( cd "$1" && "${checksum[@]}" -c SHA256SUMS >/dev/null; )
+verify_bundle() (
+  cd "$1" || exit 1
+  local files=() pattern
+  case $2 in plugins) files=(*.tar.gz);; fonts) files=(*.ttf);; apt) files=(Packages *.deb);; esac
+  diff -q <(printf '%s\n' "${files[@]}" | LC_ALL=C sort) <(cut -c67- SHA256SUMS | LC_ALL=C sort) >/dev/null &&
+    "${checksum[@]}" -c SHA256SUMS >/dev/null
+)
 
 plugin_src="$HERE/vendor/plugins"
 plugin_names=(fzf-tab zsh-autopair zsh-autosuggestions zsh-completions zsh-history-substring-search zsh-syntax-highlighting)
 for name in "${plugin_names[@]}"; do
   [[ -s "$plugin_src/$name.tar.gz" ]] || die "Отсутствует архив $name в $plugin_src"
 done
-verify_bundle "$plugin_src" || die "Повреждён комплект плагинов."
-verify_bundle "$HERE/fonts/JetBrainsMono" || die "Повреждён комплект шрифтов."
+verify_bundle "$plugin_src" plugins || die "Повреждён комплект плагинов."
+verify_bundle "$HERE/fonts/JetBrainsMono" fonts || die "Повреждён комплект шрифтов."
 if [[ $HERE == "$system_dir" && ! -s $HERE/PAYLOAD.sha256 ]]; then die "Отсутствует манифест поставки"; fi
 if [[ -f $HERE/PAYLOAD.sha256 ]]; then
   (cd "$HERE" && "${checksum[@]}" -c PAYLOAD.sha256 >/dev/null &&
@@ -101,13 +110,13 @@ install_debs() (
   set -e
   local src=$1 work
   [[ -s "$src/Packages" ]] || die "Отсутствует локальный APT-индекс: $src/Packages"
-  verify_bundle "$src" || die "Повреждён локальный комплект Ubuntu."
+  verify_bundle "$src" apt || die "Повреждён локальный комплект Ubuntu."
   work=$($SUDO mktemp -d /tmp/zsh-pro-apt.XXXXXXXX)
   trap '$SUDO rm -rf -- "$work"' EXIT
   $SUDO chmod 755 "$work"
   $SUDO mkdir -p "$work/repo" "$work/lists/partial" "$work/cache/partial"
   $SUDO cp "$src/Packages" "$src/SHA256SUMS" "$src"/*.deb "$work/repo/"
-  verify_bundle "$work/repo" || die "Ошибка копирования локального комплекта"
+  verify_bundle "$work/repo" apt || die "Ошибка копирования локального комплекта"
   # Перечисляем единственный доступный индекс, чтобы APT не искал сжатые копии.
   {
     printf 'Date: %s\nSHA256:\n' "$(LC_ALL=C date -Ru)"

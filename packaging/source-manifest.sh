@@ -3,6 +3,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 LC_ALL=C; export LC_ALL
-sha256sum apt/90zsh-pro-output fonts/install-windows.ps1 fonts/JetBrainsMono/SHA256SUMS \
+sha256sum -b apt/90zsh-pro-output fonts/install-windows.ps1 fonts/JetBrainsMono/SHA256SUMS \
   install.sh profile.sh pro/*.zsh ptyxis/zsh-pro-vs-dark.palette starship.toml tmux.conf \
-  vendor/plugins/SHA256SUMS vendor/ubuntu-26.04-amd64/SHA256SUMS zshrc
+  vendor/plugins/SHA256SUMS vendor/ubuntu-26.04-amd64/SHA256SUMS zshrc | sed 's/ \*/  /'
