@@ -1,11 +1,11 @@
 zsh-pro — терминал «как у тимлида»
 =====================================
 
-Новая заставка WELCOME ZSH - PRO и обновлённое меню Tab доступны при установке
-из исходников. Снимок заставки находится в docs/images/ubuntu-ptyxis.png.
+В версию 0.3.2 вошли заставка WELCOME ZSH - PRO и обновлённое меню Tab.
+После обновления посмотри заставку командой zwelcome.
 
-Установка опубликованной версии v0.3.1 на Ubuntu 26.04 amd64 (запусти в Bash от своего пользователя):
-    (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.1/install-release.sh && echo 'a1be9c1619cdfac49ceb9124d7e1f317d135578b4dc49d54c2e8eeb6d0e82d08  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
+Установка v0.3.2 на Ubuntu 26.04 amd64 (запусти в Bash от своего пользователя):
+    (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.2/install-release.sh && echo '9761b0620575af0c0bf5ae19e8d58e1499a57c2bd9d8e6f80f22e5e1979cb274  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 
 Сборка и установка из исходников на чистой Ubuntu 26.04 amd64:
     # Открой каталог доверенной копии проекта, где находятся install.sh и папка vendor.
