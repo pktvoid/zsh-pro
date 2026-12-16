@@ -58,7 +58,7 @@ unset ZSH_PROD; _guard_detect_prod; want 1 "$ZSH_PROD" "свой ZSH_PROD_REGEX 
 HOST=$HOST_SAVE; unset ZSH_PROD
 
 print -r -- "-- история: секреты и мусор"
-for c in 'export GITHUB_TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123456789' 'mysql -uroot -pS3cret db' \
+for c in 'export GITHUB_TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123456789' 'mysql -uroot -pS3cret db' 'mysql -pFixture db' \
          'curl https://bob:hunter2@example.com' 'aws configure set aws_secret_access_key=abcd1234' 'psql --password=qwerty123'; do
   _hist_is_secret "$c" && ok "секрет: $c" || bad "не распознан секрет: $c"
 done
@@ -175,6 +175,64 @@ if (( $+commands[tmux] )); then
   # ошибки конфига source-file печатает в stderr (при new-session они ушли бы в окно сессии)
   e=$(tmux -L zsh-pro-test -f /dev/null new-session -d -s t 2>&1; tmux -L zsh-pro-test source-file ~/.tmux.conf 2>&1; tmux -L zsh-pro-test kill-server 2>/dev/null)
   [[ -z $e ]] && ok "tmux.conf загружается без ошибок" || bad "tmux: $e"
+  # Measure the actual cursor after the prompt and its right-hand clock render.
+  prompt_count() {
+    awk -v user="$(id -un)" '/^30$/ {seen=1; next} seen && index($0,user) {n++} END {print n+0}'
+  }
+  tmux -L zsh-pro-margin -f /dev/null new-session -d -x 100 -y 20 'exec zsh -i'
+  for attempt in 1 2; do
+    ready="$T/margin-$attempt"
+    tmux -L zsh-pro-margin send-keys -l "print -l {1..30}; touch ${(q)ready}"
+    tmux -L zsh-pro-margin send-keys Enter
+    gap=""
+    for pass in {1..100}; do
+      sleep .1
+      [[ -e $ready ]] || continue
+      position=$(tmux -L zsh-pro-margin display-message -p '#{pane_height} #{cursor_y} #{cursor_x}')
+      fields=( ${=position} )
+      (( fields[3] > 0 )) || continue
+      gap=$((fields[1] - fields[2] - 1))
+      [[ $gap == 1 ]] && break
+    done
+    want 1 "$gap" "свободная строка под промптом после прокрутки $attempt"
+  done
+  for phase in ожидание ввод; do
+    if [[ $phase == ввод ]]; then
+      tmux -L zsh-pro-margin send-keys -l "print -r -- 'resize keeps the complete command' > ${(q)T}/resize-result"
+      sleep .2
+    fi
+    for geometry in 44x18 120x28 52x16 100x20; do
+      tmux -L zsh-pro-margin resize-window -x "${geometry%x*}" -y "${geometry#*x}"
+      sleep .2
+      screen=$(tmux -L zsh-pro-margin capture-pane -p)
+      gap=$(print -r -- "$screen" | awk '/^30$/ {last=NR; next} last && NF {print NR-last-1; exit}')
+      want 1 "$gap" "между выводом и вводом одна пустая строка ($phase, $geometry)"
+      prompts=$(prompt_count <<< "$screen")
+      want 1 "$prompts" "приглашение без повторов ($phase, $geometry)"
+    done
+  done
+  # Put the cursor exactly at a wrap boundary, then expand the pane again.
+  tmux -L zsh-pro-margin resize-window -x 180
+  sleep .2
+  edge=$(tmux -L zsh-pro-margin display-message -p '#{cursor_x}')
+  tmux -L zsh-pro-margin resize-window -x "$edge"
+  sleep .2
+  tmux -L zsh-pro-margin resize-window -x 180
+  sleep .2
+  screen=$(tmux -L zsh-pro-margin capture-pane -p)
+  prompts=$(prompt_count <<< "$screen")
+  want 1 "$prompts" "нет повторов после переноса точно на границе строки"
+  tmux -L zsh-pro-margin send-keys Enter
+  for pass in {1..100}; do [[ -s $T/resize-result ]] && break; sleep .1; done
+  want 'resize keeps the complete command' "$(<"$T/resize-result")" "ввод после изменения ширины"
+  for pass in {1..100}; do
+    screen=$(tmux -L zsh-pro-margin capture-pane -p)
+    clocks=$(print -r -- "$screen" | grep -Ec '[[:space:]][0-9]{2}:[0-9]{2}[[:space:]]*$')
+    [[ $clocks == 1 ]] && break
+    sleep .1
+  done
+  want 1 "$clocks" "после изменения ширины часы только у текущего промпта"
+  tmux -L zsh-pro-margin kill-server
 fi
 
 print -r -- "-- скорость старта"

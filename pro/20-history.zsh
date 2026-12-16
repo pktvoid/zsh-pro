@@ -49,7 +49,7 @@ ZSH_SECRET_PATTERNS_CI=(
   '--(password|passwd|pass|token|secret|api-key|apikey)[= ][^[:space:]]{3,}'
   '(authorization|bearer)[: ]+[a-z0-9._~+/=-]{15,}'
   '[a-z][a-z0-9+.-]*://[^/[:space:]:@]+:[^/[:space:]@]+@'                    # user:pass@host
-  '(mysql|mysqldump|mariadb|mysqladmin)[[:space:]]+[^;&|]*[[:space:]]-p[^[:space:]]+'
+  '(mysql|mysqldump|mariadb|mysqladmin)[[:space:]]+([^;&|]*[[:space:]])?-p[^[:space:]]+'
   '(curl|wget)[[:space:]]+[^;&|]*(-u|--user)[[:space:]]+[^[:space:]]+:[^[:space:]]+'
   'sshpass[[:space:]]+-p'
   'export[[:space:]]+[a-z_]*(key|token|secret|password|passwd|pass)[a-z_]*='
@@ -86,7 +86,8 @@ _hist_hook() {
     local private
     for private in "${ZSH_HISTORY_PRIVATE_DIRS[@]}"; do
       [[ -n $private ]] || continue
-      [[ $PWD == "${private:A}" || $PWD == "${private:A}/"* ]] && return 0
+      private=${private:A}
+      [[ ${PWD:A} == "$private" || ${PWD:A} == "${private%/}/"* ]] && return 0
     done
     _hist_path_key "$REPLY"
     _hist_store "${EPOCHSECONDS}"$'\t'"${REPLY}"$'\t'"${line//$'\t'/ }"

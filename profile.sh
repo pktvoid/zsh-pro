@@ -1,4 +1,13 @@
 # Sourced by the installer after validating its distribution.
+account_shell() {
+  if [[ $(uname -s) == Darwin ]]; then dscl . -read "/Users/$1" UserShell | cut -d' ' -f2-
+  else getent passwd "$1" | cut -d: -f7; fi
+}
+windows_fonts() {
+  local script
+  script=$(wslpath -w "$HERE/fonts/install-windows.ps1") || return 1
+  powershell.exe -NoProfile -NonInteractive -File "$script" -Action "$1" -Owner "$2"
+}
 change_login_shell() {
   local shell_path=$1 account
   account=$(id -un) || return 1
@@ -82,7 +91,16 @@ profile_action() (
   recover() {
     [[ -d $state/pending ]] || return 0
     local item expected
+    if [[ ! -s $state/pending/generation ]]; then
+      # Older installers could stop between mkdir and writing generation.
+      [[ ! -e $state/pending/generation ]] || rm -- "$state/pending/generation"
+      rmdir "$state/pending" || die "Неполный журнал содержит записи профиля"
+      return 0
+    fi
     expected=$(cat "$state/pending/generation")
+    if [[ $(readlink "$current") == "$expected" && -f $state/pending/previous ]]; then
+      mv -f -- "$state/pending/previous" "$state/previous"
+    fi
     for item in "$state"/pending/record.*; do
       [[ -f $item ]] || continue
       if [[ $(readlink "$current") == "$expected" ]]; then
@@ -98,12 +116,20 @@ profile_action() (
     pending=$(mktemp "$base/.link.XXXXXXXX"); rm -- "$pending"
     ln -s -- "$1" "$pending"; replace_path "$pending" "$current"; pending=""
   }
+  begin_switch() {
+    local journal
+    journal=$(mktemp -d "$state/.journal.XXXXXXXX")
+    printf '%s\n' "$1" > "$journal/generation"
+    if [[ -n $old && $old != "$1" ]]; then printf '%s\n' "$old" > "$journal/previous"; fi
+    mv -- "$journal" "$state/pending"
+    trap 'rc=$?; recover; cleanup_profile; exit "$rc"' EXIT
+  }
   case $ACTION in
     rollback)
       [[ -n $old && -d $current ]] || die "Нет активного профиля"
       for record in "$state"/record.*; do [[ -f $record ]] && { read_record "$record"; detach_edit "$dest" "$target" || :; }; done
       [[ $prev =~ ^release\.[[:alnum:]]+$ && -f $base/$prev/.generation ]] || die "Нет предыдущего поколения"
-      switch_to "$prev"; printf '%s\n' "$old" > "$state/previous"; return ;;
+      begin_switch "$prev"; switch_to "$prev"; recover; return ;;
     uninstall)
       for record in "$state"/record.*; do [[ -f $record ]] && restore_record "$record"; done
       if [[ -L $current && $old =~ ^release\.[[:alnum:]]+$ ]]; then rm -- "$current"; fi
@@ -138,8 +164,7 @@ profile_action() (
     "$ZSH_BIN" -fic 'ZSH_PRO_GENERATION=$1; source "$1/zshrc"; (( $+functions[zdoc] && $+functions[_proj_root] && $+functions[zhelp] && $+functions[guard] && $+functions[_hist_hook] && $+functions[enable-fzf-tab] ))' \
     smoke "$stage" </dev/null >/dev/null || die "Новое поколение не прошло проверку загрузки"
   mkdir -p -- "$dot" "$cfg" "$HOME/.zsh/pro"
-  mkdir "$state/pending"; printf '%s\n' "${stage##*/}" > "$state/pending/generation"
-  trap 'rc=$?; recover; cleanup_profile; exit "$rc"' EXIT
+  begin_switch "${stage##*/}"
   link_entry() {
     local dest=$1 target=$2 backup="" record tracked=""
     for record in "$state"/record.*; do
@@ -152,8 +177,10 @@ profile_action() (
     if [[ -e $dest || -L $dest ]]; then
       backup=$(mktemp "$dest.bak-XXXXXXXX"); rm -- "$backup"; cp -a -- "$dest" "$backup"
     fi
-    record=$(mktemp "$state/pending/record.XXXXXXXX")
+    # Recovery must never see a partially written, NUL-delimited record.
+    record=$(mktemp "$state/pending/.record.XXXXXXXX")
     printf '%s\0%s\0%s\0' "$dest" "$target" "$backup" > "$record"
+    mv -- "$record" "$state/pending/${record##*/.}"
     pending=$(mktemp "$dest.new.XXXXXXXX"); rm -- "$pending"; ln -s -- "$target" "$pending"
     replace_path "$pending" "$dest"; pending=""
   }
@@ -176,13 +203,27 @@ profile_action() (
     link_entry "$dest" "$current/pro/$name"
   done
   [[ -e $dot/.zshrc.local || -L $dot/.zshrc.local ]] || touch "$dot/.zshrc.local"
-  if ! cmp -s -- "$HERE/profile-entry.zsh" "$base/loader.zsh"; then
-    pending=$(mktemp "$base/.loader.XXXXXXXX"); install -m 600 "$HERE/profile-entry.zsh" "$pending"
-    replace_path "$pending" "$base/loader.zsh"; pending=""
+  # Editing ~/.zshrc in place also edits the shared loader. Only upgrade a
+  # known stock copy. Older installs have no baseline, so keep unknown edits.
+  local loader="$base/loader.zsh" baseline="$state/loader.original"
+  if [[ -f $loader && -L $dot/.zshrc && $(readlink "$dot/.zshrc") == "$loader" ]] &&
+     ! cmp -s -- "$HERE/profile-entry.zsh" "$loader" && ! cmp -s -- "$baseline" "$loader"; then
+    backup=$(cat "$state/loader.backup" 2>/dev/null) || backup=""
+    if [[ -z $backup ]] || ! cmp -s -- "$loader" "$backup"; then
+      backup=$(mktemp "$dot/.zshrc.bak-XXXXXXXX")
+      cp -pL -- "$loader" "$backup"
+      printf '%s\n' "$backup" > "$state/loader.backup"
+    fi
+    printf 'Сохранены правки .zshrc, резервная копия в %s\n' "$backup"
+  else
+    for dest in "$loader" "$baseline"; do
+      cmp -s -- "$HERE/profile-entry.zsh" "$dest" && continue
+      pending=$(mktemp "$base/.loader.XXXXXXXX"); install -m 600 "$HERE/profile-entry.zsh" "$pending"
+      replace_path "$pending" "$dest"; pending=""
+    done
   fi
-  link_entry "$dot/.zshrc" "$base/loader.zsh"
+  link_entry "$dot/.zshrc" "$loader"
   if [[ $old != "${stage##*/}" ]]; then
-    if [[ -n $old ]]; then printf '%s\n' "$old" > "$state/previous.new"; mv "$state/previous.new" "$state/previous"; fi
     switch_to "${stage##*/}"
   fi
   recover
@@ -226,12 +267,13 @@ restore_settings() {
     { IFS= read -r -d '' kind && IFS= read -r -d '' domain && IFS= read -r -d '' key && IFS= read -r -d '' previous; } < "$dir/original" || return 1
     installed=$(cat "$dir/value")
     case $kind in
+      windows-fonts) windows_fonts Uninstall "$domain" || return 1 ;;
       gsettings)
         now=$(gsettings get "$domain" "$key") || { echo "Не удалось прочитать $domain $key" >&2; return 1; }
         if [[ $now == "$installed" ]]; then gsettings set "$domain" "$key" "$previous" || return 1; fi ;;
       shell)
         [[ $CHANGE_SHELL == yes ]] || continue
-        now=$(getent passwd "$domain" | cut -d: -f7) || return 1
+        now=$(account_shell "$domain") || return 1
         if [[ $now == "$installed" && -n $previous ]]; then change_login_shell "$previous" || return 1; fi ;;
       file)
         if [[ -f $domain && ! -L $domain && $("${checksum[@]}" < "$domain" | cut -d' ' -f1) == "$installed" ]]; then

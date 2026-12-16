@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Verified online installer for Ubuntu 26.04 amd64.
 set -euo pipefail
-version=v0.3.1
+version=@RELEASE_TAG@
+if [[ $version == @RELEASE_TAG@ ]]; then
+  version="v$(cat "$(dirname "${BASH_SOURCE[0]}")/version")"
+fi
 repo=pktvoid/zsh-pro
 base="https://github.com/$repo/releases/download/$version"
 work=$(mktemp -d)

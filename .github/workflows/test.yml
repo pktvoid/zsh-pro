@@ -59,8 +59,8 @@ jobs:
               bash /src/packaging/fzf-tab/build.sh /tmp/native
               valgrind --leak-check=full --show-leak-kinds=definite --errors-for-leak-kinds=definite \
                 --error-exitcode=1 zsh -f /src/tests/fzf-tab-native.zsh /tmp/native'
-      - name: Save verified installer
-        run: cp packaging/install-release.sh dist/install-release.sh
+      - name: Check release installer version
+        run: grep -Fxq "version=v$(dpkg-deb -f dist/zsh-pro_amd64.deb Version)" dist/install-release.sh
       - name: Save tested release files
         if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

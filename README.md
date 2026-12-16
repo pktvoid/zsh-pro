@@ -4,17 +4,19 @@
 
 A Zsh terminal setup for Ubuntu 26.04 LTS (amd64), with a Starship prompt, searchable history, a command palette and a first-run system summary.
 
+![The WELCOME ZSH - PRO pixel banner, raccoon and system summary in a translucent Ubuntu terminal](docs/images/ubuntu-ptyxis.png)
+
+To get the retro welcome screen shown above and the updated Tab menu, [install from source](#install-from-source). The one-command installer below uses the published v0.3.1 release.
+
 ## Install on Ubuntu with one command
 
-Paste this line into Bash as your **normal user**. It downloads and verifies the v0.3.1 Debian package, installs the bundle, configures your account and opens Zsh:
+Paste this line into Bash as your **normal user**. It downloads and verifies the Debian package, installs the bundle, configures your account and opens Zsh.
 
 ```bash
 (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.1/install-release.sh && echo 'a1be9c1619cdfac49ceb9124d7e1f317d135578b4dc49d54c2e8eeb6d0e82d08  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 ```
 
 The initial download and Sigstore trust-root retrieval need internet access. Each [release](https://github.com/pktvoid/zsh-pro/releases) includes a SHA-256 checksum. The package puts the installer in `/usr/share/zsh-pro`; running `zsh-pro-install` selects the account to configure. The installer and the built-in command guide use Russian.
-
-![The raccoon welcome screen and system information in a translucent Visual Studio Dark Ptyxis window on Ubuntu 26.04](docs/images/ubuntu-ptyxis.png)
 
 ## Offline installation and updates
 
@@ -24,11 +26,24 @@ On a trusted connected machine, run `gh attestation trusted-root > trusted-root.
 gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.3.1 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
 ```
 
-You can also use a checkout or the [source ZIP](https://github.com/pktvoid/zsh-pro/archive/refs/heads/main.zip). From the directory containing `install.sh` and `vendor/`, run:
+### Install from source
+
+On a clean Ubuntu 26.04 amd64 system, start in the root of a trusted checkout or extracted [source ZIP](https://github.com/pktvoid/zsh-pro/archive/refs/heads/main.zip). Build the Debian package as your normal user. The installer uses the bundled packages to install Zsh and its tools.
 
 ```bash
-bash install.sh --no-root
-exec zsh
+bash tests/run.sh --check && bash packaging/build-deb.sh && sudo dpkg -i ./dist/zsh-pro_amd64.deb && zsh-pro-install --no-root && exec zsh
+```
+
+If system Zsh and the desired tools are already installed, you can update only the profile from the source directory.
+
+```bash
+bash install.sh --no-root --profile-only && exec zsh
+```
+
+To install a trusted local build on Ubuntu 26.04 amd64, run the following from the build's `dist` directory.
+
+```bash
+sha256sum -c zsh-pro_amd64.deb.sha256 && sudo dpkg -i ./zsh-pro_amd64.deb && zsh-pro-install --no-root && exec zsh
 ```
 
 Use `--dry-run` to see destinations and space, `--no-appearance` for servers and `--no-chsh` to keep your login shell. A checkout can install a profile with `--profile-only` when dependencies are already installed. Privileged setup uses the verified system package. A profile update keeps the preceding generation for `--rollback`. Use `--prune` to remove older managed generations and `--uninstall` to restore files replaced by the profile. APT dependencies stay installed. Personal startup options go in `.zshrc.pre` under ZDOTDIR (default HOME), and interactive overrides in `.zshrc.local`. Set `ZSH_PRO_ALIASES=0` in the early file to keep standard command names. The optional modules share `00-core.zsh` and use Zsh’s datetime and system modules. Launch `zsh -f` for recovery. `devsetup undo git` and `devsetup undo ssh` restore settings still owned by those commands.
@@ -50,6 +65,7 @@ APT uses a temporary file-based repository for this installation. The script che
 | Command or key | What it does |
 | --- | --- |
 | `zhelp` | Show the built-in guide. |
+| `Tab` | Open completions. Move with the arrow keys or mouse wheel and press Enter to insert one item. |
 | `Alt+/` or `F1` | Search commands, key bindings, aliases and snippets. |
 | `Ctrl+R` / `Alt+R` | Search shell history or just the current project's history. |
 | `Ctrl+G` | Pick a snippet and insert it into the command line for editing. |
@@ -62,7 +78,9 @@ Suggestions appear as you type. Syntax highlighting distinguishes commands, path
 
 ## Appearance and local settings
 
-When run from a local Ptyxis session, the installer selects **Visual Studio Dark**, sets background opacity to **86%**, and keeps the existing font size. Other terminal applications can use the bundled font through their own profile settings.
+The welcome screen appears once per user. Run `zwelcome` to see it again after an update or a window resize. The pixel lettering uses Unicode block symbols. In a narrow window the title switches to a single line.
+
+When run from a local Ptyxis session, the installer selects **Visual Studio Dark**, sets background opacity to **86%**, and keeps the existing font size. The shell leaves one row below the prompt after scrolling. The clock stays on the active input line and disappears when you submit a command, so old timestamps do not wrap when the terminal gets narrower. Other terminal applications can use the bundled font through their own profile settings.
 
 Put personal settings in `~/.zshrc.local`. For example:
 

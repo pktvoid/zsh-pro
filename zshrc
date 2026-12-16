@@ -54,6 +54,13 @@ if [[ -z $EDITOR || ( -z ${commands[$EDITOR]} && ! -x $EDITOR && $EDITOR != *" "
 fi
 export EDITOR
 export VISUAL="${VISUAL:-$EDITOR}"
+_zpro_edit() {
+  local editor=${EDITOR:-vi}
+  if [[ -x $editor && ! -d $editor ]]; then "$editor" "$@"; return; fi
+  local -a argv_editor
+  argv_editor=( "${(@Q)${(z)editor}}" )
+  "${argv_editor[@]}" "$@"
+}
 export PAGER="${PAGER:-less}"
 export LESS="${LESS:--R -F -X -i -M}"                 # цвета, не открывать короткие, ignore-case
 if [[ -z $LANG ]]; then
@@ -102,6 +109,7 @@ setopt INTERACTIVE_COMMENTS      # можно писать # комментар�
 setopt EXTENDED_GLOB             # **/*.log, ^исключение, *(.) только файлы
 setopt NO_BEEP
 setopt NO_FLOW_CONTROL           # освобождает Ctrl+S / Ctrl+Q
+setopt TRANSIENT_RPROMPT         # часы остаются только у активной строки
 setopt LONG_LIST_JOBS
 setopt NOTIFY                    # сразу сообщать о завершении фоновых задач
 setopt COMPLETE_IN_WORD ALWAYS_TO_END
@@ -134,7 +142,7 @@ zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 zstyle ':completion:*' use-cache yes
 zstyle ':completion:*' cache-path "$ZSH_CACHE/zcompcache"
 zstyle ':completion:*' group-name ''
-zstyle ':completion:*:descriptions' format '%F{yellow}── %d ──%f'
+zstyle ':completion:*:descriptions' format '%d'
 zstyle ':completion:*:warnings'     format '%F{red}нет совпадений%f'
 zstyle ':completion:*' special-dirs true
 zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#)*=0=01;31'
@@ -155,8 +163,28 @@ ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=200
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=244'
 HISTORY_SUBSTRING_SEARCH_ENSURE_UNIQUE=1
 
-# fzf-tab: превью при Tab
-zstyle ':fzf-tab:*' fzf-flags --height=50% --border=rounded
+# Сохраняем цвета вариантов, скрываем легенду. Enter вставляет только текущий пункт.
+zstyle ':fzf-tab:*' show-group quiet
+zstyle ':fzf-tab:*' fzf-flags --height=50% --border=rounded --no-multi
+zstyle ':fzf-tab:*' fzf-bindings ctrl-space:ignore
+# fzf меняет позицию до обработки клика. Возвращаем её до перерисовки,
+# даже если терминал передал движение мыши как нажатие кнопки.
+_zpro_tab_menu() {
+  local -x ZPRO_TAB_POS
+  local restore='transform(printf "pos(%s)" "$(<"$ZPRO_TAB_POS")")'
+  ZPRO_TAB_POS=$(mktemp) || return 1
+  {
+    command fzf "$@" --bind=up:up,down:down,scroll-up:up,scroll-down:down \
+      --bind='focus:execute-silent(printf "%s" "$FZF_POS" > "$ZPRO_TAB_POS")' \
+      --bind="left-click:$restore,right-click:$restore,double-click:$restore"
+  } always {
+    command rm -f -- "$ZPRO_TAB_POS"
+  }
+}
+autoload -Uz is-at-least
+if (( $+commands[fzf] )) && is-at-least 0.65 "${$(fzf --version)%% *}"; then
+  zstyle ':fzf-tab:*' fzf-command _zpro_tab_menu
+fi
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always --icons $realpath 2>/dev/null || ls -1 --color=always $realpath'
 zstyle ':fzf-tab:complete:(nvim|vim|cat|bat|less):*' fzf-preview '[[ -d $realpath ]] && ls -1 $realpath || (bat --color=always --style=numbers --line-range=:80 $realpath 2>/dev/null || head -80 $realpath)'
 zstyle ':fzf-tab:complete:systemctl-*:*' fzf-preview 'SYSTEMD_COLORS=1 systemctl status $word 2>/dev/null'
@@ -203,7 +231,8 @@ bindkey '^X^E' edit-command-line
 
 # ───────────────────────── 7. FZF / ZOXIDE ──────────────────────
 if command -v fzf >/dev/null; then
-  if [[ ! -o zle || ! -t 0 || ! -t 1 ]]; then : # Key bindings require a line editor.
+  # fzf restores ZLE options on exit, which fails for command-only shells.
+  if [[ ! -o zle || ! -t 0 || ! -t 1 || ! -t 2 || -n ${ZSH_EXECUTION_STRING:-} ]]; then :
   elif _fzf_init=$(fzf --zsh 2>/dev/null); then
     source <(print -r -- "$_fzf_init"); unset _fzf_init                              # fzf ≥ 0.48
   else
@@ -225,7 +254,11 @@ if command -v fzf >/dev/null; then
 --bind=ctrl-/:toggle-preview \
 --color=fg:#e5e9f0,bg:-1,hl:#81a1c1,fg+:#e5e9f0,bg+:#3b4252,hl+:#81a1c1 \
 --color=info:#eacb8a,prompt:#bf6069,pointer:#b48dac,marker:#a3be8b,spinner:#b48dac,header:#a3be8b,border:#5e81ac"
-  export FZF_CTRL_T_OPTS="--preview '${_bat:-cat} --color=always --style=numbers --line-range=:120 {} 2>/dev/null' --preview-window=right:55%:wrap"
+  if [[ -n $_bat ]]; then
+    export FZF_CTRL_T_OPTS="--preview '${_bat:t} --color=always --style=numbers --line-range=:120 -- {}' --preview-window=right:55%:wrap"
+  else
+    export FZF_CTRL_T_OPTS="--preview 'head -n 120 -- {}' --preview-window=right:55%:wrap"
+  fi
   export FZF_ALT_C_OPTS="--preview 'ls -1 --color=always {}'"
   export FZF_CTRL_R_OPTS="--preview 'echo {}' --preview-window=down:3:wrap"
   unset _fd
@@ -268,7 +301,7 @@ alias now='date +"%Y-%m-%d %H:%M:%S"'
 alias myip='curl -s https://ifconfig.me; echo'
 alias ports='ss -tulpn'
 alias reload='exec zsh'                      # перезапуск оболочки
-alias zshrc='$EDITOR ~/.zshrc'
+alias zshrc='_zpro_edit "${ZDOTDIR:-$HOME}/.zshrc.local"'
 
 # Git
 alias g='git'  gs='git status -sb'  ga='git add'  gaa='git add -A'
@@ -405,7 +438,7 @@ fcd() {
 }
 fe() {
   local f
-  IFS= read -r -d '' f < <(_zpro_select_path f) && "${EDITOR:-vi}" "$f"
+  IFS= read -r -d '' f < <(_zpro_select_path f) && _zpro_edit "$f"
 }
 
 # fgb — переключение git-ветки через fzf
@@ -434,7 +467,11 @@ if [[ -n $_bat ]]; then
   # help git  /  help docker — справка в цвете (функция объявлена ДО глобального алиаса)
   help()    { "$@" --help 2>&1 | "$_bat" --language=help --style=plain --paging=auto; }
   tailf()   { tail -f "$@" | "$_bat" --paging=never --language=log; }     # tailf /var/log/syslog
-  batdiff() { git diff --name-only --relative --diff-filter=d | xargs "$_bat" --diff; }
+  batdiff() {
+    setopt localoptions pipefail
+    git diff --name-only -z --relative --diff-filter=d |
+      xargs -0 sh -c 'test "$#" -eq 0 || exec "$0" --diff -- "$@"' "$_bat"
+  }
 fi
 
 # grc раскрашивает ping, ss, df, ps, dig и т.д. Только когда вывод идёт в терминал —
@@ -580,8 +617,9 @@ _starship=${commands[starship]:-}
 if (( EUID == 0 )) && [[ -x /usr/bin/starship ]]; then _starship=/usr/bin/starship; fi
 if [[ -n $_starship ]]; then
   _zpro_config="${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml"
-  if [[ -L $_zpro_config && ${_zpro_config:A:h:h} == "$ZSH_DIR/zsh-pro-vendor" && -r $ZSH_PLUGINS/starship.toml ]]; then
-    _zpro_config="$ZSH_PLUGINS/starship.toml"
+  # A shell started by an older profile may inherit its generation-specific path.
+  if [[ ${STARSHIP_CONFIG:-} == "$ZSH_DIR"/zsh-pro-vendor/release.[[:alnum:]]##/starship.toml ]]; then
+    STARSHIP_CONFIG=$_zpro_config
   fi
   export STARSHIP_CONFIG="${STARSHIP_CONFIG:-$_zpro_config}"
   unset _zpro_config
@@ -602,6 +640,117 @@ precmd_title() {
   printf '\e]0;%s\a' "${title//[[:cntrl:]]/}"
 }
 precmd_functions+=(precmd_title)
+
+# Keep spacing outside the editable prompt so ZLE can reflow it on resize.
+_zpro_prompt_margin() {
+  [[ -o zle && -t 0 && -t 1 && $TERM != dumb && $LINES -gt 2 ]] || return 0
+  _zpro_width=$COLUMNS
+  _zpro_input_cells=0
+  _zpro_at_end=1
+  unset _zpro_prompt_cells _zpro_left _zpro_right
+  _zpro_last_size="$COLUMNS $LINES"
+  _zpro_ready_width=$COLUMNS
+  _zpro_wakeup=0
+  local up=${terminfo[cuu1]:-}
+  [[ -n $up ]] || return 0
+  # PROMPT_SP probes for partial output with a screenful of spaces and CR.
+  # Erase those cells before the newline so terminal reflow keeps this row empty.
+  print -rn -- "${terminfo[el]:-}"
+  if (( $+functions[prompt_starship_precmd] )); then print; fi
+  print -rn -- $'\n'"$up"
+  return 0
+}
+zmodload zsh/terminfo 2>/dev/null && precmd_functions+=(_zpro_prompt_margin)
+
+# VTE and tmux rewrap the text before ZLE moves up by the old row count.
+# Compensate during prompt expansion, before ZLE can overwrite previous output.
+if (( $+functions[prompt_starship_precmd] )) && [[ -o zle && -t 2 && -n ${terminfo[cuu1]:-} &&
+      -n ${VTE_VERSION:-}${PTYXIS_PROFILE:-}${PTYXIS_VERSION:-}${TMUX:-} ]]; then
+  _zpro_measure_prompt() {
+    # Ignore Starship's zero-width colour escapes and count %% as one cell.
+    local visible=${1//\%\{[^\%]#\%\}/}
+    visible=${visible//\%\%/\%}
+    [[ $visible != *$'\n'* ]] || return 1
+    REPLY=${(m)#visible}
+  }
+  _zpro_track_cursor() {
+    local -i prev=$_zpro_input_cells REPLY
+    _zpro_input_cells=-1
+    [[ $CONTEXT == start && -z $PREDISPLAY && $LBUFFER != *[[:cntrl:]]* ]] || return 0
+    if (( ! ${+_zpro_prompt_cells} )); then
+      _zpro_measure_prompt "$_zpro_left" || return 0
+      _zpro_prompt_cells=$REPLY
+    fi
+    _zpro_input_cells=${(m)#LBUFFER}
+    _zpro_at_end=$(( CURSOR == $#BUFFER && ! $#POSTDISPLAY ))
+    # Incremental editing can leave a hard line break in tmux. Redisplay
+    # once on entering a new row so that the pane can rewrap the whole input.
+    if [[ -n $TMUX ]] && (( COLUMNS > 0 && prev >= 0 &&
+        (_zpro_prompt_cells + _zpro_input_cells - 1) / COLUMNS > (_zpro_prompt_cells + prev - 1) / COLUMNS )); then
+      zle .redisplay
+    fi
+    return 0
+  }
+  _zpro_reflow() {
+    (( _zpro_width > 0 && COLUMNS > 0 && _zpro_input_cells >= 0 )) || return 0
+    local -i REPLY
+    _zpro_measure_prompt "$_zpro_left" || return 0
+    local -i cells=$(( REPLY + _zpro_input_cells ))
+    (( cells / _zpro_width < LINES && cells / COLUMNS < LINES )) || return 0
+    local -i delta=$(( cells / COLUMNS - cells / _zpro_width ))
+    if [[ -n $TMUX && -n $TMUX_PANE ]]; then
+      # At a wrap boundary tmux can leave the cursor on a separate blank row.
+      if (( cells && (cells % _zpro_width == 0 || (cells + 1) % COLUMNS == 0) )) &&
+         [[ $(command tmux display-message -t "$TMUX_PANE" -p '#{cursor_x}' 2>/dev/null) == 0 ]]; then
+        (( ++delta ))
+      fi
+    elif (( _zpro_at_end && cells && cells % COLUMNS == 0 )); then
+      # VTE keeps a cursor just past the last printed cell on the preceding
+      # row when there was no room for a right prompt.
+      _zpro_measure_prompt "$_zpro_right" || return 0
+      if (( cells + REPLY + ${ZLE_RPROMPT_INDENT:-1} >= _zpro_width )); then (( --delta )); fi
+    fi
+    if (( delta > 0 )); then repeat $delta print -rn -- "$terminfo[cuu1]" >&2
+    elif (( delta < 0 )); then repeat $((-delta)) print >&2; fi
+  }
+  autoload -Uz add-zle-hook-widget
+  add-zle-hook-widget line-pre-redraw _zpro_track_cursor
+  # Only run the correction on a width change. Remember the new width and
+  # the rendered left prompt without invoking Starship a second time.
+  if [[ -z $TMUX && -t 0 && -t 1 && $TERM != dumb && -z ${functions[TRAPWINCH]-} &&
+        $(trap) != *WINCH* ]] && zmodload zsh/zselect && zmodload zsh/datetime; then
+    # While VTE is rewrapping, a clock at the old width can turn into an extra
+    # row. Reuse the left prompt during the drag, restore the clock after it.
+    PROMPT='${${_zpro_width:#$COLUMNS}:+${${_zpro_input_cells:#0}:+$(_zpro_reflow)}}${${_zpro_width::=$COLUMNS}:+}${_zpro_left:='"$PROMPT"'}'
+    RPROMPT='${${(M)_zpro_ready_width:#$COLUMNS}:+${_zpro_right:='"$RPROMPT"'}}'
+    TRAPWINCH() {
+      zle || return 0
+      local -F now=$EPOCHREALTIME
+      if [[ $_zpro_last_size != "$COLUMNS $LINES" ]]; then
+        _zpro_last_size="$COLUMNS $LINES"
+        _zpro_ready_width=0
+        _zpro_changed=$now
+      elif (( _zpro_ready_width == COLUMNS )); then
+        return 0
+      elif (( now - _zpro_changed >= 0.095 )); then
+        _zpro_ready_width=$COLUMNS
+        unset _zpro_right
+        (( LINES > 2 )) && print -rn -- $'\n'"$terminfo[cuu1]" >&2
+        zle reset-prompt
+        return 0
+      fi
+      # Wake a blocked editor even if no key is pressed. Allow for coalesced
+      # resize signals without starting a timer for every pixel of the drag.
+      (( now < _zpro_wakeup )) && return 0
+      _zpro_wakeup=$(( now + 0.07 ))
+      (zselect -t 10; kill -WINCH $$ 2>/dev/null) &!
+      return 0
+    }
+  else
+    PROMPT='${${_zpro_width:#$COLUMNS}:+$(_zpro_reflow)}${${_zpro_width::=$COLUMNS}:+}${_zpro_left::='"$PROMPT"'}'
+    RPROMPT='${_zpro_right::='"$RPROMPT"'}'
+  fi
+fi
 
 for _zpro_name in ${(k)aliases}; do
   if (( ${+_zpro_initial_aliases[$_zpro_name]} )); then aliases[$_zpro_name]=${_zpro_initial_aliases[$_zpro_name]}

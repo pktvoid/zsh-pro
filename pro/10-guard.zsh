@@ -159,8 +159,35 @@ _guard_reason() {
   return 1
 }
 
+_guard_unfiltered_sql() {
+  # Preserve statement boundaries while discarding quoted text and comments.
+  LC_ALL=C awk '
+    function unfiltered(s) {
+      if (!match(s, /(^|[^a-z_])(delete[[:space:]]+from|update[[:space:]]+[a-z0-9_.]+[[:space:]]+set)[[:space:]]/)) return 0
+      return substr(s, RSTART + RLENGTH) !~ /(^|[^a-z0-9_])where([^a-z0-9_]|$)/
+    }
+    {
+      for (i=1; i<=length($0); i++) {
+        c=substr($0,i,1); pair=substr($0,i,2)
+        if (block) { if (pair=="*/") { block=0; i++ }; continue }
+        if (quote!="") {
+          if (c==quote) { if (substr($0,i+1,1)==quote) i++; else quote="" }
+          continue
+        }
+        # A leading --command or --execute is part of the client invocation.
+        if (pair=="--" && s ~ /(^|[^a-z_])(update|delete)[[:space:]]/) break
+        if (pair=="/*") { block=1; s=s " "; i++; continue }
+        if (c=="\047" || c=="\"" || c=="`") { quote=c; s=s "identifier"; continue }
+        if (c==";") { if (unfiltered(s)) found=1; s=""; continue }
+        s=s c
+      }
+      s=s " "
+    }
+    END { exit !(found || unfiltered(s)) }'
+}
+
 _guard_match() {
-  local line=$1 lc=${(L)1} e re msg kind sqlre sql where first=${1%%[[:space:]]*}
+  local line=$1 lc=${(L)1} e re msg kind first=${1%%[[:space:]]*}
   REPLY=""
   # Справочные команды (man, echo, grep…) не проверяем, но только если в строке нет цепочек и перенаправлений.
   if [[ $first == (man|which|type|whereis|help|echo|print|printf|grep|egrep|rg|cat|bat|less|tldr|cheat|alias|guard|note|remind) \
@@ -175,12 +202,7 @@ _guard_match() {
     re=${e%%@@*}; msg=${e#*@@}
     [[ $lc =~ $re ]] && { REPLY=$msg; return 0; }
   done
-  sqlre='(^|[^a-z_])(delete[[:space:]]+from|update[[:space:]]+[a-z_."]+[[:space:]]+set)[[:space:]]'
-  where='(^|[^a-z0-9_])where([^a-z0-9_]|$)'
-  if [[ $lc =~ $sqlre ]]; then
-    sql=$(print -r -- "$lc" | sed -E "s/'([^']|'')*'//g; s/\"[^\"]*\"/ /g; s@/\\*[^*]*\\*/@ @g; s/--.*$//")
-  fi
-  if [[ $lc =~ $sqlre && ! $sql =~ $where ]]; then
+  if [[ $lc == *delete* || $lc == *update* ]] && _guard_unfiltered_sql <<< "$lc"; then
     REPLY="SQL: DELETE/UPDATE без WHERE заденет все строки"; return 0
   fi
   if [[ -n $ZSH_PROD ]]; then

@@ -137,7 +137,7 @@ install_debs() (
 
 os_id= os_version=
 if [[ -r /etc/os-release ]]; then
-  read -r os_id os_version < <(. /etc/os-release; printf '%s %s\n' "$ID" "$VERSION_ID")
+  read -r os_id os_version < <(. /etc/os-release; printf '%s %s\n' "${ID:-}" "${VERSION_ID:-}")
 fi
 if [[ $os_id == ubuntu && $os_version == 26.04 && $(dpkg --print-architecture) == amd64 && $PROFILE_ONLY == no ]]; then
   if (( EUID != 0 )); then
@@ -206,8 +206,11 @@ install_terminal_font() {
   if command -v fc-cache >/dev/null; then fc-cache "$dst" || return 1; fi
   echo "  ✓ $dst"
   if [[ -n ${WSL_DISTRO_NAME:-} ]] || grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then
+    local owner
+    owner=$(printf '%s\0%s' "${WSL_DISTRO_NAME:-WSL}" "$HOME" | "${checksum[@]}" | cut -d' ' -f1) || return 1
     if command -v powershell.exe >/dev/null && command -v wslpath >/dev/null &&
-       powershell.exe -NoProfile -NonInteractive -File "$(wslpath -w "$HERE/fonts/install-windows.ps1")"; then
+       save_setting windows-fonts "$owner" fonts '' "$owner" &&
+       windows_fonts Install "$owner"; then
       echo "  ✓ Шрифт зарегистрирован для текущего пользователя Windows"
     else
       echo "  Для Windows Terminal открой папку fonts/JetBrainsMono в Проводнике и установи четыре файла TTF."
@@ -254,11 +257,13 @@ fi
 
 say "Проверяю и активирую профиль"
 profile_action
-login_shell=$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f7) || login_shell=
-if [[ $(uname -s) == Darwin ]]; then login_shell=$(dscl . -read "/Users/$(id -un)" UserShell | cut -d' ' -f2-); fi
-if [[ $CHANGE_SHELL == yes && ${login_shell##*/} != zsh ]]; then
-  if grep -qx "$ZSH_BIN" /etc/shells; then if change_login_shell "$ZSH_BIN"; then save_setting shell "$(id -un)" shell "$login_shell" "$ZSH_BIN"; else echo "Сменить оболочку вручную: chsh -s $ZSH_BIN"; fi
-  else echo "Системный Zsh отсутствует в /etc/shells" >&2; fi
+if [[ $CHANGE_SHELL == yes ]]; then
+  login_shell=$(account_shell "$(id -un)") || die "Не удалось определить оболочку пользователя"
+  if [[ ${login_shell##*/} != zsh ]]; then
+    if ! grep -qx "$ZSH_BIN" /etc/shells; then echo "Системный Zsh отсутствует в /etc/shells" >&2
+    elif change_login_shell "$ZSH_BIN"; then save_setting shell "$(id -un)" shell "$login_shell" "$ZSH_BIN"
+    else echo "Сменить оболочку вручную: chsh -s $ZSH_BIN"; fi
+  fi
 fi
 
 if [[ $EUID -ne 0 ]]; then

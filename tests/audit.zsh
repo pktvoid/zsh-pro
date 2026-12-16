@@ -23,6 +23,55 @@ wait
 ZSH_HISTORY_PRIVATE_DIRS=("$PWD"); _hist_hook 'private build'
 [[ $(command wc -l < "$ZSH_DIRHIST") -eq 9 ]]
 cd "$scratch"
+(
+  EDITOR='printf "%s|%s" --wait'
+  _zpro_select_path() { printf 'two words\0'; }
+  [[ $(fe) == '--wait|two words' ]]
+)
+(
+  unset SYSBRIEF_SHOWN ZSH_NO_BRIEF TMUX
+  SSH_CONNECTION=fixture
+  path=()
+  sysbrief() { print -r -- brief; }
+  _sys_login_brief > "$scratch/brief"
+  _sys_login_brief >> "$scratch/brief"
+  [[ $(<"$scratch/brief") == brief ]]
+)
+ln -s -- "$ZSH_HISTORY_PRIVATE_DIRS[1]" private-link
+cd private-link
+_hist_hook 'private build by alias'
+[[ $(command wc -l < "$ZSH_DIRHIST") -eq 9 ]]
+cd "$scratch"
+_guard_reason 'psql -c "UPDATE demo SET flag=1; DELETE FROM demo WHERE id=2"'
+_guard_reason 'psql --command="DELETE FROM demo -- WHERE id=2"'
+_guard_reason 'mysql --execute "UPDATE demo SET flag=1"'
+if _guard_reason 'mysql --execute "UPDATE demo SET flag=1 WHERE id=2"'; then return 1; fi
+if _guard_reason 'psql -c "UPDATE demo SET flag=1 WHERE id=1; DELETE FROM demo WHERE id=2"'; then return 1; fi
+(
+  export GIT_CONFIG_GLOBAL="$scratch/test-gitconfig"
+  git init -q -b main graph && cd graph
+  git config user.name Fixture; git config user.email test@example.invalid
+  print initial > data; git add data; git commit -qm root
+  git checkout -qb side; git commit --allow-empty -qm side
+  git checkout -q main; git commit --allow-empty -qm main
+  git merge --no-ff -qm merge side
+  print initial > 'two words'; git add 'two words'; git commit -qm filename
+  print change >> 'two words'
+  _bat='capture_bat_args'
+  bat_log="$scratch/bat-args"
+  export BAT_LOG=$bat_log
+  print -rl -- '#!/bin/sh' 'printf "%s\n" "$@" > "$BAT_LOG"' > "$scratch/$_bat"
+  chmod 700 "$scratch/$_bat"
+  _bat="$scratch/$_bat"
+  batdiff
+  [[ $(<"$bat_log") == $'--diff\n--\ntwo words' ]]
+  git restore -- 'two words'
+  print update >> data; git add data
+  fzf() { command cat >/dev/null; git rev-list --max-parents=0 HEAD; }
+  _ask() { return 0; }
+  if gfix; then exit 1; fi
+  [[ $(git rev-list --min-parents=2 --count HEAD) == 1 ]]
+)
 ZSH_NOTES_DIR="$scratch/notes"; umask 022; note 'fixture'
 [[ $(stat -c %a "$ZSH_NOTES_DIR") == 700 && $(stat -c %a "$ZSH_NOTES_DIR"/*.md) == 600 ]]
 if up -2 || killport 0 || serve 65536; then return 1; fi
@@ -69,6 +118,11 @@ if print -n test | _clip_write; then return 1; fi
     devsetup ssh >/dev/null
     devsetup undo ssh
     [[ $(<"$HOME/.ssh/config") == 'Include parts/*.conf' ]]
+    devsetup ssh >/dev/null
+    _devsetup_state
+    command rm -- "$(<"$REPLY/ssh-backup")"
+    if devsetup undo ssh; then exit 1; fi
+    [[ -s $HOME/.ssh/config && -s $REPLY/ssh-installed ]]
   fi
 )
 _hist_is_secret $'example --token\n"synthetic test"'

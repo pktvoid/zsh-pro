@@ -24,3 +24,5 @@ git -C "$repo" -c core.autocrlf=false archive --format=tar --prefix=fzf-tab/ \
   | gzip -n > "$tmp/fzf-tab.tar.gz"
 cp "$tmp/fzf-tab.tar.gz" vendor/plugins/
 (cd vendor/plugins && sha256sum *.tar.gz > SHA256SUMS)
+bash packaging/source-manifest.sh > "$tmp/SOURCE.sha256"
+mv -- "$tmp/SOURCE.sha256" SOURCE.sha256

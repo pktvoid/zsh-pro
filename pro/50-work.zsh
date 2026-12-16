@@ -59,9 +59,12 @@ gfix() {
   [[ -n $sha ]] || return 0
   git commit --fixup="$sha" || return 1
   _ask "Сразу схлопнуть в тот коммит (rebase --autosquash)?" || return 0
-  local base="${sha}~1"
-  git rev-parse -q --verify "$base" >/dev/null || base=--root     # правим самый первый коммит
-  if [[ -n $(git for-each-ref --contains="$sha" --format='%(refname)' refs/remotes) || -n $(git rev-list --min-parents=2 "$sha^..HEAD" 2>/dev/null) || $(git rev-list --parents -1 "$sha" | awk '{print NF}') -gt 2 ]]; then
+  local base="${sha}~1" range published merges
+  if git rev-parse -q --verify "$base" >/dev/null; then range="$base..HEAD"
+  else base=--root; range=HEAD; fi
+  published=$(git for-each-ref --contains="$sha" --format='%(refname)' refs/remotes) || return 1
+  merges=$(git rev-list --max-count=1 --min-parents=2 "$range") || return 1
+  if [[ -n $published || -n $merges ]]; then
     print -u2 'Fixup сохранён. Диапазон содержит merge или опубликованный коммит.'; return 1
   fi
   GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash --autostash $base
@@ -85,7 +88,7 @@ note() {
     print -r -- "- $now · ${PWD/#$HOME/~} · $*" >> "$f" || return 1
     printf '✓ записано → %s\n' "${f//[[:cntrl:]]/}"
   else
-    ${EDITOR:-vi} "$f"
+    _zpro_edit "$f"
   fi
 }
 
@@ -163,16 +166,17 @@ _devsetup_ssh() {
   print "и соединение не «замерзает» при простое (keepalive каждые 30 с)."
   _ask "Дописать?" || return 1
   mkdir -p ~/.ssh/cm && chmod 700 ~/.ssh ~/.ssh/cm || return 1
-  local tmp
+  local tmp backup=''
   tmp=$(mktemp "$f.XXXXXXXX") || return 1
   {
     if [[ -f $f ]]; then
       command cp -p "$f" "$tmp" && command cp -p "$f" "$tmp.bak" || return 1
+      backup="$tmp.bak"
     fi
     chmod 600 "$tmp" && { print; _ssh_block; } >> "$tmp" && command ssh -G -F "$tmp" localhost >/dev/null || return 1
     _devsetup_state || return 1
     command cp -- "$tmp" "$REPLY/ssh-installed" || return 1
-    print -r -- "$tmp.bak" >| "$REPLY/ssh-backup" || return 1
+    print -r -- "$backup" >| "$REPLY/ssh-backup" || return 1
     command mv -f "$tmp" "$f" || return 1
   } always { command rm -f -- "$tmp"; }
   print -P "%F{green}✓ готово%f (копия прежнего конфига: ~/.ssh/config.*.bak)"
@@ -240,8 +244,11 @@ _devsetup_undo() {
     ssh)
       [[ -f $dir/ssh-installed ]] || return 0
       if [[ ! -L ~/.ssh/config ]] && cmp -s ~/.ssh/config "$dir/ssh-installed"; then
+        [[ -f $dir/ssh-backup ]] || { print -u2 'Отсутствует запись о резервной копии SSH'; return 1; }
         backup=$(<"$dir/ssh-backup")
-        if [[ -f $backup ]]; then command mv -- "$backup" ~/.ssh/config || return 1
+        if [[ -n $backup ]]; then
+          [[ -f $backup ]] || { print -u2 "Резервная копия SSH отсутствует: $backup"; return 1; }
+          command mv -- "$backup" ~/.ssh/config || return 1
         else command rm -- ~/.ssh/config || return 1; fi
       fi
       command rm -- "$dir/ssh-installed" "$dir/ssh-backup" ;;

@@ -44,5 +44,7 @@ find "$stage" -type d -exec chmod 755 {} +
 find "$stage" -type f -exec chmod go-w {} +
 find "$stage" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 mkdir -p "$out"
+sed "s/^version=@RELEASE_TAG@$/version=v$version/" packaging/install-release.sh > "$out/install-release.sh"
+grep -Fxq "version=v$version" "$out/install-release.sh"
 dpkg-deb --threads-max=1 --root-owner-group -Zxz -z1 --build "$stage" "$out/zsh-pro_amd64.deb"
 (cd "$out" && sha256sum zsh-pro_amd64.deb > zsh-pro_amd64.deb.sha256)

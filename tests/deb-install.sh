@@ -79,12 +79,25 @@ for attempt in first second; do
   script -qec 'zsh -ic _zpro_first_welcome' /dev/null > "/tmp/welcome-$attempt"
 done
 grep -Fq 'Kernel:' /tmp/welcome-first
-for width in 40 80 140; do
+for width in 40 80 120 140; do
   start=$(date +%s%N)
   script -qec "stty cols $width; zsh -ic zwelcome" /dev/null > "/tmp/banner-$width"
-  grep -Fq 'Kernel:' "/tmp/banner-$width"
+  sed -E 's/\x1B\[[0-9;]*m//g' "/tmp/banner-$width" > /tmp/banner-plain
+  grep -Fq 'Kernel:' /tmp/banner-plain
+  case "$width" in
+    140) grep -Fq '🬹🬓 🬹🬓🬦🬹🬹' /tmp/banner-plain ;;
+    120) grep -Fq '🬹🬏🬦🬓🬹🬹🬓🬹' /tmp/banner-plain ;;
+    *) grep -Fq 'WELCOME ZSH - PRO' /tmp/banner-plain ;;
+  esac
+  if (( width >= 120 )); then
+    grep -Fq $'\e[38;2;92;224;248m' "/tmp/banner-$width"
+    grep -Fq $'\e[48;2;46;24;112m' "/tmp/banner-$width"
+  fi
+  if grep -Fq 'Icons:' /tmp/banner-plain; then exit 1; fi
   echo "PTY banner $width columns: $(( ($(date +%s%N)-start)/1000000 )) ms including shell startup"
 done
+NO_COLOR=1 script -qec 'stty cols 140; zsh -ic zwelcome' /dev/null > /tmp/banner-no-color
+grep -Fq 'WELCOME ZSH - PRO' /tmp/banner-no-color
 for attempt in 1 2; do
   start=$(date +%s%N); zsh -ic 'exit 0' </dev/null >/dev/null
   echo "Interactive Zsh start $attempt: $(( ($(date +%s%N)-start)/1000000 )) ms"

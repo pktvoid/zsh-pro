@@ -17,12 +17,25 @@ test ! -e "$HOME/.zsh/zsh-pro-vendor"
 zsh-pro-install "${opts[@]}"
 base="$HOME/.zsh/zsh-pro-vendor"
 first=$(readlink "$base/current")
+mkdir "$base/profile-state/pending"
+zsh-pro-install --prune
+test ! -d "$base/profile-state/pending"
+printf '\n# saved loader edit\nZPRO_USER_EDIT=retained\n' >> "$ZDOTDIR/.zshrc"
+zsh-pro-install "${opts[@]}"
 test ! -e "$HOME/.zsh/pro/20-history.zsh"
 test -e "$HOME/.zsh/pro/personal.zsh"
 test ! -e "$HOME/.local/share/fonts"
 test -L "$ZDOTDIR/.zshrc"
-test "$(readlink "$ZDOTDIR"/.zshrc.bak-*)" = personal-rc
-zsh -ic '(( $+functions[zhelp] && !$+functions[hist] ))'
+found_original=no
+found_edit=no
+for backup in "$ZDOTDIR"/.zshrc.bak-*; do
+  if [[ -L $backup && $(readlink "$backup") == personal-rc ]]; then found_original=yes; fi
+  if [[ -f $backup ]] && grep -Fxq '# saved loader edit' "$backup"; then found_edit=yes; fi
+done
+test "$found_original" = yes
+test "$found_edit" = yes
+zsh -ic '(( $+functions[zhelp] && !$+functions[hist] )) && [[ $ZPRO_USER_EDIT == retained ]]' 2>"$HOME/shell-startup.log"
+if grep -Fq "can't change option: zle" "$HOME/shell-startup.log"; then exit 1; fi
 # A private checkout can stage new generations as this user.
 src="$HOME/checkout"
 mkdir "$src"
@@ -38,6 +51,16 @@ bash "$src/install.sh" "${opts[@]}" & b=$!
 wait "$a"; wait "$b"
 second=$(readlink "$base/current")
 test "$first" != "$second"; cmp "$src/starship.toml" "$XDG_CONFIG_HOME/starship.toml"
+zsh -ic '[[ $ZPRO_USER_EDIT == retained ]]'
+STARSHIP_CONFIG="$base/$first/starship.toml" zsh -ic '[[ $STARSHIP_CONFIG == "$XDG_CONFIG_HOME/starship.toml" ]]'
+# Replay a committed switch whose previous pointer was not yet published.
+mkdir "$base/profile-state/pending"
+printf '%s\n' "$second" > "$base/profile-state/pending/generation"
+printf 'interrupted' > "$base/profile-state/pending/.record.partial"
+mv "$base/profile-state/previous" "$base/profile-state/pending/previous"
+zsh-pro-install --prune
+test ! -d "$base/profile-state/pending"
+test "$(cat "$base/profile-state/previous")" = "$first"
 printf '\nreturn 1\n' > "$src/pro/00-core.zsh"
 bash "$src/packaging/source-manifest.sh" > "$src/SOURCE.sha256"
 if bash "$src/install.sh" "${opts[@]}" > "$HOME/rejected" 2>&1; then exit 1; fi
@@ -59,10 +82,11 @@ test -e "$HOME/.zsh/pro/personal.zsh"; test ! -e "$base/active"
 # A minimal shell still starts without optional tools or core-dependent modules.
 minimal="$HOME/minimal"
 mkdir -p "$minimal/bin" "$minimal/.zsh/pro"
-for command in mkdir chmod uname locale grep sed awk sort date ls cat rm mv touch tr; do
+for command in mkdir chmod uname locale grep sed awk sort date ls cat rm mv touch tr fzf head; do
   ln -s "$(command -v "$command")" "$minimal/bin/$command"
 done
 cp "$src/zshrc" "$minimal/.zshrc"
 printf '%s\n' 'ZSH_PRO_ALIASES=0' 'VISUAL=personal-editor' > "$minimal/.zshrc.pre"
 env -i HOME="$minimal" PATH="$minimal/bin" TERM=dumb /usr/bin/zsh -ic \
-  '(( $+functions[zhelp] && !$+commands[starship] && !$+functions[guard] && !$+aliases[cp] )) && [[ -n $PROMPT && $VISUAL == personal-editor ]]'
+  '(( $+functions[zhelp] && !$+commands[starship] && !$+functions[guard] && !$+aliases[cp] )) &&
+   [[ -n $PROMPT && $VISUAL == personal-editor && $FZF_CTRL_T_OPTS == *"head -n 120 -- {}"* ]]'

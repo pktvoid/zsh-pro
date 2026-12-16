@@ -15,6 +15,7 @@ drain() {                       # подождать $1 с и собрать в�
     # fzf спрашивает у терминала позицию курсора (ESC[6n) — в zpty ему некому ответить, отвечаем сами
     if [[ $OUT == *$'\e[6n'* && $pass -lt 3 ]]; then zpty -n -w Z $'\e[20;1R'; OUT=${OUT//$'\e[6n'/}; sleep 1; else break; fi
   done
+  RAW_OUT=$OUT
   OUT=${OUT//$'\e'\[[0-9;?]#[A-Za-z]/}          # без цветов и управляющих кодов
 }
 send() { zpty -n -w Z "$1"; }
@@ -43,12 +44,17 @@ if (( $+builtins[fzf-tab-candidates-generate] )); then
 fi
 zpro_fixture() { print -r -- "$1"; }
 zpro_complete() { print -r -- "TAB_SELECTED=$1"; }
-compdef '_files' zpro_complete
+zpro_pick() { print -r -- "PICK=$#:$1"; }
+compdef '_files' zpro_complete zpro_pick
 ZSH_DANGER_PATTERNS+=('^zpro_fixture@@fixture')
 sudo() { [[ $1 == echo ]] && builtin echo "${@:2}"; }
 FIXTURES
 zpty -b Z "stty cols 200 rows 50 && cd ${(q)TMPD} && ZDOTDIR=${(q)TMPD} TERM=xterm-256color zsh -i"
 drain 4
+for attempt in 1 2; do
+  send 'print -l {1..55}'$'\r'; drain 1
+  [[ $RAW_OUT == *$'\n\e[A'* ]] && ok "под промптом свободна строка" || bad "нет нижнего отступа"
+done
 
 print -r -- "-- Tab дополняет имя файла через fzf-tab"
 touch "$TMPD/native-tab-example.txt"
@@ -60,6 +66,18 @@ if [[ ${ZSH_PRO_FZF_TAB_NATIVE:-1} == 1 ]]; then
 else
   [[ ! -e $TMPD/tab-backend ]] || bad "В резервном режиме вызван C-модуль"
 fi
+send $'cd\t'; drain 1
+[[ $OUT == *cdi* && $OUT != *('external command'|'builtin command'|'shell function'|'alias'|'parameter'|'%F{')* ]] \
+  && ok "Tab без заголовков категорий" || bad "Категории в Tab: ${OUT[1,350]}"
+send $'\e'; drain 0.5
+send $'\C-c'; drain 0.5
+touch "$TMPD"/pick-{a,b,c}.txt
+send $'zpro_pick pick-\t'; drain 1
+send $'\e[B\e[<65;10;25M\e[<35;10;24M\e[<64;10;25M'; drain 0.5
+send $'\r'; drain 0.5
+send $'\r'; drain 1
+[[ $OUT == *PICK=1:pick-b.txt* ]] && ok "Стрелка и колесо перемещают один указатель, Enter вставляет один пункт" \
+  || bad "Прокрутка Tab: ${OUT[1,350]}"
 if [[ $1 == --tab-only ]]; then
   zpty -d Z
   exit $(( FAILS != 0 ))

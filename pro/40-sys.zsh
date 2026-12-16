@@ -244,6 +244,11 @@ _port_listeners() {
 }
 _port_identity() {
   local line
+  if [[ $OSTYPE == darwin* ]]; then
+    line=$(LC_ALL=C command ps -p "$1" -o lstart=) || return 1
+    [[ -n ${line//[[:space:]]/} ]] && print -r -- "$line"
+    return
+  fi
   [[ -r /proc/$1/stat ]] || return 1
   line=$(</proc/$1/stat) || return 1
   local -a fields; fields=( ${=${line##*\) }} )
@@ -349,10 +354,12 @@ zshprof() { ZSH_PROFILE=1 zsh -i -c exit 2>&1 | head -${1:-25}; }     # что �
 # (через ZPRO_ON_START — после ~/.zshrc.local, иначе ZSH_NO_BRIEF=1 оттуда не срабатывал)
 _sys_login_brief() {
   if _is_ssh && [[ -z $ZSH_NO_BRIEF && -z $TMUX && -z $SYSBRIEF_SHOWN ]]; then
-    export SYSBRIEF_SHOWN=1
     if (( $+commands[timeout] )); then
       timeout -k 1 4 zsh -fc 'source "$1"; sysbrief' zsh "$ZSH_PLUGINS/pro/40-sys.zsh" 2>/dev/null || print -u2 'sysbrief: неполные данные'
+    else
+      sysbrief
     fi
+    export SYSBRIEF_SHOWN=1
   fi
   return 0
 }
