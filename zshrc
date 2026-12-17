@@ -234,8 +234,11 @@ if is-at-least 0.65 "$_zpro_fzf_version"; then
   zstyle ':fzf-tab:*' fzf-command _zpro_tab_menu
 fi
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always --icons $realpath 2>/dev/null || ls -1 --color=always $realpath'
-export ZSH_PRO_PREVIEW="$ZSH_PLUGINS/pro/helpers/preview.zsh"
-zstyle ':fzf-tab:complete:(nvim|vim|cat|bat|less):*' fzf-preview 'zsh -f "$ZSH_PRO_PREVIEW" "$realpath"'
+unset ZSH_PRO_PREVIEW
+if (( $+commands[zsh] )) && _zpro_trusted_path "$ZSH_PLUGINS/pro/helpers/preview.zsh"; then
+  export ZSH_PRO_PREVIEW="$ZSH_PLUGINS/pro/helpers/preview.zsh"
+  zstyle ':fzf-tab:complete:(nvim|vim|cat|bat|less):*' fzf-preview 'zsh -f "$ZSH_PRO_PREVIEW" "$realpath"'
+fi
 zstyle ':fzf-tab:complete:systemctl-*:*' fzf-preview 'SYSTEMD_COLORS=1 systemctl status $word 2>/dev/null'
 zstyle ':fzf-tab:*' switch-group ',' '.'
 
@@ -300,7 +303,11 @@ if command -v fzf >/dev/null; then
 --bind=ctrl-/:toggle-preview \
 --color=fg:#e5e9f0,bg:-1,hl:#81a1c1,fg+:#e5e9f0,bg+:#3b4252,hl+:#81a1c1 \
 --color=info:#eacb8a,prompt:#bf6069,pointer:#b48dac,marker:#a3be8b,spinner:#b48dac,header:#a3be8b,border:#5e81ac"
-  export FZF_CTRL_T_OPTS="--preview 'zsh -f \"\$ZSH_PRO_PREVIEW\" {}' --preview-window=right:55%:wrap"
+  if [[ -n $ZSH_PRO_PREVIEW ]]; then
+    export FZF_CTRL_T_OPTS="--preview 'zsh -f \"\$ZSH_PRO_PREVIEW\" {}' --preview-window=right:55%:wrap"
+  else
+    unset FZF_CTRL_T_OPTS
+  fi
   export FZF_ALT_C_OPTS="--preview 'ls -1 --color=always {}'"
   export FZF_CTRL_R_OPTS="--preview 'echo {}' --preview-window=down:3:wrap"
   unset _fd
@@ -473,7 +480,7 @@ _zpro_extract_here() {
 _zpro_select_path() {
   local kind=$1
   local -a preview
-  [[ $kind == f ]] && preview=(--preview 'zsh -f "$ZSH_PRO_PREVIEW" {}')
+  [[ $kind == f && -n $ZSH_PRO_PREVIEW ]] && preview=(--preview 'zsh -f "$ZSH_PRO_PREVIEW" {}')
   find . -name .git -prune -o -type "$kind" -print0 | fzf --read0 --print0 "${preview[@]}"
 }
 fcd() {

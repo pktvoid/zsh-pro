@@ -33,13 +33,15 @@ command mkdir .ssh
 command ln -s .ssh aliasdir
 for testfile in .env .env.prod .ENV .ssh/config aliasdir/config id_ed25519 'a key.pem' '.npmrc' 'secrets.yml'; do
   print -r -- 'blocked fixture' >| "$testfile"
-  [[ -z $(zsh -f "$ZSH_PRO_PREVIEW" "$testfile") ]]
+  shown=$(zsh -f "$ZSH_PRO_PREVIEW" "$testfile")
+  [[ -z $shown ]]
 done
 print -r -- '-----BEGIN OPENSSH PRIVATE KEY-----' > renamed
 command ln -s .env link
 command mkfifo pipe
 for testfile in renamed link pipe; do
-  [[ -z $(timeout 3 zsh -f "$ZSH_PRO_PREVIEW" "$testfile") ]]
+  shown=$(timeout 3 zsh -f "$ZSH_PRO_PREVIEW" "$testfile")
+  [[ -z $shown ]]
 done
 print -r -- 'visible' > 'file with spaces.txt'
 shown=$(zsh -f "$ZSH_PRO_PREVIEW" 'file with spaces.txt')

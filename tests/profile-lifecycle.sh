@@ -123,4 +123,4 @@ cp "$src/zshrc" "$minimal/.zshrc"
 printf '%s\n' 'ZSH_PRO_ALIASES=0' 'VISUAL=personal-editor' > "$minimal/.zshrc.pre"
 env -i HOME="$minimal" PATH="$minimal/bin" TERM=dumb /usr/bin/zsh -ic \
   '(( $+functions[zhelp] && !$+commands[starship] && !$+functions[guard] && !$+aliases[cp] )) &&
-   [[ -n $PROMPT && $VISUAL == personal-editor && $FZF_CTRL_T_OPTS == *"head -n 120 -- {}"* ]]'
+   [[ -n $PROMPT && $VISUAL == personal-editor && -z $ZSH_PRO_PREVIEW && -z $FZF_CTRL_T_OPTS ]]'

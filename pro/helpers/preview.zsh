@@ -17,9 +17,9 @@ if [[ -d $file ]]; then
 fi
 [[ -f $file && -r $file ]] || exit 0
 # Treat unlabelled private keys as sensitive as well.
-if LC_ALL=C command head -c 4096 -- "$file" | LC_ALL=C command grep -aEq -- '-----BEGIN .*PRIVATE KEY-----'; then
-  exit 0
-fi
+header=$(LC_ALL=C command head -c 4096 -- "$file") || exit 0
+[[ $header == *'-----BEGIN '*'PRIVATE KEY-----'* ]] && exit 0
+unset header
 for viewer in bat batcat; do
   if (( $+commands[$viewer] )); then
     command "$viewer" --paging=never --color=always --style=numbers --line-range=:120 -- "$file"
