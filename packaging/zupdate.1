@@ -1,0 +1,26 @@
+.TH ZUPDATE 1 "December 2026" "zsh-pro" "User Commands"
+.SH NAME
+zupdate \- check for a stable zsh-pro release or restore a profile
+.SH SYNOPSIS
+.B zupdate
+.RB [ \-\-check " | " \-\-rollback " | " \-\-help ]
+.SH DESCRIPTION
+Run as your regular user on Ubuntu 26.04 amd64.
+With no arguments, download a newer stable release, verify its GitHub
+attestation and package metadata, then install it using sudo.
+The update keeps the login shell and terminal appearance unchanged.
+Start a new shell to use the updated profile.
+.SH OPTIONS
+.TP
+.B \-\-check
+Show the installed package version and the latest stable GitHub release.
+Requires curl, jq and network access. No installation is performed.
+.TP
+.B \-\-rollback
+Restore the previous profile without using the network.
+The system packages and user preferences are unchanged.
+.TP
+.B \-\-help
+Show a short usage message.
+.SH SEE ALSO
+.BR zsh-pro-install (1)

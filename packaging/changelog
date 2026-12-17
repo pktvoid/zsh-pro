@@ -1,3 +1,12 @@
+zsh-pro (0.4.0) resolute; urgency=medium
+
+  * Add zupdate to check stable releases, verify upgrades and roll back
+    the active profile offline.
+  * Add a bilingual zconfig menu with atomic settings and two color themes.
+  * Check Debian metadata before installation and test upgrades from 0.3.7.
+
+ -- pktvoid <pktvoid@users.noreply.github.com>  Fri, 18 Dec 2026 01:59:00 +0300
+
 zsh-pro (0.3.7) resolute; urgency=medium
 
   * Add zdoctor for local profile checks and zprivate for history control.

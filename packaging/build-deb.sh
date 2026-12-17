@@ -20,6 +20,9 @@ cat > "$stage/usr/bin/zsh-pro-install" <<'WRAPPER'
 exec /bin/bash /usr/share/zsh-pro/install.sh "$@"
 WRAPPER
 chmod 755 "$stage/usr/bin/zsh-pro-install"
+sed -e 's/^mode=install$/mode=update/' -e "s/^version=@RELEASE_TAG@$/version=v$version/" \
+  packaging/install-release.sh > "$stage/usr/bin/zupdate"
+chmod 755 "$stage/usr/bin/zupdate"
 cat > "$stage/DEBIAN/control" <<CONTROL
 Package: zsh-pro
 Version: $version
@@ -37,6 +40,7 @@ payload="$stage/usr/share/zsh-pro"
 chmod 755 "$payload/install.sh"
 install -d "$stage/usr/share/man/man1"
 gzip -n -9 < packaging/zsh-pro-install.1 > "$stage/usr/share/man/man1/zsh-pro-install.1.gz"
+gzip -n -9 < packaging/zupdate.1 > "$stage/usr/share/man/man1/zupdate.1.gz"
 (cd "$payload" && find . -type f ! -name PAYLOAD.sha256 -print0 | sort -z | xargs -0 sha256sum > PAYLOAD.sha256)
 install -m644 packaging/copyright "$stage/usr/share/doc/zsh-pro/copyright"
 gzip -n -9 < packaging/changelog > "$stage/usr/share/doc/zsh-pro/changelog.gz"

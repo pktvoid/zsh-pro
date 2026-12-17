@@ -254,6 +254,7 @@ zwelcome() {
 _zpro_first_welcome() {
   emulate -L zsh
   [[ -o interactive && -t 0 && -t 1 && $TERM != dumb && -z $ZSH_NO_WELCOME ]] || return 0
+  if [[ $_zpro_prefs[welcome] == always ]]; then zwelcome; return; fi
   local state="${XDG_STATE_HOME:-$HOME/.local/state}/zsh-pro"
   [[ -e "$state/welcome-shown" ]] && return 0
   # Атомарный mkdir: из двух одновременно открытых вкладок рисует только одна.

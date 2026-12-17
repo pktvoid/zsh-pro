@@ -23,6 +23,16 @@ jobs:
         run: mkdir -p dist && bash packaging/inventory.sh > dist/components.cdx.json
       - run: bash tests/run.sh
         if: github.event_name != 'schedule'
+      - name: Upgrade from the published v0.3.7 package and roll back offline
+        if: github.event_name != 'schedule'
+        run: |
+          previous="$RUNNER_TEMP/previous.deb"
+          curl -q --retry 3 -fsSL -o "$previous" https://github.com/pktvoid/zsh-pro/releases/download/v0.3.7/zsh-pro_amd64.deb
+          echo "e5fe672f5b2825c69d9976e44200076923e7cbc04d67b0cf4e51d0cb0d71d965  $previous" | sha256sum -c -
+          docker run --rm --platform linux/amd64 --network none \
+            --mount "type=bind,src=$PWD,dst=/src,readonly" \
+            --mount "type=bind,src=$previous,dst=/previous.deb,readonly" \
+            ubuntu:26.04 bash /src/tests/upgrade.sh
       - name: Rebuild from clean staging and compare bytes
         if: github.event_name != 'schedule'
         run: |

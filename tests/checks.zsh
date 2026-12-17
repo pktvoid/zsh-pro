@@ -225,8 +225,14 @@ if (( $+commands[tmux] )); then
   tmux -L zsh-pro-margin resize-window -x "$edge"
   sleep .2
   tmux -L zsh-pro-margin resize-window -x 180
-  sleep .2
-  screen=$(tmux -L zsh-pro-margin capture-pane -p)
+  # A snapshot in the middle of a SIGWINCH redraw can be completely blank.
+  # Wait for the end of the command to be visible before counting prompts.
+  for pass in {1..50}; do
+    sleep .1
+    screen=$(tmux -L zsh-pro-margin capture-pane -p)
+    [[ $screen == *"/resize-result"* ]] && break
+  done
+  [[ $screen == *"/resize-result"* ]] || bad "после переноса исчезла строка ввода"
   prompts=$(prompt_count <<< "$screen")
   want 1 "$prompts" "нет повторов после переноса точно на границе строки"
   tmux -L zsh-pro-margin send-keys Enter

@@ -6,24 +6,40 @@ A Zsh terminal setup for Ubuntu 26.04 LTS (amd64), with a Starship prompt, searc
 
 ![The WELCOME ZSH - PRO pixel banner, raccoon and system summary in a translucent Ubuntu terminal](docs/images/ubuntu-ptyxis.png)
 
-[Version 0.3.7](https://github.com/pktvoid/zsh-pro/releases/tag/v0.3.7) adds local diagnostics, temporary history controls and filtering for sensitive file previews. [Release roadmap](https://github.com/pktvoid/zsh-pro/blob/main/ROADMAP.md).
+[Version 0.4.0](https://github.com/pktvoid/zsh-pro/releases/tag/v0.4.0) adds verified updates with `zupdate` and an interactive settings menu with `zconfig`. [Release roadmap](https://github.com/pktvoid/zsh-pro/blob/main/ROADMAP.md).
 
 ## Install on Ubuntu with one command
 
 Paste this line into Bash as your **normal user**. It downloads and verifies the Debian package, installs the bundle, configures your account and opens Zsh.
 
 ```bash
-(d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.7/install-release.sh && echo 'ced109e2c54dd017b9fcc6f8818770e5683326cff07fe2ab61a9fbcbbb9a8ec4  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
+(d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.4.0/install-release.sh && echo '16c79a105993a8f4fe1a22881ceffd35a7dc4a6a561ef75eeac5b113927db945  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 ```
 
 The initial download and Sigstore trust-root retrieval need internet access. Each [release](https://github.com/pktvoid/zsh-pro/releases) includes a SHA-256 checksum. The package puts the installer in `/usr/share/zsh-pro`; running `zsh-pro-install` selects the account to configure. The default language is Russian. For English, replace `bash install-release.sh` in the command above with `bash install-release.sh --lang=en`.
+
+## Updates and settings
+
+**Coming from 0.3.7 or earlier?** Run the installation command above once. The DEB provides `zupdate` starting with 0.4.0. After that, run these commands as your regular user.
+
+| Command | Result |
+| --- | --- |
+| `zupdate --check` | Compare the installed DEB with the latest stable GitHub release. Requires curl, jq and a network connection. |
+| `zupdate` | Download a newer package, verify its GitHub attestation, version, name and architecture before sudo, then update this account without changing the login shell or appearance. |
+| `zupdate --rollback` | Restore the previous profile offline. System packages and personal settings stay in place. |
+| `zconfig` | Edit language, theme, welcome screen, suggestions, command guard, project history and bottom margin. |
+| `zconfig --show` | Print saved preferences without opening the menu. |
+
+Use ↑ ↓ to move and ← → or Enter to change a setting. Press **s** to save or **q** to cancel. Reset changes the menu values until you save. Disabling the command guard requires confirmation. Run `exec zsh` after saving, upgrading or rolling back. If a package upgrade completed but profile setup was interrupted, run `zsh-pro-install --no-root --no-appearance --no-chsh` to finish.
+
+Nord and Amber change fzf colors, command highlighting and suggestion colors. Welcome can run once, on every start or never. The menu stores preferences atomically in `~/.zsh/zsh-pro-vendor/language`, with the language code on the first line for compatibility. It leaves `.zshrc.local` untouched. Personal startup overrides can change the effective settings.
 
 ## Offline installation and updates
 
 On a trusted connected machine, run `gh attestation trusted-root > trusted-root.jsonl`. Transfer this root over a trusted channel, and copy the release package and `provenance.jsonl` to the offline machine. With a recent GitHub CLI installed, run:
 
 ```bash
-gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.3.7 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
+gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.4.0 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
 ```
 
 ### Install from source

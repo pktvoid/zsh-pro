@@ -120,7 +120,7 @@ else
   (cd "$HERE" && "${checksum[@]}" -c SOURCE.sha256 >/dev/null &&
     diff -q <(printf '%s\n' apt/90zsh-pro-output fonts/install-windows.ps1 fonts/JetBrainsMono/SHA256SUMS install.sh profile.sh profile-entry.zsh pro/*.zsh pro/helpers/*.zsh ptyxis/zsh-pro-vs-dark.palette starship.toml tmux.conf vendor/plugins/SHA256SUMS vendor/ubuntu-26.04-amd64/SHA256SUMS zshrc | LC_ALL=C sort) <(cut -c67- SOURCE.sha256 | LC_ALL=C sort) >/dev/null) || die "Повреждён манифест исходного дерева" "Source manifest verification failed"
 fi
-for f in profile.sh zshrc starship.toml tmux.conf pro/helpers/preview.zsh pro/{00-core,05-doctor,10-guard,20-history,30-dirs,40-sys,45-welcome,50-work,60-clip,90-palette}.zsh fonts/install-windows.ps1 apt/90zsh-pro-output ptyxis/zsh-pro-vs-dark.palette; do
+for f in profile.sh zshrc starship.toml tmux.conf pro/helpers/preview.zsh pro/{00-core,05-doctor,06-config,10-guard,20-history,30-dirs,40-sys,45-welcome,50-work,60-clip,90-palette}.zsh fonts/install-windows.ps1 apt/90zsh-pro-output ptyxis/zsh-pro-vs-dark.palette; do
   [[ -s "$HERE/$f" ]] || die "В репозитории отсутствует $f" "Missing repository file: $f"
 done
 

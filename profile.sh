@@ -257,6 +257,9 @@ profile_action() (
   if [[ -n $requested_lang ]]; then
     pending=$(mktemp "$base/.language.XXXXXXXX")
     printf '%s\n' "$lang" > "$pending"
+    if [[ -f $base/language && ! -L $base/language && -O $base/language ]]; then
+      tail -n +2 "$base/language" >> "$pending"
+    fi
     replace_path "$pending" "$base/language"
     pending=""
   fi

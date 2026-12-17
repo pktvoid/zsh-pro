@@ -36,13 +36,53 @@ if (( EUID == 0 )); then
 fi
 _zpro_trusted_path "${ZDOTDIR:-$HOME}/.zshrc.pre" && source "${ZDOTDIR:-$HOME}/.zshrc.pre"
 
-typeset -g _zpro_lang=${ZSH_PRO_LANG:-}
+# Keep the first line compatible with earlier installers and zlang.
 _zpro_language_file="$HOME/.zsh/zsh-pro-vendor/language"
-if [[ -z $_zpro_lang && -f $_zpro_language_file && ! -L $_zpro_language_file && -O $_zpro_language_file ]] &&
-   _zpro_trusted_path "$_zpro_language_file"; then
-  IFS= read -r _zpro_lang < "$_zpro_language_file"
-fi
+typeset -gA _zpro_prefs
+_zpro_defaults() {
+  _zpro_prefs=(language ru theme nord welcome once suggestions 1 guard 1 history 1 margin 2)
+}
+_zpro_read_prefs() {
+  emulate -L zsh
+  _zpro_defaults
+  local file=$_zpro_language_file line
+  [[ -f $file && ! -L $file && -O $file ]] && _zpro_trusted_path "$file" || return 0
+  {
+    IFS= read -r line && [[ $line == en ]] && _zpro_prefs[language]=en
+    while IFS= read -r line; do
+      case $line in
+        theme=nord|theme=amber|welcome=once|welcome=always|welcome=off|suggestions=[01]|guard=[01]|history=[01]|margin=[0-5])
+          _zpro_prefs[${line%%=*}]=${line#*=} ;;
+      esac
+    done
+  } < "$file"
+}
+_zpro_save_prefs() {
+  emulate -L zsh
+  local dir=${_zpro_language_file:h} tmp key
+  command mkdir -p -m 700 -- "$dir" && _zpro_trusted_path "$dir" || return 1
+  [[ ! -L $_zpro_language_file && ( ! -e $_zpro_language_file ||
+     ( -f $_zpro_language_file && -O $_zpro_language_file ) ) ]] || return 1
+  tmp=$(command mktemp "$dir/.language.XXXXXXXX") || return 1
+  {
+    {
+      print -r -- "$_zpro_prefs[language]" || return 1
+      for key in theme welcome suggestions guard history margin; do
+        print -r -- "$key=$_zpro_prefs[$key]" || return 1
+      done
+    } >| "$tmp" || return 1
+    command mv -f -- "$tmp" "$_zpro_language_file" || return 1
+  } always {
+    [[ ! -e $tmp ]] || command rm -f -- "$tmp"
+  }
+}
+_zpro_read_prefs
+typeset -g _zpro_lang=${ZSH_PRO_LANG:-$_zpro_prefs[language]}
 [[ $_zpro_lang == en ]] || _zpro_lang=ru
+[[ $_zpro_prefs[guard] == 0 ]] && ZSH_GUARD_OFF=1
+[[ $_zpro_prefs[welcome] == off ]] && ZSH_NO_WELCOME=1
+: ${ZSH_PRO_BOTTOM_MARGIN:=$_zpro_prefs[margin]}
+: ${ZSH_PROJECT_HISTORY:=$_zpro_prefs[history]}
 # The final two arguments are literal messages in Russian and English.
 _zpro_print() {
   local msg=${argv[-2]}
@@ -56,14 +96,7 @@ zlang() {
     ru|en) ;;
     *) print -u2 'zlang [ru|en]'; return 2 ;;
   esac
-  local dir=${_zpro_language_file:h} tmp
-  command mkdir -p -m 700 -- "$dir" && _zpro_trusted_path "$dir" || return 1
-  [[ ! -d $_zpro_language_file ]] || return 1
-  tmp=$(command mktemp "$dir/.language.XXXXXXXX") || return 1
-  if ! print -r -- "$1" >| "$tmp" || ! command mv -f -- "$tmp" "$_zpro_language_file"; then
-    command rm -f -- "$tmp"
-    return 1
-  fi
+  ( _zpro_read_prefs; _zpro_prefs[language]=$1; _zpro_save_prefs ) || return 1
   unset ZSH_PRO_LANG
   if [[ $1 == en ]]; then print 'English saved. Open a new terminal or run  exec zsh'
   else print 'Выбран русский язык. Открой новый терминал или выполни  exec zsh'; fi
@@ -203,7 +236,9 @@ unset _zpro_fzf_bin
 _load() { _zpro_trusted_path "$ZSH_PLUGINS/$1/$2" && source "$ZSH_PLUGINS/$1/$2"; }
 
 _load fzf-tab                    fzf-tab.plugin.zsh
-_load zsh-autosuggestions        zsh-autosuggestions.zsh
+if [[ $_zpro_prefs[suggestions] == 1 ]]; then
+  _load zsh-autosuggestions zsh-autosuggestions.zsh
+fi
 _load zsh-history-substring-search zsh-history-substring-search.zsh
 _load zsh-autopair                 autopair.zsh        # авто-закрытие скобок и кавычек
 
@@ -248,6 +283,11 @@ ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=red,bold'
 ZSH_HIGHLIGHT_STYLES[command]='fg=green'
 ZSH_HIGHLIGHT_STYLES[alias]='fg=cyan'
 ZSH_HIGHLIGHT_STYLES[path]='underline'
+if [[ $_zpro_prefs[theme] == amber ]]; then
+  ZSH_HIGHLIGHT_STYLES[command]='fg=215,bold'
+  ZSH_HIGHLIGHT_STYLES[alias]='fg=179'
+  ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=138'
+fi
 
 # ───────────────────────── 6. КЛАВИШИ ───────────────────────────
 bindkey -e                                           # emacs-стиль (Ctrl+A/E/W/K/U)
@@ -303,6 +343,9 @@ if command -v fzf >/dev/null; then
 --bind=ctrl-/:toggle-preview \
 --color=fg:#e5e9f0,bg:-1,hl:#81a1c1,fg+:#e5e9f0,bg+:#3b4252,hl+:#81a1c1 \
 --color=info:#eacb8a,prompt:#bf6069,pointer:#b48dac,marker:#a3be8b,spinner:#b48dac,header:#a3be8b,border:#5e81ac"
+  if [[ $_zpro_prefs[theme] == amber ]]; then
+    FZF_DEFAULT_OPTS+=" --color=fg:#fff1d6,hl:#ffbb69,fg+:#fff6e6,bg+:#4a3428,hl+:#ffd68b,info:#f5bf83,prompt:#ff975c,pointer:#ffbb69,marker:#e8c77d,spinner:#ff9966,header:#e8c77d,border:#b5764c"
+  fi
   if [[ -n $ZSH_PRO_PREVIEW ]]; then
     export FZF_CTRL_T_OPTS="--preview 'zsh -f \"\$ZSH_PRO_PREVIEW\" {}' --preview-window=right:55%:wrap"
   else
@@ -646,6 +689,7 @@ ${b}Work${r}      note "…" / notes · remind 10m "…" · notifications for co
 ${b}Clipboard${r} cmd | clip (also over SSH) · copypath · copylast · Ctrl+X Y copy line
 ${b}Speed${r}     zshtime · zshprof
 ${b}Language${r}  zlang en / zlang ru · restart with exec zsh
+${c}zconfig${r}   Edit settings · zupdate --check · zupdate · zupdate --rollback
 ${b}Global aliases (ZSH_GLOBAL_ALIASES=1)${r}  ps aux G nginx  |  cmd L  |  cmd W  |  curl url J
 EOF
     return
@@ -692,6 +736,7 @@ ${b}Работа${r}   ${c}note "…"${r}/${c}notes${r} заметки · ${c}re
 ${b}Буфер${r}    ${c}cmd | clip${r} (и по SSH) · ${c}copypath${r} · ${c}copylast${r} · ${c}Ctrl+X Y${r} копировать строку
 ${b}Скорость${r} ${c}zshtime${r} · ${c}zshprof${r}
 ${b}Язык${r}     zlang ru / zlang en · перезапуск через exec zsh
+${c}zconfig${r}   Настройки · zupdate --check · zupdate · zupdate --rollback
 ${b}Глобальные алиасы (ZSH_GLOBAL_ALIASES=1)${r}: ps aux ${c}G${r} nginx  |  cmd ${c}L${r}  |  cmd ${c}W${r}  |  curl url ${c}J${r}
 EOF
 }
