@@ -1,12 +1,12 @@
 zsh-pro — терминал «как у тимлида»
 =====================================
 
-Версия 0.3.4 добавляет русский и английский интерфейсы и настраиваемый отступ снизу.
+Версия 0.3.5 добавляет русский и английский интерфейсы и настраиваемый отступ снизу.
 Включены четыре пакета Perl из версии 0.3.3 по бюллетеню Ubuntu USN-9806-1.
 Полная установка обновляет и старую версию Perl в системе. Режим --profile-only оставляет системные пакеты без изменений.
 
-Установка v0.3.4 на Ubuntu 26.04 amd64 (запусти в Bash от своего пользователя):
-    (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.4/install-release.sh && echo '39a4e7e1419557d7ae27b28cc76d40ad181621a5db9c3c812d0fd04caf9596a0  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
+Установка v0.3.5 на Ubuntu 26.04 amd64 (запусти в Bash от своего пользователя):
+    (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.5/install-release.sh && echo '0acce504239518f7a03f0dfbc1b186bc5eda7c885d6f3e56ac534b7c18584ecd  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 
 Сборка и установка из исходников на чистой Ubuntu 26.04 amd64:
     # Открой каталог доверенной копии проекта, где находятся install.sh и папка vendor.

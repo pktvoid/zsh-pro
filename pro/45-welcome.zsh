@@ -104,6 +104,8 @@ zwelcome() {
   [[ -n $memory ]] && rows+=("Memory: $memory")
 
   local -i width=${COLUMNS:-80} pad=4 gap=6
+  # With no PTY, zsh can report zero columns and truncate every field.
+  (( width > 0 )) || width=80
   (( width < 24 )) && pad=$(( width / 8 ))
   local -i art_width=${#logo[1]} available=$(( width-pad-1 ))
   local -i side_by_side=$(( available >= art_width+gap+24 ))

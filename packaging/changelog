@@ -1,4 +1,4 @@
-zsh-pro (0.3.4) resolute; urgency=medium
+zsh-pro (0.3.5) resolute; urgency=medium
 
   * Add English and Russian installer and shell messages with a saved
     per-account language preference.

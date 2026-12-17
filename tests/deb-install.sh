@@ -83,10 +83,10 @@ export XDG_STATE_HOME=/tmp/welcome-state
 zsh-pro-install --help --lang=en | grep -F 'Usage:'
 zsh-pro-install --lang=ru --help | grep -F 'Использование:'
 if zsh-pro-install --lang=xx --help; then exit 1; fi
-ZSH_PRO_LANG=en zsh -ic 'zhelp; guard test "git push --force"; guard; zpalette; sysbrief; zwelcome' 2>&1 |
+ZSH_PRO_LANG=en zsh -ic 'zhelp; guard test "git push --force"; guard; zpalette; sysbrief; COLUMNS=0; zwelcome' 2>&1 |
   sed -E 's/\x1B\[[0-9;]*m//g' >/tmp/english-ui
 for label in 'ZSH QUICK REFERENCE' 'overwrites remote history' 'guard: enabled' 'copy current path' 'uptime' 'Kernel:'; do
-  grep -F "$label" /tmp/english-ui
+  grep -F "$label" /tmp/english-ui || { tail -n 25 /tmp/english-ui >&2; exit 1; }
 done
 if grep -E '[А-Яа-яЁё]' /tmp/english-ui; then exit 1; fi
 zsh -ic 'zlang en'
