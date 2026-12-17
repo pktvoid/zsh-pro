@@ -854,9 +854,14 @@ if (( $+functions[prompt_starship_precmd] )) && [[ -o zle && -t 2 && -n ${termin
       # last cell (pending wrap) or already on a separate blank row.
       if (( cells && (cells % _zpro_width == 0 || cells % COLUMNS == 0 || (cells + 1) % COLUMNS == 0) )); then
         local column=$(command tmux display-message -t "$TMUX_PANE" -p '#{cursor_x}' 2>/dev/null)
-        if [[ $column == "$COLUMNS" ]] && (( cells % COLUMNS == 0 )); then
+        # A pending wrap belongs to the last printed row on both sides of
+        # the resize. Do not shift up on shrink or down again on expansion.
+        if (( cells % COLUMNS == 0 )) && [[ $column == "$COLUMNS" ]]; then
           (( --delta ))
-        elif [[ $column == 0 ]] && (( cells % COLUMNS != 0 )); then
+        fi
+        if (( cells % _zpro_width == 0 )) && [[ $column == 0 || $column == "$(( cells % COLUMNS ))" ]]; then
+          (( ++delta ))
+        elif (( (cells + 1) % COLUMNS == 0 )) && [[ $column == 0 ]]; then
           (( ++delta ))
         fi
       fi
