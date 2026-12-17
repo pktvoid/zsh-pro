@@ -62,8 +62,10 @@ _hist_is_secret() {
   words=( ${(z)line} )
   for w in "$words[@]"; do
     w=${(Q)w}
-    if [[ $last == (--password|--passwd|--token|--api-key|--secret) && -n $w ]]; then return 0; fi
-    last=${(L)w}
+    w=${(L)w}
+    if [[ $last == (--password|--passwd|--pass|--token|--api-key|--apikey|--secret) && -n $w ]]; then return 0; fi
+    [[ $w == (--password|--passwd|--pass|--token|--api-key|--apikey|--secret)=?* ]] && return 0
+    last=$w
   done
   for re in "${ZSH_SECRET_PATTERNS[@]}";    do [[ $line =~ $re ]] && return 0; done
   for re in "${ZSH_SECRET_PATTERNS_CI[@]}"; do [[ $lc   =~ $re ]] && return 0; done

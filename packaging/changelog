@@ -1,3 +1,12 @@
+zsh-pro (0.3.6) resolute; urgency=medium
+
+  * Fix completion matching and candidate handling in fzf-tab and its C module.
+  * Protect shell history and improve profile backup and recovery.
+  * Bundle a private fzf 0.76.0 and inventory its Go dependencies.
+  * Include libpython3.14 for offline upgrades and fix installer dry runs.
+
+ -- pktvoid <pktvoid@users.noreply.github.com>  Fri, 18 Dec 2026 01:05:00 +0300
+
 zsh-pro (0.3.5) resolute; urgency=medium
 
   * Add English and Russian installer and shell messages with a saved

@@ -10,8 +10,9 @@ printf 'Привет\0\n' > input
 cat > inner <<'SH'
 #!/bin/sh
 sleep 0.3
-SSH_CONNECTION=fixture zsh -ic 'clip "$CLIP_FIXTURE"'
+SSH_CONNECTION=fixture zsh -ic 'clip "$CLIP_FIXTURE"' || exit 1
 sleep 0.3
+touch "$CLIP_TMP/finished"
 SH
 cat > outer <<'SH'
 #!/bin/sh
@@ -20,7 +21,14 @@ exec tmux -L "clip-inner-$$" -f /src/tmux.conf new-session "$CLIP_TMP/inner"
 SH
 chmod +x inner outer
 # Keep stdin open while the pseudo-terminal is attached.
-sleep 3 | timeout 12 script -qec "tmux -L clip-outer-$$ -f /src/tmux.conf new-session '$tmp/outer'" /dev/null > wire
+wait_for_clip() {
+  for ((i=0; i<550; i++)); do
+    [[ ! -f $tmp/finished ]] || return 0
+    sleep .1
+  done
+  return 1
+}
+wait_for_clip | timeout 60 script -qec "tmux -L clip-outer-$$ -f /src/tmux.conf new-session '$tmp/outer'" /dev/null > wire
 encoded=$(base64 -w0 input)
 grep -aFq -- "$encoded" wire
 head -c 65537 /dev/zero > input

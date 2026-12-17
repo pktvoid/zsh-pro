@@ -109,29 +109,6 @@ Filename: ./fd-find.deb
 Size: 1218062
 SHA256: cad0c40ef4b8beb4250fb4d7fa9cbe458f0c9d2994163a5e255e9be016023f2b
 
-Package: fzf
-Version: 0.67.0-1
-Architecture: amd64
-Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
-Original-Maintainer: Debian Go Packaging Team <team+pkg-go@tracker.debian.org>
-Installed-Size: 4709
-Depends: libc6 (>= 2.34)
-Built-Using: golang-1.25 (= 1.25.0-0ubuntu1), golang-github-charlievieth-fastwalk (= 1.0.14-1), golang-github-junegunn-go-shellwords (= 0.0~git20240813.a62c48c-2), golang-github-mattn-go-isatty (= 0.0.20-1), golang-github-rivo-uniseg (= 0.4.7-1), golang-golang-x-sys (= 0.38.0-1), golang-golang-x-term (= 0.35.0-1)
-Static-Built-Using: golang-1.25 (= 1.25.0-0ubuntu1), golang-github-charlievieth-fastwalk (= 1.0.14-1), golang-github-junegunn-go-shellwords (= 0.0~git20240813.a62c48c-2), golang-github-mattn-go-isatty (= 0.0.20-1), golang-github-rivo-uniseg (= 0.4.7-1), golang-golang-x-sys (= 0.38.0-1), golang-golang-x-term (= 0.35.0-1)
-Section: utils
-Priority: optional
-Homepage: https://github.com/junegunn/fzf
-Description: general-purpose command-line fuzzy finder
- It's an interactive Unix filter for command-line that can be used with
- any list; files, command history, processes, hostnames, bookmarks, git
- commits, etc.
- .
- Refer /usr/share/doc/fzf/README.Debian for quick instructions on how to
- add keybindings for Bash, Zsh, Fish to call fzf.
-Filename: ./fzf.deb
-Size: 1652680
-SHA256: ce101eefa71b357c777a3fc53fc08ff61133333d8eca58609b42efdd3bb070fc
-
 Package: git-man
 Source: git
 Version: 1:2.53.0-1ubuntu1.2
@@ -1034,6 +1011,29 @@ Original-Maintainer: Matthias Klose <doko@debian.org>
 Filename: ./libpython3-stdlib.deb
 Size: 8476
 SHA256: 75d0c4c28732f8e08d5da25a47676dbe923e4b15a8f7a77110ab370325889df5
+
+Package: libpython3.14
+Source: python3.14
+Version: 3.14.4-1ubuntu0.2
+Architecture: amd64
+Maintainer: Ubuntu Core Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 8131
+Depends: libpython3.14-stdlib (= 3.14.4-1ubuntu0.2), libc6 (>= 2.38), libexpat1 (>= 2.7.2), zlib1g (>= 1:1.2.0)
+Replaces: libpython3.14
+Section: libs
+Priority: optional
+Multi-Arch: same
+Description: Shared Python runtime library (version 3.14)
+ Python is a high-level, interactive, object-oriented language. Its 3.14 version
+ includes an extensive class library with lots of goodies for
+ network programming, system administration, sounds and graphics.
+ .
+ This package contains the shared runtime library, normally not needed
+ for programs using the statically linked interpreter.
+Original-Maintainer: Matthias Klose <doko@debian.org>
+Filename: ./libpython3.14.deb
+Size: 2579290
+SHA256: 76c12c7936d7a2e898f972b8b40ec74f3b58f1a534e67e256e1aa9d28c6c43d8
 
 Package: libpython3.14-minimal
 Source: python3.14

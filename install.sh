@@ -106,7 +106,7 @@ verify_bundle() (
 )
 
 plugin_src="$HERE/vendor/plugins"
-plugin_names=(fzf-tab zsh-autopair zsh-autosuggestions zsh-completions zsh-history-substring-search zsh-syntax-highlighting)
+plugin_names=(fzf-linux-amd64 fzf-tab zsh-autopair zsh-autosuggestions zsh-completions zsh-history-substring-search zsh-syntax-highlighting)
 for name in "${plugin_names[@]}"; do
   [[ -s "$plugin_src/$name.tar.gz" ]] || die "Отсутствует архив $name в $plugin_src" "Missing archive $name in $plugin_src"
 done
@@ -156,10 +156,10 @@ install_debs() (
     -o Dir::Etc::sourceparts=- -o "Dir::State::lists=$work/lists"
     -o "Dir::Cache::archives=$work/cache" -o Dir::Cache::pkgcache= -o Dir::Cache::srcpkgcache=)
   $SUDO apt-get "${opts[@]}" -o APT::Update::Error-Mode=any -q update
-  # Git требует Perl без указания версии. Запрашиваем его явно, чтобы APT
-  # обновил и уже установленный Perl до версии с исправлениями безопасности.
+  # Явные цели обновляют и уже установленные зависимости, если в комплекте
+  # есть более новая версия. fzf находится в самом профиле.
   $SUDO apt-get "${opts[@]}" --no-install-recommends --no-remove -y install \
-    zsh git perl curl fzf bat fd-find ripgrep zoxide unzip jq grc tmux eza starship
+    zsh git perl curl python3.14 libexpat1 bat fd-find ripgrep zoxide unzip jq grc tmux eza starship
 )
 
 os_id= os_version=
@@ -203,6 +203,12 @@ set_ptyxis_pair() {
   local schema=$1 old second
   old=$(gsettings get "$schema" "$2") || return 1
   second=$(gsettings get "$schema" "$4") || return 1
+  # The first key in both supported pairs is a GVariant string. The second
+  # is either a boolean or the double used by Ptyxis for opacity.
+  local expected=$5
+  if [[ $4 == opacity ]]; then expected=$(LC_ALL=C printf '%.17g' "$5") || return 1; fi
+  save_setting gsettings "$schema" "$2" "$old" "'$3'" pending || return 1
+  save_setting gsettings "$schema" "$4" "$second" "$expected" pending || return 1
   gsettings set "$schema" "$2" "$3" || return 1
   if ! gsettings set "$schema" "$4" "$5"; then
     gsettings set "$schema" "$2" "$old" || message "Не удалось восстановить $schema $2" "Could not restore $schema $2" >&2
@@ -210,7 +216,7 @@ set_ptyxis_pair() {
   fi
   local actual1 actual2
   actual1=$(gsettings get "$schema" "$2") && actual2=$(gsettings get "$schema" "$4") || return 1
-  save_setting gsettings "$schema" "$2" "$old" "$actual1"
+  save_setting gsettings "$schema" "$2" "$old" "$actual1" || return 1
   save_setting gsettings "$schema" "$4" "$second" "$actual2"
 }
 install_terminal_font() {
@@ -288,6 +294,8 @@ if [[ $CHANGE_SHELL == yes ]]; then
   login_shell=$(account_shell "$(id -un)") || die "Не удалось определить оболочку пользователя" "Could not determine the login shell"
   if [[ ${login_shell##*/} != zsh ]]; then
     if ! grep -qx "$ZSH_BIN" /etc/shells; then message "Системный Zsh отсутствует в /etc/shells" "System zsh is missing from /etc/shells" >&2
+    elif ! save_setting shell "$(id -un)" shell "$login_shell" "$ZSH_BIN" pending; then
+      die "Не удалось записать прежнюю оболочку" "Could not record the previous login shell"
     elif change_login_shell "$ZSH_BIN"; then save_setting shell "$(id -un)" shell "$login_shell" "$ZSH_BIN"
     else message "Сменить оболочку вручную: chsh -s $ZSH_BIN" "Change your shell manually with chsh -s $ZSH_BIN"; fi
   fi

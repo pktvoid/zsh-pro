@@ -185,7 +185,8 @@ if (( $+commands[tmux] )); then
     tmux -L zsh-pro-margin send-keys -l "print -l {1..30}; touch ${(q)ready}"
     tmux -L zsh-pro-margin send-keys Enter
     gap=""
-    for pass in {1..100}; do
+    # A cold shell may still be loading the completion cache under emulation.
+    for pass in {1..300}; do
       sleep .1
       [[ -e $ready ]] || continue
       position=$(tmux -L zsh-pro-margin display-message -p '#{pane_height} #{cursor_y} #{cursor_x}')
@@ -199,7 +200,13 @@ if (( $+commands[tmux] )); then
   for phase in ожидание ввод; do
     if [[ $phase == ввод ]]; then
       tmux -L zsh-pro-margin send-keys -l "print -r -- 'resize keeps the complete command' > ${(q)T}/resize-result"
-      sleep .2
+      # Wait for ZLE to finish drawing the input before sending SIGWINCH.
+      for pass in {1..100}; do
+        screen=$(tmux -L zsh-pro-margin capture-pane -pJ)
+        [[ $screen == *"/resize-result"* ]] && break
+        sleep .1
+      done
+      [[ $screen == *"/resize-result"* ]] || bad "tmux не показал команду до изменения ширины"
     fi
     for geometry in 44x18 120x28 52x16 100x20; do
       tmux -L zsh-pro-margin resize-window -x "${geometry%x*}" -y "${geometry#*x}"

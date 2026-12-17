@@ -6,14 +6,14 @@ A Zsh terminal setup for Ubuntu 26.04 LTS (amd64), with a Starship prompt, searc
 
 ![The WELCOME ZSH - PRO pixel banner, raccoon and system summary in a translucent Ubuntu terminal](docs/images/ubuntu-ptyxis.png)
 
-[Version 0.3.5](https://github.com/pktvoid/zsh-pro/releases/tag/v0.3.5) adds English and Russian interfaces and a configurable bottom margin. It includes the [Perl security update](https://ubuntu.com/security/notices/USN-9806-1) from 0.3.3.
+[Version 0.3.6](https://github.com/pktvoid/zsh-pro/releases/tag/v0.3.6) fixes tab completion and profile recovery, improves shell history protection and bundles a private copy of fzf 0.76.0. It also includes libpython3.14 for offline upgrades.
 
 ## Install on Ubuntu with one command
 
 Paste this line into Bash as your **normal user**. It downloads and verifies the Debian package, installs the bundle, configures your account and opens Zsh.
 
 ```bash
-(d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.5/install-release.sh && echo '0acce504239518f7a03f0dfbc1b186bc5eda7c885d6f3e56ac534b7c18584ecd  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
+(d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.6/install-release.sh && echo '7374041a86e4e6d079a539cb289a9f6e650f33d7e6544a6b71392d7443e6c129  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 ```
 
 The initial download and Sigstore trust-root retrieval need internet access. Each [release](https://github.com/pktvoid/zsh-pro/releases) includes a SHA-256 checksum. The package puts the installer in `/usr/share/zsh-pro`; running `zsh-pro-install` selects the account to configure. The default language is Russian. For English, replace `bash install-release.sh` in the command above with `bash install-release.sh --lang=en`.
@@ -23,7 +23,7 @@ The initial download and Sigstore trust-root retrieval need internet access. Eac
 On a trusted connected machine, run `gh attestation trusted-root > trusted-root.jsonl`. Transfer this root over a trusted channel, and copy the release package and `provenance.jsonl` to the offline machine. With a recent GitHub CLI installed, run:
 
 ```bash
-gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.3.5 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
+gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.3.6 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
 ```
 
 ### Install from source
@@ -46,17 +46,21 @@ To install a trusted local build on Ubuntu 26.04 amd64, run the following from t
 sha256sum -c zsh-pro_amd64.deb.sha256 && sudo dpkg -i ./zsh-pro_amd64.deb && zsh-pro-install --no-root && exec zsh
 ```
 
+The source checkout’s release wrapper handles --help and --dry-run before downloading files or invoking sudo. Use the installed zsh-pro-install command for profile maintenance.
+
 Use `--dry-run` to see destinations and space, `--no-appearance` for servers and `--no-chsh` to keep your login shell. A checkout can install a profile with `--profile-only` when dependencies are already installed. Privileged setup uses the verified system package. A profile update keeps the preceding generation for `--rollback`. Use `--prune` to remove older managed generations and `--uninstall` to restore files replaced by the profile. APT dependencies stay installed. Personal startup options go in `.zshrc.pre` under ZDOTDIR (default HOME), and interactive overrides in `.zshrc.local`. Set `ZSH_PRO_ALIASES=0` in the early file to keep standard command names. The optional modules share `00-core.zsh` and use Zsh’s datetime and system modules. Launch `zsh -f` for recovery. `devsetup undo git` and `devsetup undo ssh` restore settings still owned by those commands.
 
-Use `serve [port]` for loopback HTTP and `serve --lan [port]` for LAN access. `extract archive` uses the working directory. `extract --safe archive` validates supported tar/ZIP members and unpacks into a new private directory. Use `ZSH_PROJECT_HISTORY=0` to disable the project index, `ZSH_HISTORY_PRIVATE_DIRS=(...)` to exclude directories and `ZSH_HISTORY_STRICT=1` to omit recognized secrets from session history as well as disk. The filter uses patterns and cannot recognize every credential. Set `ZSH_OSC52=0` to disable terminal clipboard transfers. OSC 52 accepts at most 64 KiB per request.
+Use `serve [port]` for loopback HTTP and `serve --lan [port]` for LAN access. `extract archive` uses the working directory. `extract --safe archive` validates supported tar/ZIP members and unpacks into a new private directory. Use `ZSH_PROJECT_HISTORY=0` to disable the project index, `ZSH_HISTORY_PRIVATE_DIRS=(...)` to exclude directories and `ZSH_HISTORY_STRICT=1` to omit recognized secrets from session history as well as disk. The filter uses patterns and cannot recognize every credential. Keep secrets out of command lines. The note command requires private permissions on both the notes directory (700) and existing monthly files (600). Set `ZSH_OSC52=0` to disable terminal clipboard transfers. OSC 52 accepts at most 64 KiB per request.
 
 Run the installer as your **normal user**. It uses `sudo` to install system packages and configure APT. Use `--root` if you also want the Zsh profile for root.
 
 | Platform | What the installer supplies |
 | --- | --- |
-| Ubuntu 26.04 amd64 | Local Debian packages for Zsh, Starship, fzf, eza, tmux and the other terminal tools, plus plugins, fonts and configuration. |
+| Ubuntu 26.04 amd64 | Local Debian packages for Zsh, Starship, eza, tmux and the other terminal tools, plus plugins, fonts and configuration. |
 | Ubuntu 26.04 amd64 under WSL | The same package bundle. When Windows interop is available, the installer also registers the fonts for the current Windows user. Select **JetBrainsMono Nerd Font Mono** in Windows Terminal. |
 | Other Linux releases, architectures and macOS | Plugins, fonts and configuration. Install a system Zsh first. Features that use external tools need those tools to be present. |
+
+On Linux x86_64, each profile includes fzf 0.76.0 rebuilt with golang.org/x/text v0.45.0 and the matching fzf-tmux. The profile selects this build unless fzf 0.76.1 or later is available. It leaves system files intact. Run `command -v fzf` and `fzf --version` in a new Zsh to check. Other platforms need fzf 0.76.0 or later for the bundled Zsh key bindings.
 
 APT uses a temporary file-based repository for this installation. The script checks the bundled packages, plugins and fonts with SHA-256. To update the profile, copy a newer checkout and run the installer again. Package versions and plugin revisions are listed in the [bundle inventory](vendor/SOURCES.txt).
 
@@ -111,6 +115,8 @@ The full suite requires Linux, `dpkg-deb` and Docker. It builds the release pack
 
 For the quick checks alone, run `bash tests/run.sh --check`. The [GitHub Actions workflow](.github/workflows/test.yml) runs the full suite on pushes and pull requests.
 
-To build the package locally, run `bash packaging/build-deb.sh`. The package and checksum appear in `dist/`. For a release, update `packaging/version` and push the matching `vX.Y.Z` tag. The workflow publishes the exact package that passed the tests.
+To build the package locally, run `bash packaging/build-deb.sh`. The package and checksum appear in `dist/`. For a release, update `packaging/version` and push the matching `vX.Y.Z` tag. The workflow publishes the exact package that passed the tests. High and Critical scanner findings block the build. The native check compares the ABI and the shared object extracted from the tested package byte for byte with the Ubuntu build and runs Valgrind against the packaged module.
 
 To rebuild the accelerator on Ubuntu 26.04 amd64, install `gcc libc6-dev libcap-dev libncurses-dev zsh zsh-dev`. Build with `bash packaging/fzf-tab/build.sh dist/native`, then run `zsh -f tests/fzf-tab-native.zsh dist/native`. Repack the pinned upstream checkout with `bash packaging/bundle-fzf-tab.sh /path/to/fzf-tab dist/native`.
+
+The native module in this checkout was built with GCC 15.2.0-16ubuntu1, binutils 2.46-3ubuntu2 and zsh-dev 5.9-8ubuntu3 on Ubuntu 26.04 amd64. Keep the build tools aligned when regenerating it. The bundler applies packaging/fzf-tab/integration.patch to the pinned plugin. Regenerate the archive after changes to either backend. The menu regression test covers both backends and runs from tests/deb-install.sh.

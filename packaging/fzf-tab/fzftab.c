@@ -180,6 +180,8 @@ static char *link_text(const char *path)
 
 static int decorate_file(char *file, char **before, char **after)
 {
+    if (!have_colors && !isset(opt_list_type))
+        return 0;
     char *path = unmetafy(dupstring(file), NULL);
     struct stat st, target;
     if (lstat(path, &st) < 0)
@@ -211,7 +213,8 @@ static int decorate_file(char *file, char **before, char **after)
         *before = JOIN(reset, mode_string(COL_LC), color, mode_string(COL_RC));
     if (link)
         *after = JOIN(reset, suffix, " -> ", mode_string(COL_LC), target_color,
-                      mode_string(COL_RC), link, mode_string(COL_LC), "0", mode_string(COL_RC));
+                      mode_string(COL_RC), nicedupstring(link),
+                      mode_string(COL_LC), "0", mode_string(COL_RC));
     else
         *after = JOIN(reset, suffix);
     return !*before || !*after;
@@ -257,11 +260,8 @@ static int capture_words(char *nam, char **args, Options ops, UNUSED(int func))
     int rc = 0;
     for (size_t i = 0; words[i]; ++i) {
         freeheap();
-        char *desc = dupstring(i < ndesc && *descs[i] ? descs[i] : words[i]);
-        char *out = desc;
-        for (char *p = desc; *p; ++p)
-            if (*p != '\n') *out++ = *p;
-        *out = '\0';
+        /* Escape only the display text. A raw word may contain LF or STX. */
+        char *desc = nicedupstring(i < ndesc && *descs[i] ? descs[i] : words[i]);
         char *record = JOIN(desc, sep, options, key, words[i]);
         if (!record) { rc = 1; break; }
         if (capture_len + 1 >= capture_size) {
@@ -296,9 +296,12 @@ static int generate_candidates(char *nam, char **args, Options ops, UNUSED(int f
     pushheap();
     for (size_t i = 0; i < count; ++i) {
         freeheap();
-        char **pair = sepsplit(records[i], sep, 1, 1);
-        if (!pair[0] || !pair[1]) { rc = 1; break; }
-        char **info = sepsplit(pair[1], nul, 1, 1);
+        char *desc = dupstring(records[i]);
+        char *payload = strstr(desc, sep);
+        if (!payload) { rc = 1; break; }
+        *payload = '\0';
+        payload += strlen(sep);
+        char **info = sepsplit(payload, nul, 1, 1);
         char *word = NULL, *dir = NULL, *group = NULL;
         for (size_t j = 0; info[j] && info[j+1]; j += 2) {
             if (!strcmp(info[j], "word")) word = info[j+1];
@@ -309,7 +312,7 @@ static int generate_candidates(char *nam, char **args, Options ops, UNUSED(int f
         if (!first_word) first_word = ztrdup(word);
         else if (strcmp(first_word, word)) same_word = 0;
         char *before = "", *after = "";
-        if (dir) {
+        if (dir && (have_colors || isset(opt_list_type))) {
             if (parse_subst_string(word)) { rc = 1; break; }
             remnulargs(word);
             untokenize(word);
@@ -322,9 +325,9 @@ static int generate_candidates(char *nam, char **args, Options ops, UNUSED(int f
             char *end;
             unsigned long index = strtoul(group, &end, 10);
             const char *color = *group && !*end && index && index <= ncolors ? colors[index-1] : "";
-            result = JOIN(group, bs, color, prefix, before, nul, group, bs, pair[0], nul, after);
+            result = JOIN(group, bs, color, prefix, before, nul, group, bs, desc, nul, after);
         } else {
-            result = JOIN(default_color, before, nul, pair[0], nul, after);
+            result = JOIN(default_color, before, nul, desc, nul, after);
         }
         if (!result) { rc = 1; break; }
         candidates[i] = ztrdup(result);
@@ -371,7 +374,7 @@ int enables_(Module m, int** enables) { return handlefeatures(m, &module_feature
 
 int boot_(UNUSED(Module m))
 {
-    fzf_tab_module_version = ztrdup("0.2.3-zsh-pro");
+    fzf_tab_module_version = ztrdup("0.2.4-zsh-pro");
     // different zsh version may have different value of list_type's index
     // so query it dynamically
     opt_list_type = optlookup("list_types");

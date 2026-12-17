@@ -9,4 +9,5 @@ under its MIT license. JetBrains Mono and Nerd Fonts license notices are in
 /usr/share/zsh-pro/fonts/JetBrainsMono/OFL.txt and LICENSE-Nerd-Fonts.txt.
 
 JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors. SIL OFL 1.1.
+fzf and fzf-tmux: Copyright (c) 2013-2026 Junegunn Choi. MIT license.
 fzf-tab: Copyright (c) 2019-2026 Aloxaf. MIT license.

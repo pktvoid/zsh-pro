@@ -4,8 +4,9 @@ ubuntu-26.04-amd64/
     Оригинальные пакеты из Ubuntu 26.04 (resolute), amd64 и all.
     Источник сборки — подписанный индекс archive.ubuntu.com/ubuntu,
     разделы main и universe, включая resolute-updates и resolute-security.
-    Для выпуска 0.3.3 все 68 пакетов сверены 17 декабря 2026 года с подписанными
-    индексами Ubuntu. Обновлены perl, perl-base, perl-modules-5.40 и libperl5.40
+    В комплекте 68 пакетов, включая libpython3.14 для обновления Python без удаления зависимых программ. 17 декабря 2026 года проверены подписанные
+    индексы resolute-security, resolute-updates и resolute-backports.
+    Обновлены perl, perl-base, perl-modules-5.40 и libperl5.40
     до 5.40.1-7ubuntu0.6 (https://ubuntu.com/security/notices/USN-9806-1).
     packaging/refresh-ubuntu.sh сверяет Package, Version и SHA-256
     каждого обновления до замены локальной копии.
@@ -13,6 +14,15 @@ ubuntu-26.04-amd64/
     Базовая система Ubuntu и её пакетный менеджер уже должны быть установлены.
     В этом комплекте зафиксированы версии программ. Обычные обновления
     безопасности системы по-прежнему управляются её собственным APT.
+
+plugins/fzf-linux-amd64.tar.gz
+    fzf 0.76.0 и fzf-tmux для профиля Linux x86_64, лицензия MIT в архиве.
+    https://github.com/junegunn/fzf/tree/v0.76.0
+    Исходники 96b2a98076a60bfd837fff21ffa57ca4c671c3ef, Go 1.27.5.
+    golang.org/x/text обновлён с v0.28.0 до v0.45.0 (GO-2026-5970).
+    golang.org/x/sys обновлён с v0.35.0 до v0.44.0 (GO-2026-5024).
+    Список модулей и лицензии включены в архив. Для пересборки из корня
+    репозитория запустите python3 packaging/bundle-fzf.py.
 
 plugins/
     Архивы git archive содержат файлы соответствующих коммитов и лицензии

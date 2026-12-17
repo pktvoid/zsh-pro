@@ -1,4 +1,6 @@
 *.sh text eol=lf
+*.patch text eol=lf whitespace=-blank-at-eol
+*.c text eol=lf
 *.zsh text eol=lf
 zshrc text eol=lf
 SHA256SUMS text eol=lf
@@ -16,3 +18,4 @@ apt/* text eol=lf
 *.conf text eol=lf
 *.ps1 text eol=lf
 *.palette text eol=lf
+*.tsv text eol=lf

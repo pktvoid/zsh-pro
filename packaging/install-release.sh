@@ -6,6 +6,24 @@ if [[ $version == @RELEASE_TAG@ ]]; then
   version="v$(cat "$(dirname "${BASH_SOURCE[0]}")/version")"
 fi
 repo=pktvoid/zsh-pro
+plan=no
+for arg in "$@"; do
+  case $arg in
+    --help|-h)
+      echo 'Usage: bash install-release.sh [--dry-run] [--lang=en|ru] [--no-chsh] [--no-appearance] [--root|--no-root] [--apt-quiet|--apt-default]'
+      echo 'For profile maintenance use the installed zsh-pro-install command.'
+      exit 0 ;;
+    --dry-run) plan=yes ;;
+    --lang=en|--lang=ru|--no-chsh|--no-appearance|--root|--no-root|--apt-quiet|--apt-default) ;;
+    *) printf 'Unsupported release installer option %s\n' "$arg" >&2; exit 2 ;;
+  esac
+done
+if [[ $plan == yes ]]; then
+  printf 'Would verify and install %s %s (Ubuntu 26.04 amd64) and run zsh-pro-install --no-root' "$repo" "$version"
+  for arg in "$@"; do [[ $arg == --dry-run ]] || printf ' %s' "$arg"; done
+  printf '\n'
+  exit 0
+fi
 base="https://github.com/$repo/releases/download/$version"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT

@@ -22,7 +22,13 @@ jobs:
           bash packaging/build-deb.sh "$RUNNER_TEMP/rebuild"
           cmp dist/zsh-pro_amd64.deb "$RUNNER_TEMP/rebuild/zsh-pro_amd64.deb"
           bash packaging/inventory.sh > dist/components.cdx.json
-          jq -e '(.components | length) > 10' dist/components.cdx.json
+          jq -e 'any(.components[]; .name == "fzf" and (.purl | startswith("pkg:golang/"))) and
+                 any(.components[]; .name == "golang.org/x/text") and
+                 any(.components[]; .name == "golang.org/x/sys")' dist/components.cdx.json
+          tar -xzf vendor/plugins/fzf-linux-amd64.tar.gz -C "$RUNNER_TEMP"
+          go version -m "$RUNNER_TEMP/fzf-linux-amd64/bin/fzf" |
+            awk -F '\t' '$2 == "dep" {print $3 "\t" $4 "\t" $5}' |
+            diff -u "$RUNNER_TEMP/fzf-linux-amd64/modules.tsv" -
       - name: Debian package diagnostics
         run: |
           sudo apt-get -qq update
@@ -34,33 +40,65 @@ jobs:
         uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7
         with:
           sbom: dist/components.cdx.json
-          fail-build: false
+          fail-build: true
+          severity-cutoff: high
           output-format: json
           output-file: dist/vulnerability-report.json
       - name: Report dependency findings
+        if: always() && hashFiles('dist/vulnerability-report.json') != ''
         run: |
-          jq -r '[.matches[] | {package:.artifact.name, severity:.vulnerability.severity, fix:.vulnerability.fix.state}] | unique | group_by(.severity)[] | "\(.[0].severity): \(length) package/fix combinations"' dist/vulnerability-report.json
+          export LC_ALL=C
+          jq -r '.matches[] | [.artifact.name, .artifact.version, .vulnerability.id,
+            .vulnerability.severity, .vulnerability.fix.state] | @tsv' dist/vulnerability-report.json |
+            sort -u > dist/scan-current.tsv
+          # A comparison point only. Existing findings still go through the severity gate.
+          comm -13 packaging/scan-0.3.5.tsv dist/scan-current.tsv > dist/scan-changes.tsv
+          echo "New or changed scanner matches since 0.3.5: $(wc -l < dist/scan-changes.tsv)" >> "$GITHUB_STEP_SUMMARY"
+          cat dist/scan-changes.tsv
+          cut -f4 dist/scan-current.tsv | sort | uniq -c
+          # Distribution priorities and upstream scores can differ.
+          jq -r '.matches[] | .artifact as $pkg | .relatedVulnerabilities[]? |
+            select((.namespace // "") | startswith("nvd:")) |
+            select(.severity == "High" or .severity == "Critical") |
+            [$pkg.name, $pkg.version, .id, .severity] | @tsv' dist/vulnerability-report.json |
+            sort -u > dist/scan-nvd.tsv
+          if [[ -s dist/scan-nvd.tsv ]]; then
+            echo "::warning::Review linked NVD ratings in scan-nvd.tsv"
+            echo "Linked NVD High or Critical ratings: $(wc -l < dist/scan-nvd.tsv)" >> "$GITHUB_STEP_SUMMARY"
+            cat dist/scan-nvd.tsv
+          fi
       - name: Save diagnostics for review
-        if: "!startsWith(github.ref, 'refs/tags/v')"
+        if: always() && (failure() || !startsWith(github.ref, 'refs/tags/v'))
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: package-reports
           path: |
             dist/components.cdx.json
             dist/vulnerability-report.json
+            dist/scan-*.tsv
             dist/lintian.txt
           retention-days: 7
-      - name: Rebuild native module and check memory use
+      - name: Verify the shipped accelerator against the C build and test it under Valgrind
         run: |
           docker run --rm --platform linux/amd64 --mount "type=bind,src=$PWD,dst=/src,readonly" \
             -e DEBIAN_FRONTEND=noninteractive ubuntu:26.04 bash -euc '
               apt-get -qq update
               apt-get install -y --no-install-recommends gcc libc6-dev libcap-dev libncurses-dev zsh zsh-dev valgrind >/dev/null
               bash /src/packaging/fzf-tab/build.sh /tmp/native
+              dpkg-deb -x /src/dist/zsh-pro_amd64.deb /tmp/package
+              tar -C /tmp -xzf /tmp/package/usr/share/zsh-pro/vendor/plugins/fzf-tab.tar.gz
+              cmp /tmp/native/abi.txt /tmp/fzf-tab/native/abi.txt
+              cmp /tmp/native/aloxaf/fzftab.so /tmp/fzf-tab/native/aloxaf/fzftab.so
               valgrind --leak-check=full --show-leak-kinds=definite --errors-for-leak-kinds=definite \
-                --error-exitcode=1 zsh -f /src/tests/fzf-tab-native.zsh /tmp/native'
-      - name: Check release installer version
-        run: grep -Fxq "version=v$(dpkg-deb -f dist/zsh-pro_amd64.deb Version)" dist/install-release.sh
+                --error-exitcode=1 zsh -f /src/tests/fzf-tab-native.zsh /tmp/fzf-tab/native'
+      - name: Check release installer version and documented checksums
+        run: |
+          tag="v$(dpkg-deb -f dist/zsh-pro_amd64.deb Version)"
+          grep -Fxq "version=$tag" dist/install-release.sh
+          checksum=$(sha256sum dist/install-release.sh | cut -d' ' -f1)
+          for doc in README.md README.txt; do
+            grep -F "releases/download/$tag/install-release.sh" "$doc" | grep -Fq "$checksum  install-release.sh"
+          done
       - name: Save tested release files
         if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

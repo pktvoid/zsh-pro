@@ -18,7 +18,7 @@ descs=('file' 'directory' 'link' 'broken link')
 opts=$'<\0>\0realdir\0./\0group\0'2
 for pass in 1 2 3; do
   zmodload aloxaf/fzftab
-  [[ $FZF_TAB_MODULE_VERSION == 0.2.3-zsh-pro ]] || exit 1
+  [[ $FZF_TAB_MODULE_VERSION == 0.2.4-zsh-pro ]] || exit 1
   fzf-tab-compcap-generate -i
   fzf-tab-compcap-generate words descs opts
   fzf-tab-compcap-generate -o
@@ -45,5 +45,15 @@ fzf-tab-compcap-generate -o
 fzf-tab-candidates-generate -i empty
 fzf-tab-candidates-generate
 (( $#tcandidates == 2048 )) && [[ $tcandidates[-1] == *item-2048* ]] || exit 1
+words=(normal $'raw\2word\nnext')
+descs=(normal $'a\2b\nc')
+fzf-tab-compcap-generate -i
+fzf-tab-compcap-generate words descs opts
+fzf-tab-compcap-generate -o
+fzf-tab-candidates-generate
+(( $#tcandidates == 2 )) || exit 1
+[[ $_ftb_compcap[2] == *$'\0word\0'$words[2] && $tcandidates[2] != *[$'\2\n']* ]] || exit 1
+_ftb_compcap=(broken)
+if fzf-tab-candidates-generate; then exit 1; fi
 zmodload -u aloxaf/fzftab
 print -r -- 'PASS: native file colours, group index, links, reset and reload'

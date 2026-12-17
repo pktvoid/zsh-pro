@@ -185,6 +185,20 @@ zstyle ':completion:*:*:kill:*' menu yes select
 zstyle ':completion:*' squeeze-slashes true
 
 # ───────────────────────── 5. ПЛАГИНЫ ───────────────────────────
+# Keep the binary and tmux helper together. Do not reuse a previous
+# generation's PATH entry in a nested shell after an update or rollback.
+autoload -Uz is-at-least
+path=("${(@)path:#"$ZSH_DIR"/zsh-pro-vendor/release.*/fzf-linux-amd64/bin}")
+_zpro_fzf_version=0
+if (( $+commands[fzf] )); then _zpro_fzf_version=${$(command fzf --version 2>/dev/null)%% *}; fi
+_zpro_fzf_bin="$ZSH_PLUGINS/fzf-linux-amd64/bin"
+if [[ $OSTYPE == linux* && $MACHTYPE == x86_64 && -x $_zpro_fzf_bin/fzf ]] &&
+   _zpro_trusted_path "$_zpro_fzf_bin" && ! is-at-least 0.76.1 "$_zpro_fzf_version"; then
+  path=("$_zpro_fzf_bin" $path)
+  _zpro_fzf_version=${$(command fzf --version 2>/dev/null)%% *}
+fi
+unset _zpro_fzf_bin
+
 # Порядок важен: fzf-tab → autosuggestions → substring-search → syntax-highlighting (всегда последним)
 _load() { _zpro_trusted_path "$ZSH_PLUGINS/$1/$2" && source "$ZSH_PLUGINS/$1/$2"; }
 
@@ -216,8 +230,7 @@ _zpro_tab_menu() {
     command rm -f -- "$ZPRO_TAB_POS"
   }
 }
-autoload -Uz is-at-least
-if (( $+commands[fzf] )) && is-at-least 0.65 "${$(fzf --version)%% *}"; then
+if is-at-least 0.65 "$_zpro_fzf_version"; then
   zstyle ':fzf-tab:*' fzf-command _zpro_tab_menu
 fi
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always --icons $realpath 2>/dev/null || ls -1 --color=always $realpath'
@@ -268,14 +281,12 @@ bindkey '^X^E' edit-command-line
 if command -v fzf >/dev/null; then
   # fzf restores ZLE options on exit, which fails for command-only shells.
   if [[ ! -o zle || ! -t 0 || ! -t 1 || ! -t 2 || -n ${ZSH_EXECUTION_STRING:-} ]]; then :
-  elif _fzf_init=$(fzf --zsh 2>/dev/null); then
-    source <(print -r -- "$_fzf_init"); unset _fzf_init                              # fzf ≥ 0.48
+  # Old fzf --zsh includes unsafe completion code (CVE-2026-121717).
+  elif ! is-at-least 0.76.0 "$_zpro_fzf_version"; then :
+  elif _fzf_init=$(command fzf --zsh 2>/dev/null); then
+    source <(print -r -- "$_fzf_init"); unset _fzf_init
   else
-    for f in /usr/share/doc/fzf/examples/{key-bindings,completion}.zsh \
-             /usr/share/fzf/{key-bindings,completion}.zsh \
-             /usr/share/fzf/shell/key-bindings.zsh; do
-      [[ -r $f ]] && source "$f"
-    done
+    _zpro_print -u2 "Не удалось загрузить сочетания клавиш fzf" "Could not load fzf key bindings"
   fi
   _fd=$(command -v fd || command -v fdfind)
   if [[ -n $_fd ]]; then
@@ -298,6 +309,7 @@ if command -v fzf >/dev/null; then
   export FZF_CTRL_R_OPTS="--preview 'echo {}' --preview-window=down:3:wrap"
   unset _fd
 fi
+unset _zpro_fzf_version
 
 command -v zoxide >/dev/null && eval "$(zoxide init zsh --cmd cd)"   # умный cd: «cd proj» прыгает в самую частую папку
 

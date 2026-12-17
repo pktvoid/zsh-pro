@@ -1,0 +1,237 @@
+--- a/fzf-tab.zsh
++++ b/fzf-tab.zsh
+@@ -107,18 +107,15 @@
+   __tmp_value+=$'\0args\0'${(pj:\1:)_opts}
+ 
+   if (( $+builtins[fzf-tab-compcap-generate] )); then
+-    fzf-tab-compcap-generate __hits __dscr __tmp_value
++    fzf-tab-compcap-generate __hits __dscr __tmp_value || _ftb_capture_failed=1
+   else
+     # dscr - the string to show to users
+     # word - the string to be inserted
+     local dscr word i
+     for i in {1..$#__hits}; do
+       word=$__hits[i] dscr=$__dscr[i]
+-      if [[ -n $dscr ]]; then
+-        dscr=${dscr//$'\n'}
+-      elif [[ -n $word ]]; then
+-        dscr=$word
+-      fi
++      [[ -n $dscr ]] || dscr=$word
++      dscr=${(V)dscr}
+       _ftb_compcap+=$dscr$'\2'$__tmp_value$'\0word\0'$word
+     done
+   fi
+@@ -137,7 +134,10 @@
+   local ret=0
+ 
+   # must run with user options; don't move `emulate -L zsh` above this line
+-  (( $+builtins[fzf-tab-compcap-generate] )) && fzf-tab-compcap-generate -i
++  local -i _ftb_capture_failed=0
++  if (( $+builtins[fzf-tab-compcap-generate] )); then
++    fzf-tab-compcap-generate -i || return 1
++  fi
+   # Work around zsh's non-reentrant static pattern buffer.  SIGCHLD can refresh
+   # ZLE while a completer is matching a parameter pattern; prompt expansion
+   # during that refresh can overwrite the active pattern.
+@@ -145,12 +145,15 @@
+     setopt localoptions no_monitor no_notify
+     COLUMNS=500 _ftb__main_complete "$@"
+   } "$@" || ret=$?
+-  (( $+builtins[fzf-tab-compcap-generate] )) && fzf-tab-compcap-generate -o
++  if (( $+builtins[fzf-tab-compcap-generate] )); then
++    fzf-tab-compcap-generate -o || return 1
++  fi
+ 
+   emulate -L zsh -o extended_glob
+ 
+   local _ftb_query _ftb_complist=() _ftb_headers=() command opts
+-  -ftb-generate-complist # sets `_ftb_complist`
++  (( ! _ftb_capture_failed )) || return 1
++  -ftb-generate-complist || return 1
+ 
+   -ftb-zstyle -s continuous-trigger continuous_trigger || {
+     [[ $OSTYPE == cygwin ]] && continuous_trigger=// || continuous_trigger=/
+@@ -159,7 +162,7 @@
+   case $#_ftb_complist in
+     0) return 1;;
+     1)
+-      choices=("EXPECT_KEY" "${_ftb_compcap[1]%$bs*}")
++      choices=("EXPECT_KEY" "${_ftb_complist[1]##*$nul}")
+       if (( _ftb_continue_last )); then
+         choices[1]=$continuous_trigger
+       fi
+@@ -201,7 +204,7 @@
+       #    so Zsh knows exactly which part of the command line to replace.
+       # 2. Use `builtin compadd` to insert the raw query string ($choices[1]) as the match.
+       if [[ $choices[2] == $print_query ]] || [[ -n $choices[1] && $#choices == 1 ]] ; then
+-        local -A v=("${(@0)${_ftb_compcap[1]}}")
++        local -A v=("${(@0)${_ftb_compcap[1]#*$bs}}")
+         local -a args=("${(@ps:\1:)v[args]}")
+         [[ -z $args[1] ]] && args=()  # don't pass an empty string
+         IPREFIX=$v[IPREFIX] PREFIX=$v[PREFIX] SUFFIX=$v[SUFFIX] ISUFFIX=$v[ISUFFIX]
+@@ -219,7 +222,7 @@
+       fi
+       choices[1]=()
+ 
+-      choices=("${(@)${(@)choices%$nul*}#*$nul}")
++      choices=("${(@)choices##*$nul}")
+ 
+       unset CTXT
+       ;;
+@@ -246,12 +249,8 @@
+ _fzf-tab-apply() {
+   local choice bs=$'\2'
+   for choice in "$_ftb_choices[@]"; do
+-    local match=${_ftb_compcap[(r)${(b)choice}$bs*]}
+-    if [[ -z $match ]]; then
+-      local qchoice=${(q)choice}
+-      match=${_ftb_compcap[(r)${(b)qchoice}$bs*]}
+-    fi
+-    [[ -z $match ]] && continue
++    [[ $choice == <1-> && $choice -le $#_ftb_compcap ]] || return 1
++    local match=$_ftb_compcap[choice]
+     local -A v=("${(@0)${match#*$bs}}")
+     local -a args=("${(@ps:\1:)v[args]}")
+     [[ -z $args[1] ]] && args=()  # don't pass an empty string
+--- a/lib/-ftb-generate-complist
++++ b/lib/-ftb-generate-complist
+@@ -6,7 +6,7 @@
+ local -Ua duplicate_groups=()
+ local -A word_map=()
+ 
+-(( $#_ftb_compcap == 0 )) && return
++(( $#_ftb_compcap == 0 )) && return 0
+ 
+ -ftb-zstyle -s show-group show_group || show_group=full
+ -ftb-zstyle -s default-color default_color || default_color=''
+@@ -16,9 +16,11 @@
+ -ftb-zstyle -a group-colors group_colors || group_colors=($_ftb_group_colors)
+ zstyle -a ":completion:$_ftb_curcontext" list-colors list_colors
+ 
++# Accept either a single LS_COLORS string or an array of rules.
++list_colors=("${(@s.:.)list_colors}")
+ # init colorize
+ if [[ $show_group != brief ]] && (( $+builtins[fzf-tab-candidates-generate] )); then
+-  fzf-tab-candidates-generate -i list_colors
++  fzf-tab-candidates-generate -i list_colors || return 1
+   # Use external sort for module candidates to keep ordering stable.
+   colorful=1
+ else
+@@ -33,9 +35,13 @@
+ fi
+ 
+ if [[ $show_group != brief ]] && (( $+builtins[fzf-tab-candidates-generate] )); then
+-  fzf-tab-candidates-generate
++  fzf-tab-candidates-generate || return 1
+ else
+-  for k _v in "${(@ps:\2:)_ftb_compcap}"; do
++  local record
++  for record in "$_ftb_compcap[@]"; do
++    [[ $record == *$'\2'* ]] || return 1
++    k=${record%%$'\2'*}
++    _v=${record#*$'\2'}
+     local -A v=("${(@0)_v}")
+     [[ $v[word] == ${first_word:=$v[word]} ]] || same_word=0
+ 
+@@ -80,7 +86,22 @@
+   done
+ fi
+ 
+-(( same_word )) && tcandidates[2,-1]=()
++# Field four carries the capture index through sorting, group switching,
++# preview and insertion. Keep distinct words even when their labels match.
++local -a indexed
++local -A seen
++local row label id=0
++for row in "$tcandidates[@]"; do
++  (( ++id ))
++  label=${_ftb_compcap[id]%%$'\2'*}
++  if (( ${+seen[$label]} )); then
++    local -A fields=("${(@0)${_ftb_compcap[id]#*$'\2'}}")
++    row+="  [${(V)fields[word]}]"
++  fi
++  seen[$label]=1
++  indexed+=("$row"$'\0'"$id")
++done
++tcandidates=("$indexed[@]")
+ 
+ # sort and remove sort group or other index
+ zstyle -T ":completion:$_ftb_curcontext" sort
+@@ -89,7 +110,7 @@
+     # if enable list_colors, we should skip the first field
+     if [[ ${commands[sort]:A:t} != (|busybox*) ]]; then
+       # this is faster but doesn't work if `find` is from busybox
+-      tcandidates=(${(f)"$(command sort -u -t '\0' -k 2 <<< ${(pj:\n:)tcandidates})"})
++      tcandidates=(${(f)"$(command sort -t '\0' -k 2 <<< ${(pj:\n:)tcandidates})"})
+     else
+       # slower but portable
+       tcandidates=(${(@o)${(@)tcandidates:/(#b)([^$'\0']#)$'\0'(*)/$match[2]$'\0'$match[1]}})
+@@ -113,3 +134,4 @@
+     _ftb_groups[i]="__hide__$i"
+   done
+ fi
++return 0
+--- a/lib/-ftb-generate-query
++++ b/lib/-ftb-generate-query
+@@ -10,7 +10,7 @@
+ for qtype in $query_string; do
+   if [[ $qtype == prefix ]]; then
+     # find the longest common prefix among descriptions
+-    local -a keys=(${_ftb_compcap%$'\2'*})
++    local -a keys=(${_ftb_compcap%%$'\2'*})
+     tmp=$keys[1]
+     local MATCH match mbegin mend prefix=(${(s::)tmp})
+     for key in ${keys:1}; do
+--- a/lib/-ftb-colorize
++++ b/lib/-ftb-colorize
+@@ -28,7 +28,7 @@
+     rsv_color=$REPLY
+   fi
+   dpre=$'\033[0m\033['$sym_color'm'
+-  dsuf+=$'\033[0m -> \033['$rsv_color'm'$rsv$'\033[0m'
++  dsuf+=$'\033[0m -> \033['$rsv_color'm'${(V)rsv}$'\033[0m'
+ else
+   dpre=$'\033[0m\033['$REPLY'm'
+   dsuf=$'\033[0m'$dsuf
+--- a/lib/-ftb-fzf
++++ b/lib/-ftb-fzf
+@@ -48,7 +48,7 @@
+ local -a _active_style_sorted=(${(ou)_active_style_valid})
+ local normalized_active_group_style=${${(j:,:)_active_style_sorted}:-none}
+ 
+-print -rl -- $_ftb_compcap > $tmp_dir/compcap.$$
++print -rl -- "${(@qqqq)_ftb_compcap}" > $tmp_dir/compcap.$$
+ print -rl -- $_ftb_groups  > $tmp_dir/groups.$$
+ print -r -- ${ftb_preview_init/{f}/\$1} > $tmp_dir/ftb_preview_init.$$
+ 
+@@ -89,6 +89,7 @@
+   --height=${FZF_TMUX_HEIGHT:=$(( min(max(lines, fzf_min_height), LINES / 3 * 2)  ))} \
+   --layout=reverse \
+   --multi \
++  --with-nth=1..3 \
+   --nth=2,3 \
+   --print-query \
+   --query=$_ftb_query \
+--- a/lib/-ftb-preview.tpl
++++ b/lib/-ftb-preview.tpl
+@@ -1,12 +1,14 @@
+ zmodload zsh/mapfile
+-local -a _ftb_compcap=("${(@f)mapfile[__FTB_COMPCAP__]}")
++local -a _ftb_compcap=("${(@Q)${(@f)mapfile[__FTB_COMPCAP__]}}")
+ local -a _ftb_groups=("${(@f)mapfile[__FTB_GROUPS__]}")
+ local bs=$'\2'
+ 
+-# get description
+-export desc=${${"$(<'{f}')"%$'\0'*}#*$'\0'}
+-# get ctxt for current completion
+-local -A ctxt=("${(@0)${_ftb_compcap[(r)${(b)desc}$bs*]#*$bs}}")
++# Use the same capture index as the insertion widget.
++local row="$(<'{f}')" id
++id=${row##*$'\0'}
++[[ $id == <1-> && $id -le $#_ftb_compcap ]] || exit 1
++export desc=${_ftb_compcap[id]%%$bs*}
++local -A ctxt=("${(@0)${_ftb_compcap[id]#*$bs}}")
+ # get group
+ if (( $+ctxt[group] )); then
+   export group=$_ftb_groups[$ctxt[group]]

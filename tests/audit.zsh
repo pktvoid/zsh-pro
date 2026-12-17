@@ -74,6 +74,13 @@ if _guard_reason 'psql -c "UPDATE demo SET flag=1 WHERE id=1; DELETE FROM demo W
 )
 ZSH_NOTES_DIR="$scratch/notes"; umask 022; note 'fixture'
 [[ $(stat -c %a "$ZSH_NOTES_DIR") == 700 && $(stat -c %a "$ZSH_NOTES_DIR"/*.md) == 600 ]]
+chmod 644 "$ZSH_NOTES_DIR"/*.md
+if note 'should not append'; then return 1; fi
+chmod 600 "$ZSH_NOTES_DIR"/*.md
+chmod 755 "$ZSH_NOTES_DIR"
+if note 'should not append'; then return 1; fi
+[[ $(command wc -l < "$ZSH_NOTES_DIR"/*.md) == 1 ]]
+chmod 700 "$ZSH_NOTES_DIR"
 if up -2 || killport 0 || serve 65536; then return 1; fi
 # Inspect actual kernel socket table; this works in the offline test image.
 local port=18347

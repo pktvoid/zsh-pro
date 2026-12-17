@@ -9,11 +9,13 @@ mkdir "$ZDOTDIR"
 ln -s "$HOME/.zshrc" "$ZDOTDIR/.zshrc"
 for n in 1 2; do
   # The quoted test value is intentionally synthetic. Never read real history.
-  { printf '%s\n' "echo shared-test-$n" "export QA_TOKEN='fixture-value-$n'" 'exit'; } |
-    zsh -i > "$tmp/session$n" 2>&1 &
+  { printf '%s\n' "echo shared-test-$n" "export QA_TOKEN='fixture-value-$n'" \
+      'echo fixture-short --password=x' 'echo fixture-short --token=xy' \
+      'echo fixture-short --API-KEY="abc"' "echo fixture-short --secret 'abcd'" 'exit'; } |
+    ZSH_HISTORY_STRICT=$((n - 1)) zsh -i > "$tmp/session$n" 2>&1 &
   jobs_to_wait[$n]=$!
 done
 for pid in "${jobs_to_wait[@]}"; do wait "$pid"; done
 history="$XDG_CACHE_HOME/zsh/history"
 for n in 1 2; do grep -Fq "echo shared-test-$n" "$history"; done
-if grep -RFq -- 'fixture-value-' "$XDG_CACHE_HOME/zsh"; then exit 1; fi
+if grep -RFq -e 'fixture-value-' -e 'fixture-short' "$XDG_CACHE_HOME/zsh"; then exit 1; fi

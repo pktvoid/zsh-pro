@@ -15,8 +15,13 @@ dpkg -i /src/dist/zsh-pro_amd64.deb
 test "$(dpkg-query -W -f='${Version}' zsh-pro)" = "$(cat /src/packaging/version)"
 test ! -e "$HOME/.zsh/zsh-pro-vendor/active"
 zsh-pro-install --no-root
-# Git accepts an older system Perl. Ensure the offline update actually applies.
-for package in perl perl-base perl-modules-5.40 libperl5.40; do
+test ! -e /usr/share/zsh-pro/vendor/ubuntu-26.04-amd64/fzf.deb
+bin="$HOME/.zsh/zsh-pro-vendor/$(cat "$HOME/.zsh/zsh-pro-vendor/active")/fzf-linux-amd64/bin"
+test -x "$bin/fzf-tmux"
+"$bin/fzf" --version | grep -E '^0\.76\.0( |$)'
+zsh -ic 'autoload -Uz is-at-least; is-at-least 0.76.0 "${$(fzf --version)%% *}"'
+# Upgrade even when an older dependency already satisfies APT.
+for package in perl perl-base perl-modules-5.40 libperl5.40 python3.14 libexpat1; do
   bundled=$(dpkg-deb -f "/src/vendor/ubuntu-26.04-amd64/$package.deb" Version)
   dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge "$bundled"
 done
@@ -30,6 +35,7 @@ test ! -e "$apt_conf"
 native="$HOME/.zsh/zsh-pro-vendor/$release/fzf-tab/native"
 test -s "$native/aloxaf/fzftab.so"
 zsh -f /src/tests/fzf-tab-native.zsh "$native"
+zsh -f /src/docs/audit-0.3.5/fzf-tab.zsh "${native%/native}"
 test "$release" = "$(cat "$HOME/.zsh/zsh-pro-vendor/active")"
 backups=("$HOME"/.zshrc.bak-*)
 test "${#backups[@]}" -eq 1

@@ -77,12 +77,14 @@ note() {
   [[ ! -L $ZSH_NOTES_DIR ]] && (umask 077; mkdir -p -- "$ZSH_NOTES_DIR") || return 1
   local -A attrs
   zmodload -F zsh/stat b:zstat && zstat -H attrs -- "$ZSH_NOTES_DIR" || return 1
-  (( attrs[uid] == EUID && (attrs[mode] & 8#022) == 0 )) || { _zpro_print -u2 "Небезопасные права каталога заметок" "Unsafe permissions on the notes directory"; return 1; }
+  (( attrs[uid] == EUID && (attrs[mode] & 8#077) == 0 )) || { _zpro_print -u2 "Закройте доступ других пользователей к каталогу заметок (chmod 700)" "Make the notes directory private (chmod 700)"; return 1; }
   local f now
   strftime -s f "%Y-%m.md" $EPOCHSECONDS || return 1
   f="$ZSH_NOTES_DIR/$f"
   [[ ! -L $f && ( ! -e $f || ( -f $f && -O $f ) ) ]] || return 1
   (umask 077; : >> "$f") || return 1
+  zstat -H attrs -- "$f" || return 1
+  (( attrs[uid] == EUID && (attrs[mode] & 8#077) == 0 )) || { _zpro_print -u2 "Закройте доступ других пользователей к файлу заметок (chmod 600)" "Make the notes file private (chmod 600)"; return 1; }
   if (( $# )); then
     strftime -s now '%Y-%m-%d %H:%M' $EPOCHSECONDS
     print -r -- "- $now · ${PWD/#$HOME/~} · $*" >> "$f" || return 1
