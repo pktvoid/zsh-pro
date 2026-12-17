@@ -75,7 +75,7 @@ _hist_hook() {
   local line=${1%$'\n'}
   [[ -n ${line//[[:space:]]/} ]] || return 1
   if _hist_is_secret "$line"; then
-    print -P "%F{244}🔒 похоже на секрет — в историю не записано%f"
+    _zpro_print -P "%F{244}🔒 похоже на секрет — в историю не записано%f" "%F{244}🔒 possible secret — excluded from history%f"
     [[ ${ZSH_HISTORY_STRICT:-0} == 1 ]] && return 1
     return 2
   fi
@@ -115,11 +115,13 @@ _hist_list() {
 
 # Alt+R — выбрать команду из истории проекта (то, что уже набрано, станет фильтром)
 proj-history() {
-  (( $+commands[fzf] )) || { zle -M "нужен fzf (install.sh его ставит)"; return 0; }
-  [[ -s $ZSH_DIRHIST ]] || { zle -M "история проекта пока пуста"; return 0; }
+  (( $+commands[fzf] )) || { _zpro_hint "нужен fzf (install.sh его ставит)" "fzf is required (installed by install.sh)"; return 0; }
+  [[ -s $ZSH_DIRHIST ]] || { _zpro_hint "история проекта пока пуста" "project history is empty"; return 0; }
+  local heading="команды, выполненные в"
+  [[ $_zpro_lang == en ]] && heading="commands run in"
   _proj_root; local root=$REPLY sel
   sel=$(_hist_list "$root" | fzf --no-sort --reverse --height=50% --border=rounded \
-        --prompt="${root:t}> " --header="команды, выполненные в ${root/#$HOME/~}" --query="$LBUFFER") \
+        --prompt="${root:t}> " --header="$heading ${root/#$HOME/~}" --query="$LBUFFER") \
     || { zle reset-prompt; return 0; }
   [[ -n $sel ]] && { BUFFER=$sel; CURSOR=${#BUFFER}; }
   zle reset-prompt
@@ -130,14 +132,15 @@ bindkey '^[r' proj-history
 # hist [-a] [текст] — то же из командной строки; выбранная команда окажется в строке ввода
 hist() {
   local all="" root="" sel p="все проекты"
+  [[ $_zpro_lang == en ]] && p="all projects"
   [[ $1 == -a ]] && { all=1; shift; }
-  (( $+commands[fzf] )) || { print "нужен fzf"; return 1; }
-  [[ -s $ZSH_DIRHIST ]] || { print "история проектов пока пуста"; return 1; }
+  (( $+commands[fzf] )) || { _zpro_print "нужен fzf" "fzf is required"; return 1; }
+  [[ -s $ZSH_DIRHIST ]] || { _zpro_print "история проектов пока пуста" "project history is empty"; return 1; }
   if [[ -z $all ]]; then _proj_root; root=$REPLY; p=${root:t}; fi
   sel=$(_hist_list "$root" | fzf --no-sort --reverse --height=60% --border=rounded \
         --query="$*" --prompt="$p> ") || return 0
   [[ -n $sel ]] && print -z -- "$sel"
 }
 
-zdoc hist "поиск по истории проекта: hist [-a] [текст]  (-a — по всем проектам)"
-zkey "Alt+R" "история команд ЭТОГО проекта (fzf; набранное — фильтр)"
+zdoc hist "поиск по истории проекта: hist [-a] [текст]  (-a — по всем проектам)" "search project history: hist [-a] [text]  (-a for all projects)"
+zkey "Alt+R" "история команд ЭТОГО проекта (fzf; набранное — фильтр)" "search THIS project’s history using your input as a filter"

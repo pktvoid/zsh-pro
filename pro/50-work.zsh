@@ -17,10 +17,10 @@ gstandup() {
   local -a gits
   if [[ $1 == <-> ]]; then days=$1; [[ -n $2 ]] && base=$2
   elif [[ -n $1 ]]; then base=$1; fi
-  [[ -d $base ]] || { print "нет папки: $base"; return 1; }
+  [[ -d $base ]] || { _zpro_print "нет папки: $base" "directory not found: $base"; return 1; }
   if [[ -z $days ]]; then [[ $(date +%u) == 1 ]] && days=3 || days=1; fi
   me=$(git config user.email 2>/dev/null); [[ -n $me ]] || me=$(git config --global user.email 2>/dev/null)
-  [[ -n $me ]] || { print "не задан git user.email (git config --global user.email ...)"; return 1; }
+  [[ -n $me ]] || { _zpro_print "не задан git user.email (git config --global user.email ...)" "set your email with git config --global user.email ..."; return 1; }
   since=$(date -d "-$days day" +%F 2>/dev/null || date -v-${days}d +%F)
   gits=( ${(f)"$(find "$base" -maxdepth 3 -name .git -prune 2>/dev/null | sort)"} )
   for g in $gits; do
@@ -33,39 +33,39 @@ gstandup() {
     print -r -- "$out" | sed 's/[[:cntrl:]]/ /g; s/^/  /'
     (( n++ ))
   done
-  (( n )) || printf 'с %s коммитов от %s в %s не найдено\n' "$since" "${me//[[:cntrl:]]/}" "${base//[[:cntrl:]]/}"
+  (( n )) || _zpro_printf 'с %s коммитов от %s в %s не найдено\n' 'since %s, no commits by %s in %s\n' "$since" "${me//[[:cntrl:]]/}" "${base//[[:cntrl:]]/}"
   return 0
 }
 
 gteam() {
   local since=${1:-"1 week ago"}
-  git rev-parse --git-dir >/dev/null 2>&1 || { print "не git-репозиторий"; return 1; }
-  printf 'коммиты за «%s»\n' "${since//[[:cntrl:]]/}"
+  git rev-parse --git-dir >/dev/null 2>&1 || { _zpro_print "не git-репозиторий" "not a Git repository"; return 1; }
+  _zpro_printf 'коммиты за «%s»\n' 'commits since %s\n' "${since//[[:cntrl:]]/}"
   git shortlog -sn --no-merges --since="$since" HEAD | head -15
-  print -P "\n%B%F{cyan}самые часто меняемые файлы%f%b"
+  _zpro_print -P "\n%B%F{cyan}самые часто меняемые файлы%f%b" "\n%B%F{cyan}most frequently changed files%f%b"
   git log --since="$since" --no-merges --name-only --pretty=format: | awk 'NF' | sort | uniq -c | sort -rn | head -10
 }
 
 gfix() {
-  git rev-parse --git-dir >/dev/null 2>&1 || { print "не git-репозиторий"; return 1; }
-  (( $+commands[fzf] )) || { print "нужен fzf"; return 1; }
-  git diff --cached --quiet && { print "нет проиндексированных изменений (сначала git add …)"; return 1; }
+  git rev-parse --git-dir >/dev/null 2>&1 || { _zpro_print "не git-репозиторий" "not a Git repository"; return 1; }
+  (( $+commands[fzf] )) || { _zpro_print "нужен fzf" "fzf is required"; return 1; }
+  git diff --cached --quiet && { _zpro_print "нет проиндексированных изменений (сначала git add …)" "no staged changes (run git add first)"; return 1; }
   local sha marker
   for marker in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply; do
     [[ -e $(git rev-parse --git-path "$marker") ]] && { print -u2 "Git: $marker"; return 1; }
   done
   sha=$(git log --oneline -40 --color=always | fzf --ansi --reverse --height=50% --border=rounded \
-        --prompt='fixup к коммиту> ' --preview 'git show --stat --color=always {1}' | awk '{print $1}') || return 0
+        --prompt='fixup> ' --preview 'git show --stat --color=always {1}' | awk '{print $1}') || return 0
   [[ -n $sha ]] || return 0
   git commit --fixup="$sha" || return 1
-  _ask "Сразу схлопнуть в тот коммит (rebase --autosquash)?" || return 0
+  _ask "Сразу схлопнуть в тот коммит (rebase --autosquash)?" "Fold into that commit now (rebase --autosquash)?" || return 0
   local base="${sha}~1" range published merges
   if git rev-parse -q --verify "$base" >/dev/null; then range="$base..HEAD"
   else base=--root; range=HEAD; fi
   published=$(git for-each-ref --contains="$sha" --format='%(refname)' refs/remotes) || return 1
   merges=$(git rev-list --max-count=1 --min-parents=2 "$range") || return 1
   if [[ -n $published || -n $merges ]]; then
-    print -u2 'Fixup сохранён. Диапазон содержит merge или опубликованный коммит.'; return 1
+    _zpro_print -u2 'Fixup сохранён. Диапазон содержит merge или опубликованный коммит.' 'Fixup saved. The range includes a merge or a published commit.'; return 1
   fi
   GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash --autostash $base
 }
@@ -77,7 +77,7 @@ note() {
   [[ ! -L $ZSH_NOTES_DIR ]] && (umask 077; mkdir -p -- "$ZSH_NOTES_DIR") || return 1
   local -A attrs
   zmodload -F zsh/stat b:zstat && zstat -H attrs -- "$ZSH_NOTES_DIR" || return 1
-  (( attrs[uid] == EUID && (attrs[mode] & 8#022) == 0 )) || { print -u2 "Небезопасные права каталога заметок"; return 1; }
+  (( attrs[uid] == EUID && (attrs[mode] & 8#022) == 0 )) || { _zpro_print -u2 "Небезопасные права каталога заметок" "Unsafe permissions on the notes directory"; return 1; }
   local f now
   strftime -s f "%Y-%m.md" $EPOCHSECONDS || return 1
   f="$ZSH_NOTES_DIR/$f"
@@ -86,7 +86,7 @@ note() {
   if (( $# )); then
     strftime -s now '%Y-%m-%d %H:%M' $EPOCHSECONDS
     print -r -- "- $now · ${PWD/#$HOME/~} · $*" >> "$f" || return 1
-    printf '✓ записано → %s\n' "${f//[[:cntrl:]]/}"
+    _zpro_printf '✓ записано → %s\n' '✓ saved → %s\n' "${f//[[:cntrl:]]/}"
   else
     _zpro_edit "$f"
   fi
@@ -94,23 +94,25 @@ note() {
 
 notes() {
   local -a files; files=( $ZSH_NOTES_DIR/*.md(N) )
-  (( $#files )) || { print 'заметок пока нет (note "текст")'; return 0; }
+  (( $#files )) || { _zpro_print 'заметок пока нет (note "текст")' 'no notes yet (note "text")'; return 0; }
   if (( $# )); then command cat $files | grep -Fi -- "$*" | tail -n 40 | LC_ALL=C tr -d '\000-\010\013-\037\177'
   else command cat $files | tail -n 25 | LC_ALL=C tr -d '\000-\010\013-\037\177'; fi
 }
 
 remind() {
-  local t=${1:?"использование: remind 90s|10m|2h [текст]"} sec msg
+  local usage="использование: remind 90s|10m|2h [текст]" fallback="время вышло"
+  if [[ $_zpro_lang == en ]]; then usage="usage: remind 90s|10m|2h [text]" fallback="time is up"; fi
+  local t=${1:?"$usage"} sec msg
   shift
   case $t in
     <->s|<->) sec=${t%s} ;;
     <->m)     sec=$(( ${t%m} * 60 )) ;;
     <->h)     sec=$(( ${t%h} * 3600 )) ;;
-    *) print "формат времени: 90s | 10m | 2h"; return 1 ;;
+    *) _zpro_print "формат времени: 90s | 10m | 2h" "time format: 90s | 10m | 2h"; return 1 ;;
   esac
-  msg="${*:-время вышло}"
+  msg="${*:-$fallback}"
   ( sleep $sec; _notify "⏰ $msg" remind ) &>/dev/null &!
-  printf '✓ напомню через %s: %s\n' "$t" "${msg//[[:cntrl:]]/}"
+  _zpro_printf '✓ напомню через %s: %s\n' '✓ reminder in %s: %s\n' "$t" "${msg//[[:cntrl:]]/}"
 }
 
 # ── Уведомление о завершении долгих команд ───────────────────────
@@ -128,11 +130,13 @@ _nt_precmd() {
   case $first in
     vim|nvim|vi|nano|less|man|htop|btop|top|ssh|mosh|tmux|screen|watch|tail|journalctl|fzf|bat|psql|mysql|redis-cli|mc|ranger|lazygit|k9s|claude) return 0 ;;
   esac
-  if (( ! $+functions[_hist_is_secret] )) || _hist_is_secret "$cmd"; then cmd="(команда скрыта)"; fi
+  local hidden="(команда скрыта)" minutes=м seconds=с code=код
+  if [[ $_zpro_lang == en ]]; then hidden="(command hidden)" minutes=m seconds=s code=exit; fi
+  if (( ! $+functions[_hist_is_secret] )) || _hist_is_secret "$cmd"; then cmd=$hidden; fi
   cmd=${cmd//[[:cntrl:]]/ }
-  if (( el >= 60 )); then d="$(( el/60 ))м $(( el%60 ))с"; else d="${el}с"; fi
+  if (( el >= 60 )); then d="$(( el/60 ))$minutes $(( el%60 ))$seconds"; else d="${el}$seconds"; fi
   if (( rc == 0 )); then _notify "✅ ${cmd[1,60]} · $d" "zsh"
-  else _notify "❌ ${cmd[1,60]} · код $rc · $d" "zsh"; fi
+  else _notify "❌ ${cmd[1,60]} · $code $rc · $d" "zsh"; fi
   return 0
 }
 add-zsh-hook preexec _nt_preexec
@@ -156,15 +160,15 @@ EOF
 
 _devsetup_ssh() {
   local f=~/.ssh/config
-  [[ ! -L $f ]] || { print -u2 "Ссылка ~/.ssh/config сохранена"; return 1; }
+  [[ ! -L $f ]] || { _zpro_print -u2 "Ссылка ~/.ssh/config сохранена" "Left the ~/.ssh/config symlink unchanged"; return 1; }
   if [[ -f $f ]] && grep -qE 'zsh-pro defaults|^[[:space:]]*ControlMaster' "$f"; then
-    print "ControlMaster/zsh-pro уже есть в ~/.ssh/config — ничего не меняю"; return 0
+    _zpro_print "ControlMaster/zsh-pro уже есть в ~/.ssh/config — ничего не меняю" "ControlMaster/zsh-pro is already in ~/.ssh/config. Nothing changed."; return 0
   fi
-  print -P "%F{cyan}Допишу в конец ~/.ssh/config (значения по умолчанию; конкретные Host выше имеют приоритет):%f"
+  _zpro_print -P "%F{cyan}Допишу в конец ~/.ssh/config (значения по умолчанию; конкретные Host выше имеют приоритет):%f" "%F{cyan}Append these defaults to ~/.ssh/config (earlier Host entries take precedence):%f"
   print; _ssh_block; print
-  print "Что это даёт: повторные подключения к серверу — мгновенные (общее соединение 10 минут),"
-  print "и соединение не «замерзает» при простое (keepalive каждые 30 с)."
-  _ask "Дописать?" || return 1
+  _zpro_print "Что это даёт: повторные подключения к серверу — мгновенные (общее соединение 10 минут)," "Reuse the connection for 10 minutes to reconnect instantly."
+  _zpro_print "и соединение не «замерзает» при простое (keepalive каждые 30 с)." "Keepalive packets every 30 seconds help prevent idle disconnects."
+  _ask "Дописать?" "Append settings?" || return 1
   mkdir -p ~/.ssh/cm && chmod 700 ~/.ssh ~/.ssh/cm || return 1
   local tmp backup=''
   tmp=$(mktemp "$f.XXXXXXXX") || return 1
@@ -179,11 +183,11 @@ _devsetup_ssh() {
     print -r -- "$backup" >| "$REPLY/ssh-backup" || return 1
     command mv -f "$tmp" "$f" || return 1
   } always { command rm -f -- "$tmp"; }
-  print -P "%F{green}✓ готово%f (копия прежнего конфига: ~/.ssh/config.*.bak)"
+  _zpro_print -P "%F{green}✓ готово%f (копия прежнего конфига: ~/.ssh/config.*.bak)" "%F{green}✓ done%f (old configuration saved in ~/.ssh/config.*.bak)"
 }
 
 _devsetup_git() {
-  (( $+commands[git] )) || { print "git не найден"; return 1; }
+  (( $+commands[git] )) || { _zpro_print "git не найден" "git not found"; return 1; }
   local -a gva want todo; gva=( $(git --version) ); local gv=${gva[3]} kv k v cur
   want=(
     "init.defaultBranch=main"
@@ -211,18 +215,18 @@ _devsetup_git() {
   (( $+commands[delta] )) && want+=("core.pager=delta" "interactive.diffFilter=delta --color-only" "delta.navigate=true" "delta.line-numbers=true")
   for kv in $want; do
     k=${kv%%=*}; v=${kv#*=}
-    if cur=$(git config --global --includes --get "$k" 2>/dev/null); then printf '  = %s уже задано: %s\n' "$k" "${${cur[1,50]}//[[:cntrl:]]/}"
+    if cur=$(git config --global --includes --get "$k" 2>/dev/null); then _zpro_printf '  = %s уже задано: %s\n' '  = %s already set: %s\n' "$k" "${${cur[1,50]}//[[:cntrl:]]/}"
     else printf '  + %s  %s\n' "$k" "$v"; todo+=("$kv"); fi
   done
-  (( $#todo )) || { print "всё уже настроено"; return 0; }
-  _ask "Записать ${#todo} настроек в ~/.gitconfig?" || return 1
+  (( $#todo )) || { _zpro_print "всё уже настроено" "everything is already configured"; return 0; }
+  _ask "Записать ${#todo} настроек в ~/.gitconfig?" "Write ${#todo} settings to ~/.gitconfig?" || return 1
   _devsetup_state || return 1
   local state_dir=$REPLY
   for kv in "$todo[@]"; do
     k=${kv%%=*}; v=${kv#*=}
     print -rn -- "$v" >| "$state_dir/git-$k" && git config --global "$k" "$v" || return 1
   done
-  print -P "%F{green}✓ готово%f (откатить — devsetup undo git)"
+  _zpro_print -P "%F{green}✓ готово%f (откатить — devsetup undo git)" "%F{green}✓ done%f (undo with devsetup undo git)"
 }
 
 _devsetup_state() {
@@ -244,10 +248,10 @@ _devsetup_undo() {
     ssh)
       [[ -f $dir/ssh-installed ]] || return 0
       if [[ ! -L ~/.ssh/config ]] && cmp -s ~/.ssh/config "$dir/ssh-installed"; then
-        [[ -f $dir/ssh-backup ]] || { print -u2 'Отсутствует запись о резервной копии SSH'; return 1; }
+        [[ -f $dir/ssh-backup ]] || { _zpro_print -u2 'Отсутствует запись о резервной копии SSH' 'Missing SSH backup record'; return 1; }
         backup=$(<"$dir/ssh-backup")
         if [[ -n $backup ]]; then
-          [[ -f $backup ]] || { print -u2 "Резервная копия SSH отсутствует: $backup"; return 1; }
+          [[ -f $backup ]] || { _zpro_print -u2 "Резервная копия SSH отсутствует: $backup" "Missing SSH backup: $backup"; return 1; }
           command mv -- "$backup" ~/.ssh/config || return 1
         else command rm -- ~/.ssh/config || return 1; fi
       fi
@@ -260,15 +264,15 @@ devsetup() {
     undo) _devsetup_undo "$2" ;;
     git) _devsetup_git ;;
     ssh) _devsetup_ssh ;;
-    *)   print "devsetup git   — рекомендуемые настройки git (существующие не трогает)"
-         print "devsetup ssh   — keepalive и общие соединения: ssh быстрее и не обрывается" ;;
+    *)   _zpro_print "devsetup git   — рекомендуемые настройки git (существующие не трогает)" "devsetup git   — apply recommended Git settings and keep existing values"
+         _zpro_print "devsetup ssh   — keepalive и общие соединения: ssh быстрее и не обрывается" "devsetup ssh   — enable keepalives and connection sharing for SSH" ;;
   esac
 }
 
-zdoc gstandup "что я коммитил за вчера (пн — с пятницы) во всех репо папки: gstandup [дней] [папка]"
-zdoc gteam    "кто сколько коммитил и горячие файлы: gteam [\"2 weeks ago\"]"
-zdoc gfix     "поправить старый коммит: fzf → fixup → autosquash"
-zdoc note     "заметка с датой и папкой: note \"текст\"  (без аргументов — открыть файл месяца)"
-zdoc notes    "показать/найти заметки: notes [слово]"
-zdoc remind   "напоминание: remind 10m \"позвонить\" (придёт и по SSH)"
-zdoc devsetup "рекомендуемые настройки: devsetup git | ssh"
+zdoc gstandup "что я коммитил за вчера (пн — с пятницы) во всех репо папки: gstandup [дней] [папка]" "recent commits across repositories (since Friday on Mondays): gstandup [days] [directory]"
+zdoc gteam    "кто сколько коммитил и горячие файлы: gteam [\"2 weeks ago\"]" "commit counts and frequently changed files: gteam [\"2 weeks ago\"]"
+zdoc gfix     "поправить старый коммит: fzf → fixup → autosquash" "amend a past commit with fzf, fixup and autosquash"
+zdoc note     "заметка с датой и папкой: note \"текст\"  (без аргументов — открыть файл месяца)" "add a dated note with the current path: note \"text\" (no arguments opens this month’s file)"
+zdoc notes    "показать/найти заметки: notes [слово]" "list or search notes: notes [word]"
+zdoc remind   "напоминание: remind 10m \"позвонить\" (придёт и по SSH)" "set a reminder, even over SSH: remind 10m \"call\""
+zdoc devsetup "рекомендуемые настройки: devsetup git | ssh" "recommended settings: devsetup git | ssh"

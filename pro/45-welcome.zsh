@@ -60,6 +60,7 @@ zwelcome() {
     read -r seconds other < /proc/uptime
     local -i minutes=$(( ${seconds%.*} / 60 ))
     up="$(( minutes / 60 ))h $(( minutes % 60 ))m"
+    [[ $_zpro_lang == ru ]] && up="$(( minutes / 60 ))ч $(( minutes % 60 ))м"
   else
     up=$(LC_ALL=C uptime | sed -nE 's/^.* up +(.+), +[0-9]+ users?,.*$/\1/p')
   fi
@@ -121,8 +122,14 @@ zwelcome() {
     for color in {0..7}; do bars+=$'\e['"$((40+color))m   "; done
     bars+=$reset
   fi
+  local -A ru_labels=(OS ОС Host Модель Kernel Ядро Uptime Аптайм Packages Пакеты
+    Shell Оболочка Resolution Разрешение DE Среда Theme Тема Terminal Терминал
+    CPU Процессор GPU Видеокарта Memory Память)
   for ((i=1; i<=$#rows; i++)); do
-    row=${rows[i][1,info_width]}
+    row=$rows[i]
+    label=${row%%:*}
+    [[ $_zpro_lang == ru ]] && row="${ru_labels[$label]:-$label}:${row#*:}"
+    row=${row[1,info_width]}
     label=${row%%:*}
     value=${row#"$label"}
     hue=''
@@ -252,4 +259,4 @@ _zpro_first_welcome() {
   zwelcome
 }
 ZPRO_ON_START+=(_zpro_first_welcome)
-zdoc zwelcome "заставка с енотом и сведения о системе"
+zdoc zwelcome "заставка с енотом и сведения о системе" "raccoon welcome screen and system information"

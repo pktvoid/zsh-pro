@@ -80,15 +80,29 @@ apt-mark unhold bat >/dev/null
 test "$release" = "$(cat "$HOME/.zsh/zsh-pro-vendor/active")"
 for f in /src/zshrc /src/pro/*.zsh /src/tests/*.zsh; do zsh -n "$f"; done
 export XDG_STATE_HOME=/tmp/welcome-state
+zsh-pro-install --help --lang=en | grep -F 'Usage:'
+zsh-pro-install --lang=ru --help | grep -F 'Использование:'
+if zsh-pro-install --lang=xx --help; then exit 1; fi
+ZSH_PRO_LANG=en zsh -ic 'zhelp; guard test "git push --force"; guard; zpalette; sysbrief; zwelcome' 2>&1 |
+  sed -E 's/\x1B\[[0-9;]*m//g' >/tmp/english-ui
+for label in 'ZSH QUICK REFERENCE' 'overwrites remote history' 'guard: enabled' 'copy current path' 'uptime' 'Kernel:'; do
+  grep -F "$label" /tmp/english-ui
+done
+if grep -E '[А-Яа-яЁё]' /tmp/english-ui; then exit 1; fi
+zsh -ic 'zlang en'
+test "$(zsh -ic zlang)" = en
+test "$(ZSH_PRO_LANG=ru zsh -ic zlang)" = ru
+zsh -ic 'zlang ru'
+test "$(zsh -ic zlang)" = ru
 for attempt in first second; do
   script -qec 'zsh -ic _zpro_first_welcome' /dev/null > "/tmp/welcome-$attempt"
 done
-grep -Fq 'Kernel:' /tmp/welcome-first
+grep -Fq 'Ядро:' /tmp/welcome-first
 for width in 40 80 120 140; do
   start=$(date +%s%N)
   script -qec "stty cols $width; zsh -ic zwelcome" /dev/null > "/tmp/banner-$width"
   sed -E 's/\x1B\[[0-9;]*m//g' "/tmp/banner-$width" > /tmp/banner-plain
-  grep -Fq 'Kernel:' /tmp/banner-plain
+  grep -Fq 'Ядро:' /tmp/banner-plain
   case "$width" in
     140) grep -Fq '🬹🬓 🬹🬓🬦🬹🬹' /tmp/banner-plain ;;
     120) grep -Fq '🬹🬏🬦🬓🬹🬹🬓🬹' /tmp/banner-plain ;;
@@ -107,7 +121,7 @@ for attempt in 1 2; do
   start=$(date +%s%N); zsh -ic 'exit 0' </dev/null >/dev/null
   echo "Interactive Zsh start $attempt: $(( ($(date +%s%N)-start)/1000000 )) ms"
 done
-if grep -Fq 'Kernel:' /tmp/welcome-second; then
+if grep -Fq 'Ядро:' /tmp/welcome-second; then
   echo 'The first-run banner appeared twice' >&2; exit 1
 fi
 script -qec 'zsh -ic "(( \$+functions[enable-fzf-tab] && \$+widgets[autosuggest-accept] && \$+widgets[history-substring-search-up] ))"' /dev/null

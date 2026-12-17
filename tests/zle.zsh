@@ -53,7 +53,7 @@ zpty -b Z "stty cols 200 rows 50 && cd ${(q)TMPD} && ZDOTDIR=${(q)TMPD} TERM=xte
 drain 4
 for attempt in 1 2; do
   send 'print -l {1..55}'$'\r'; drain 1
-  [[ $RAW_OUT == *$'\n\e[A'* ]] && ok "под промптом свободна строка" || bad "нет нижнего отступа"
+  [[ ${RAW_OUT//$'\r'/} == *$'\n\n\e[A\e[A'* ]] && ok "под промптом две строки" || bad "нет нижнего отступа"
 done
 
 print -r -- "-- Tab дополняет имя файла через fzf-tab"

@@ -9,7 +9,7 @@
 [[ -n ${_ZPRO_LOADED:-} ]] && return 0
 if (( EUID == 0 )); then
   path=(/usr/sbin /usr/bin /sbin /bin)
-  [[ -d $HOME && -O $HOME && ! -L $HOME ]] || { print -u2 'zsh-pro: для root требуется его домашний каталог'; return 1; }
+  [[ -d $HOME && -O $HOME && ! -L $HOME ]] || { print -u2 'zsh-pro: для root требуется его домашний каталог / root requires its own home directory'; return 1; }
   module_path=(${(M)module_path:#/usr/lib/*} ${(M)module_path:#/lib/*} ${(M)module_path:#/usr/lib64/*})
 fi
 typeset -g _ZPRO_LOADED=1
@@ -35,6 +35,39 @@ if (( EUID == 0 )); then
   unset XDG_CACHE_HOME XDG_CONFIG_HOME XDG_DATA_HOME STARSHIP_CONFIG
 fi
 _zpro_trusted_path "${ZDOTDIR:-$HOME}/.zshrc.pre" && source "${ZDOTDIR:-$HOME}/.zshrc.pre"
+
+typeset -g _zpro_lang=${ZSH_PRO_LANG:-}
+_zpro_language_file="$HOME/.zsh/zsh-pro-vendor/language"
+if [[ -z $_zpro_lang && -f $_zpro_language_file && ! -L $_zpro_language_file && -O $_zpro_language_file ]] &&
+   _zpro_trusted_path "$_zpro_language_file"; then
+  IFS= read -r _zpro_lang < "$_zpro_language_file"
+fi
+[[ $_zpro_lang == en ]] || _zpro_lang=ru
+# The final two arguments are literal messages in Russian and English.
+_zpro_print() {
+  local msg=${argv[-2]}
+  [[ $_zpro_lang == en ]] && msg=${argv[-1]}
+  builtin print "${(@)argv[1,-3]}" "$msg"
+}
+zlang() {
+  emulate -L zsh
+  case ${1:-} in
+    '') print -r -- "$_zpro_lang"; return ;;
+    ru|en) ;;
+    *) print -u2 'zlang [ru|en]'; return 2 ;;
+  esac
+  local dir=${_zpro_language_file:h} tmp
+  command mkdir -p -m 700 -- "$dir" && _zpro_trusted_path "$dir" || return 1
+  [[ ! -d $_zpro_language_file ]] || return 1
+  tmp=$(command mktemp "$dir/.language.XXXXXXXX") || return 1
+  if ! print -r -- "$1" >| "$tmp" || ! command mv -f -- "$tmp" "$_zpro_language_file"; then
+    command rm -f -- "$tmp"
+    return 1
+  fi
+  unset ZSH_PRO_LANG
+  if [[ $1 == en ]]; then print 'English saved. Open a new terminal or run  exec zsh'
+  else print 'Выбран русский язык. Открой новый терминал или выполни  exec zsh'; fi
+}
 
 typeset -gA _zpro_initial_aliases
 _zpro_initial_aliases=("${(@kv)aliases}")
@@ -115,6 +148,7 @@ setopt NOTIFY                    # сразу сообщать о заверше
 setopt COMPLETE_IN_WORD ALWAYS_TO_END
 setopt CORRECT                   # предлагать исправить опечатку в команде
 SPROMPT="zsh: исправить '%R' на '%r'? [y/n/e/a] "
+[[ $_zpro_lang == en ]] && SPROMPT="zsh: correct '%R' to '%r'? [y/n/e/a] "
 
 # ───────────────────────── 4. АВТОДОПОЛНЕНИЕ ────────────────────
 fpath=("$ZSH_PLUGINS/zsh-completions/src" $fpath)
@@ -144,6 +178,7 @@ zstyle ':completion:*' cache-path "$ZSH_CACHE/zcompcache"
 zstyle ':completion:*' group-name ''
 zstyle ':completion:*:descriptions' format '%d'
 zstyle ':completion:*:warnings'     format '%F{red}нет совпадений%f'
+[[ $_zpro_lang == en ]] && zstyle ':completion:*:warnings' format '%F{red}no matches%f'
 zstyle ':completion:*' special-dirs true
 zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#)*=0=01;31'
 zstyle ':completion:*:*:kill:*' menu yes select
@@ -331,7 +366,7 @@ _please_preexec() {
 }
 preexec_functions+=(_please_preexec)
 please() {
-  [[ -n $_PREV_CMD ]] || { print "please: ещё нет предыдущей команды"; return 1; }
+  [[ -n $_PREV_CMD ]] || { _zpro_print "please: ещё нет предыдущей команды" "please: no previous command"; return 1; }
   print -z -- "sudo $_PREV_CMD"
 }
 
@@ -377,7 +412,7 @@ killp() {
   selection=$(ps -eo pid,user,%cpu,%mem,comm --sort=-%cpu | fzf --header-lines=1 -m) || return 1
   local -a pids; pids=( ${(@f)"$(print -r -- "$selection" | awk '$1+0>1 {print $1}')"} )
   (( $#pids )) || return 1
-  print -r -- "$selection"; _ask "Отправить SIG$sig?" || return 1
+  print -r -- "$selection"; _ask "Отправить SIG$sig?" "Send SIG$sig?" || return 1
   kill "-$sig" "$pids[@]"
 }
 fkill() { killp "$@"; }
@@ -393,7 +428,7 @@ extract() (
   setopt pipefail
   if [[ $1 != --safe ]]; then _zpro_extract_here "$@"; return; fi
   shift
-  (( $# == 1 )) && [[ -f $1 ]] || { print -u2 'extract [--safe] файл'; return 2; }
+  (( $# == 1 )) && [[ -f $1 ]] || { _zpro_print -u2 'extract [--safe] файл' "extract [--safe] file"; return 2; }
   local archive=${1:A} dir tmp
   dir=$(mktemp -d -- "./${1:t}.unpacked-XXXXXXXX") || return 1
   trap '[[ -z $dir ]] || command rm -rf -- "$dir"' EXIT
@@ -410,18 +445,18 @@ extract() (
     *.gz|*.bz2|*.xz)
       local decoder; case $archive in *.gz) decoder=gzip;; *.bz2) decoder=bzip2;; *.xz) decoder=xz;; esac
       "$decoder" -dc -- "$archive" > "$dir/${archive:t:r}" || return 1 ;;
-    *) print -u2 'Безопасная распаковка поддерживает tar, zip и однопоточное сжатие'; return 2 ;;
+    *) _zpro_print -u2 'Безопасная распаковка поддерживает tar, zip и однопоточное сжатие' "Safe extraction supports tar, zip and single-stream compression"; return 2 ;;
   esac
   print -r -- "$dir"; dir=""
 )
 _zpro_extract_here() {
-  [[ -f $1 ]] || { echo "extract: '$1' не файл"; return 1; }
+  [[ -f $1 ]] || { _zpro_print "extract: '$1' не файл" "extract: '$1' is not a file"; return 1; }
   case "$1" in
     *.tar.bz2|*.tbz2) tar xjf "$1" ;;  *.tar.gz|*.tgz) tar xzf "$1" ;;
     *.tar.xz|*.txz)   tar xJf "$1" ;;  *.tar.zst)      tar --zstd -xf "$1" ;;
     *.tar)  tar xf "$1" ;;  *.zip) unzip "$1" ;;  *.7z) 7z x "$1" ;;
     *.gz)   gunzip "$1" ;;  *.bz2) bunzip2 "$1" ;;  *.xz) unxz "$1" ;;
-    *.rar)  unrar x "$1" ;; *) echo "extract: неизвестный формат '$1'"; return 1 ;;
+    *.rar)  unrar x "$1" ;; *) _zpro_print "extract: неизвестный формат '$1'" "extract: unknown format '$1'"; return 1 ;;
   esac
 }
 
@@ -527,7 +562,7 @@ cmd() {
       printf '%-16s %s\n' "${(@kv)ZSH_SNIPPETS}" | sort; return
     fi
   fi
-  [[ -n ${ZSH_SNIPPETS[$key]} ]] || { echo "cmd: нет сниппета '$key'"; return 1; }
+  [[ -n ${ZSH_SNIPPETS[$key]} ]] || { _zpro_print "cmd: нет сниппета '$key'" "cmd: no snippet named '$key'"; return 1; }
   print -zr -- "${ZSH_SNIPPETS[$key]}"        # кладём в строку ввода, не выполняем
 }
 _cmd_snip() { compadd -- "${(@k)ZSH_SNIPPETS}"; }
@@ -554,6 +589,49 @@ fi
 # Шпаргалка по всему настроенному
 zhelp() {
   local b=$'\e[1m' y=$'\e[33m' c=$'\e[36m' r=$'\e[0m'
+  if [[ $_zpro_lang == en ]]; then
+    command cat <<EOF
+${b}${y}═══ ZSH QUICK REFERENCE ═══${r}
+
+${b}Shortcuts${r}
+${c}Ctrl+R${r}        Search history (fzf)          ${c}Ctrl+T${r}     Insert file path with preview
+${c}Alt+C${r}         Change directory              ${c}Tab${r}        Completion menu (fzf-tab)
+${c}↑ / ↓${r}         Search history by prefix      ${c}Ctrl+Space${r} Accept suggestion
+${c}→ / End${r}       Accept suggestion             ${c}Alt+S${r}      Toggle sudo
+${c}Ctrl+←/→${r}      Move by word                  ${c}Ctrl+W/U/K${r} Delete word / to start / to end
+${c}Ctrl+X Ctrl+E${r} Edit line in editor           ${c}Ctrl+/${r}     Toggle fzf preview
+${c}Ctrl+G${r}        Command snippets              ${c}Esc Esc${r}    Toggle sudo
+
+${b}Navigation${r}
+${c}cd word${r}       Jump with zoxide              ${c}cdi${r}        Pick a frequent directory
+${c}..  ...  -${r}    Up / up twice / back          ${c}up 3${r}       Go up three levels
+${c}mkcd dir${r}      Create and enter directory    ${c}fcd${r}        Pick a directory with fzf
+${c}d${r}             Directory stack (then cd -2)
+
+${b}Files${r}     ll la lt lta (eza) · fe find and open · bak f dated backup
+          extract a.tgz unpack · serve 8080 share this directory over HTTP
+${b}Git${r}       gs gd gds ga gaa gc gcm gca gl gla gp gpl gf gco gsw gb gst gstp · fgb switch branch
+${b}System${r}    sc scs jc jcf jcu ports myip upd ins killp please · psg name find process
+${b}Tools${r}     reload restart zsh · zshrc edit settings · cheat tar · weather
+${b}Display${r}   help git colored help · tailf file colored logs · t tmux work session
+${b}Snippets${r}  Ctrl+G or cmd + Tab (disk_top20, port_who, cert_check, git_undo …)
+
+${b}${y}── Pro modules ──${r}   ${c}Alt+/${r} Search all commands and shortcuts
+${b}Guard${r}     For risky commands the first Enter warns, the second runs the command
+          guard test 'cmd' · guard off/on · prod on/off strict mode and PROD badge
+${b}History${r}   Alt+R current project · hist -a all projects · filters likely secrets
+${b}Folders${r}   On cd, activate venv, show Git status and list files
+${b}Server${r}    sysbrief summary at SSH login · netcheck host DNS/port/TLS/HTTP · killport 8080
+${b}SSH${r}       sshf pick host · sshm host remote tmux · devsetup ssh
+${b}Git${r}       gstandup recent work · gteam stats · gfix fixup commit · devsetup git
+${b}Work${r}      note "…" / notes · remind 10m "…" · notifications for commands over 30 s
+${b}Clipboard${r} cmd | clip (also over SSH) · copypath · copylast · Ctrl+X Y copy line
+${b}Speed${r}     zshtime · zshprof
+${b}Language${r}  zlang en / zlang ru · restart with exec zsh
+${b}Global aliases (ZSH_GLOBAL_ALIASES=1)${r}  ps aux G nginx  |  cmd L  |  cmd W  |  curl url J
+EOF
+    return
+  fi
   command cat <<EOF
 ${b}${y}═══ ШПАРГАЛКА ZSH ═══${r}
 
@@ -594,6 +672,7 @@ ${b}Git${r}      ${c}gstandup${r} что делал вчера во всех р�
 ${b}Работа${r}   ${c}note "…"${r}/${c}notes${r} заметки · ${c}remind 10m "…"${r} · уведомление после команд дольше 30 с
 ${b}Буфер${r}    ${c}cmd | clip${r} (и по SSH) · ${c}copypath${r} · ${c}copylast${r} · ${c}Ctrl+X Y${r} копировать строку
 ${b}Скорость${r} ${c}zshtime${r} · ${c}zshprof${r}
+${b}Язык${r}     zlang ru / zlang en · перезапуск через exec zsh
 ${b}Глобальные алиасы (ZSH_GLOBAL_ALIASES=1)${r}: ps aux ${c}G${r} nginx  |  cmd ${c}L${r}  |  cmd ${c}W${r}  |  curl url ${c}J${r}
 EOF
 }
@@ -609,7 +688,7 @@ if _zpro_trusted_path "$ZSH_DIR/pro/00-core.zsh" && zmodload zsh/datetime && zmo
       source "$ZSH_PLUGINS/pro/${_f:t}"
     else source "$_f"; fi
   done
-else print -u2 'zsh-pro: модули требуют 00-core.zsh, zsh/datetime и zsh/system'; fi
+else _zpro_print -u2 'zsh-pro: модули требуют 00-core.zsh, zsh/datetime и zsh/system' "zsh-pro: modules require 00-core.zsh, zsh/datetime and zsh/system"; fi
 unset _f _zpro_source
 
 # ───────────────────────── 10. ПОДСКАЗКА (PROMPT) ───────────────
@@ -642,6 +721,14 @@ precmd_title() {
 precmd_functions+=(precmd_title)
 
 # Keep spacing outside the editable prompt so ZLE can reflow it on resize.
+_zpro_reserve_rows() {
+  local rows=${ZSH_PRO_BOTTOM_MARGIN:-2}
+  [[ $rows == [0-5] ]] || rows=2
+  (( rows < LINES - 1 )) || rows=$(( LINES - 2 ))
+  (( rows > 0 )) || return 0
+  repeat $rows print
+  repeat $rows print -rn -- "$terminfo[cuu1]"
+}
 _zpro_prompt_margin() {
   [[ -o zle && -t 0 && -t 1 && $TERM != dumb && $LINES -gt 2 ]] || return 0
   _zpro_width=$COLUMNS
@@ -657,7 +744,7 @@ _zpro_prompt_margin() {
   # Erase those cells before the newline so terminal reflow keeps this row empty.
   print -rn -- "${terminfo[el]:-}"
   if (( $+functions[prompt_starship_precmd] )); then print; fi
-  print -rn -- $'\n'"$up"
+  _zpro_reserve_rows
   return 0
 }
 zmodload zsh/terminfo 2>/dev/null && precmd_functions+=(_zpro_prompt_margin)
@@ -735,7 +822,7 @@ if (( $+functions[prompt_starship_precmd] )) && [[ -o zle && -t 2 && -n ${termin
       elif (( now - _zpro_changed >= 0.095 )); then
         _zpro_ready_width=$COLUMNS
         unset _zpro_right
-        (( LINES > 2 )) && print -rn -- $'\n'"$terminfo[cuu1]" >&2
+        _zpro_reserve_rows >&2
         zle reset-prompt
         return 0
       fi

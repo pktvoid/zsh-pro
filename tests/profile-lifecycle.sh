@@ -14,7 +14,9 @@ opts=(--no-root --no-appearance --no-chsh --profile-only)
 )
 zsh-pro-install --dry-run "${opts[@]}" > "$HOME/plan"
 test ! -e "$HOME/.zsh/zsh-pro-vendor"
-zsh-pro-install "${opts[@]}"
+zsh-pro-install --lang=en "${opts[@]}" > "$HOME/install-en"
+grep -Fq 'Checking and activating the profile' "$HOME/install-en"
+test "$(zsh -ic zlang)" = en
 base="$HOME/.zsh/zsh-pro-vendor"
 first=$(readlink "$base/current")
 mkdir "$base/profile-state/pending"
@@ -22,6 +24,8 @@ zsh-pro-install --prune
 test ! -d "$base/profile-state/pending"
 printf '\n# saved loader edit\nZPRO_USER_EDIT=retained\n' >> "$ZDOTDIR/.zshrc"
 zsh-pro-install "${opts[@]}"
+test "$(zsh -ic zlang)" = en
+zsh -ic 'zlang ru'
 test ! -e "$HOME/.zsh/pro/20-history.zsh"
 test -e "$HOME/.zsh/pro/personal.zsh"
 test ! -e "$HOME/.local/share/fonts"

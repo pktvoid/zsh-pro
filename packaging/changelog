@@ -1,3 +1,11 @@
+zsh-pro (0.3.4) resolute; urgency=medium
+
+  * Add English and Russian installer and shell messages with a saved
+    per-account language preference.
+  * Keep two rows below the active prompt by default and allow 0 to 5.
+
+ -- pktvoid <pktvoid@users.noreply.github.com>  Thu, 17 Dec 2026 11:50:00 +0000
+
 zsh-pro (0.3.3) resolute; urgency=medium
 
   * Update the four bundled Perl packages to 5.40.1-7ubuntu0.6 from

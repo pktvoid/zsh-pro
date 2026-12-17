@@ -8,8 +8,15 @@ zmodload zsh/datetime 2>/dev/null            # даёт $EPOCHSECONDS без з�
 #   zdoc имя "описание"      — команда/функция
 #   zkey "клавиши" "описание" — горячая клавиша
 typeset -gA ZDOC ZKEYS
-zdoc() { ZDOC[$1]="$2"; }
-zkey() { ZKEYS[$1]="$2"; }
+_zpro_hint() { if [[ $_zpro_lang == en ]]; then zle -M "$2"; else zle -M "$1"; fi; }
+_zpro_printf() {
+  local fmt=$1
+  [[ $_zpro_lang == en ]] && fmt=$2
+  shift 2
+  builtin printf "$fmt" "$@"
+}
+zdoc() { if [[ $_zpro_lang == en ]]; then ZDOC[$1]=${3:-$2}; else ZDOC[$1]=$2; fi; }
+zkey() { if [[ $_zpro_lang == en ]]; then ZKEYS[$1]=${3:-$2}; else ZKEYS[$1]=$2; fi; }
 
 # Корень проекта: ближайшая папка с .git вверх по дереву (без запуска git — мгновенно).
 # Результат в $REPLY. Код 0 — нашли репозиторий; код 1 — не репозиторий, тогда REPLY=$PWD.
@@ -25,8 +32,9 @@ _proj_root() {
 
 # Вопрос «да/нет» (по умолчанию — нет): _ask "Удалить?" && …
 _ask() {
-  local r
-  read -q "r?$1 [y/N] "; local rc=$?
+  local r question=$1
+  [[ $_zpro_lang == en ]] && question=${2:-$1}
+  read -q "r?$question [y/N] "; local rc=$?
   print
   return $rc
 }

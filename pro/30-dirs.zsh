@@ -77,9 +77,9 @@ _dirs_ls() {
   [[ $ZSH_AUTO_LS_MAX == <0-10000> ]] || return 0
   local limit=$(( ZSH_AUTO_LS_MAX + 1 ))
   local -a e; e=( *(NY${limit}) )
-  if   (( ${#e} == 0 ));              then print -P "%F{244}  (пусто)%f"
+  if   (( ${#e} == 0 ));              then _zpro_print -P "%F{244}  (пусто)%f" "%F{244}  (empty)%f"
   elif (( ${#e} <= ZSH_AUTO_LS_MAX )); then ls . </dev/null
-  else print -P "%F{244}  (больше $ZSH_AUTO_LS_MAX элементов — список пропущен, ZSH_AUTO_LS_MAX=$ZSH_AUTO_LS_MAX)%f"; fi
+  else _zpro_print -P "%F{244}  (больше $ZSH_AUTO_LS_MAX элементов — список пропущен, ZSH_AUTO_LS_MAX=$ZSH_AUTO_LS_MAX)%f" "%F{244}  (more than $ZSH_AUTO_LS_MAX entries — skipped listing, ZSH_AUTO_LS_MAX=$ZSH_AUTO_LS_MAX)%f"; fi
   return 0
 }
 
@@ -97,4 +97,4 @@ add-zsh-hook chpwd _dirs_chpwd
 _dirs_start() { _dirs_venv; _dirs_brief; }
 ZPRO_ON_START+=(_dirs_start)
 
-zdoc venv-auto "авто-venv для ZSH_TRUSTED_PROJECTS (включить: ZSH_AUTO_VENV=1)"
+zdoc venv-auto "авто-venv для ZSH_TRUSTED_PROJECTS (включить: ZSH_AUTO_VENV=1)" "auto-venv for ZSH_TRUSTED_PROJECTS (enable with ZSH_AUTO_VENV=1)"

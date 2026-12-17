@@ -6,24 +6,24 @@ A Zsh terminal setup for Ubuntu 26.04 LTS (amd64), with a Starship prompt, searc
 
 ![The WELCOME ZSH - PRO pixel banner, raccoon and system summary in a translucent Ubuntu terminal](docs/images/ubuntu-ptyxis.png)
 
-[Version 0.3.3](https://github.com/pktvoid/zsh-pro/releases/tag/v0.3.3) updates the bundled Perl packages for [Ubuntu security notice USN-9806-1](https://ubuntu.com/security/notices/USN-9806-1). A full install also updates older system Perl packages. Profile-only updates leave system packages unchanged.
+[Version 0.3.4](https://github.com/pktvoid/zsh-pro/releases/tag/v0.3.4) adds English and Russian interfaces and a configurable bottom margin. It includes the [Perl security update](https://ubuntu.com/security/notices/USN-9806-1) from 0.3.3.
 
 ## Install on Ubuntu with one command
 
 Paste this line into Bash as your **normal user**. It downloads and verifies the Debian package, installs the bundle, configures your account and opens Zsh.
 
 ```bash
-(d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.3/install-release.sh && echo 'b46d51d60e73df35b68509767e993e425f5ec4890e511fff6ca6215ffd3dd4df  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
+(d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.4/install-release.sh && echo '39a4e7e1419557d7ae27b28cc76d40ad181621a5db9c3c812d0fd04caf9596a0  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 ```
 
-The initial download and Sigstore trust-root retrieval need internet access. Each [release](https://github.com/pktvoid/zsh-pro/releases) includes a SHA-256 checksum. The package puts the installer in `/usr/share/zsh-pro`; running `zsh-pro-install` selects the account to configure. The installer and the built-in command guide use Russian.
+The initial download and Sigstore trust-root retrieval need internet access. Each [release](https://github.com/pktvoid/zsh-pro/releases) includes a SHA-256 checksum. The package puts the installer in `/usr/share/zsh-pro`; running `zsh-pro-install` selects the account to configure. The default language is Russian. For English, replace `bash install-release.sh` in the command above with `bash install-release.sh --lang=en`.
 
 ## Offline installation and updates
 
 On a trusted connected machine, run `gh attestation trusted-root > trusted-root.jsonl`. Transfer this root over a trusted channel, and copy the release package and `provenance.jsonl` to the offline machine. With a recent GitHub CLI installed, run:
 
 ```bash
-gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.3.3 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
+gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.3.4 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
 ```
 
 ### Install from source
@@ -50,7 +50,7 @@ Use `--dry-run` to see destinations and space, `--no-appearance` for servers and
 
 Use `serve [port]` for loopback HTTP and `serve --lan [port]` for LAN access. `extract archive` uses the working directory. `extract --safe archive` validates supported tar/ZIP members and unpacks into a new private directory. Use `ZSH_PROJECT_HISTORY=0` to disable the project index, `ZSH_HISTORY_PRIVATE_DIRS=(...)` to exclude directories and `ZSH_HISTORY_STRICT=1` to omit recognized secrets from session history as well as disk. The filter uses patterns and cannot recognize every credential. Set `ZSH_OSC52=0` to disable terminal clipboard transfers. OSC 52 accepts at most 64 KiB per request.
 
-Run the installer as your **normal user**. It uses `sudo` to install system packages and configure APT. Use `--root` if you also want the Zsh profile for root. Installation messages and the built-in command guide are in Russian.
+Run the installer as your **normal user**. It uses `sudo` to install system packages and configure APT. Use `--root` if you also want the Zsh profile for root.
 
 | Platform | What the installer supplies |
 | --- | --- |
@@ -80,9 +80,11 @@ Suggestions appear as you type. Syntax highlighting distinguishes commands, path
 
 The welcome screen appears once per user. Run `zwelcome` to see it again after an update or a window resize. The pixel lettering uses Unicode block symbols. In a narrow window the title switches to a single line.
 
-When run from a local Ptyxis session, the installer selects **Visual Studio Dark**, sets background opacity to **86%**, and keeps the existing font size. The shell leaves one row below the prompt after scrolling. The clock stays on the active input line and disappears when you submit a command, so old timestamps do not wrap when the terminal gets narrower. Other terminal applications can use the bundled font through their own profile settings.
+When run from a local Ptyxis session, the installer selects **Visual Studio Dark**, sets background opacity to **86%**, and keeps the existing font size. The shell keeps two rows free below the prompt after scrolling. Set `ZSH_PRO_BOTTOM_MARGIN` to a number from 0 to 5 in `~/.zshrc.local` to adjust the gap. The clock stays on the active input line and disappears when you submit a command, so old timestamps do not wrap when the terminal gets narrower. Other terminal applications can use the bundled font through their own profile settings.
 
-Put personal settings in `~/.zshrc.local`. For example:
+Run `zlang en` for English or `zlang ru` for Russian, then open a new terminal or run `exec zsh`. Run `zlang` to see the active language. The installer accepts `--lang=en` and `--lang=ru` and remembers your choice across upgrades. `ZSH_PRO_LANG=en zsh` overrides the saved language for that shell. External programs keep their own locale.
+
+Put personal settings in `~/.zshrc.local`.
 
 ```zsh
 ZSH_NO_WELCOME=1                           # Skip the automatic first welcome screen

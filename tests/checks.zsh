@@ -192,9 +192,9 @@ if (( $+commands[tmux] )); then
       fields=( ${=position} )
       (( fields[3] > 0 )) || continue
       gap=$((fields[1] - fields[2] - 1))
-      [[ $gap == 1 ]] && break
+      [[ $gap == 2 ]] && break
     done
-    want 1 "$gap" "свободная строка под промптом после прокрутки $attempt"
+    want 2 "$gap" "две свободные строки под промптом после прокрутки $attempt"
   done
   for phase in ожидание ввод; do
     if [[ $phase == ввод ]]; then
@@ -232,6 +232,23 @@ if (( $+commands[tmux] )); then
     sleep .1
   done
   want 1 "$clocks" "после изменения ширины часы только у текущего промпта"
+  for margin in 2 0 3 invalid; do
+    expected_gap=$margin
+    [[ $margin == invalid ]] && expected_gap=2
+    ready="$T/entered-$margin"
+    tmux -L zsh-pro-margin send-keys -l "ZSH_PRO_BOTTOM_MARGIN=$margin; print -l {1..30}; touch ${(q)ready}"
+    tmux -L zsh-pro-margin send-keys Enter Enter Enter Enter Enter
+    gap=""
+    for pass in {1..100}; do
+      sleep .1
+      [[ -e $ready ]] || continue
+      position=$(tmux -L zsh-pro-margin display-message -p '#{pane_height} #{cursor_y} #{cursor_x}')
+      fields=( ${=position} )
+      gap=$((fields[1] - fields[2] - 1))
+      (( gap == expected_gap && fields[3] > 0 )) && break
+    done
+    want "$expected_gap" "$gap" "нижний отступ после пустых Enter ($margin)"
+  done
   tmux -L zsh-pro-margin kill-server
 fi
 

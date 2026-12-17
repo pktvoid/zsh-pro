@@ -46,9 +46,9 @@ profile_action() (
   mkdir -p -- "$base"
   if command -v flock >/dev/null; then
     exec 9>"$base/profile.lock"
-    flock -w 30 9 || die "Профиль занят другим установщиком"
+    flock -w 30 9 || die "Профиль занят другим установщиком" "Another installer is using this profile"
   else
-    mkdir "$base/profile.lock.d" || die "Профиль занят: $base/profile.lock.d"
+    mkdir "$base/profile.lock.d" || die "Профиль занят: $base/profile.lock.d" "Profile is locked: $base/profile.lock.d"
     lockdir="$base/profile.lock.d"
   fi
   cleanup_profile() {
@@ -68,19 +68,19 @@ profile_action() (
     [[ -L $dest && $(readlink "$dest") == "$target" && -f $target && -f $current/.managed.sha256 ]] || return 1
     expected=$(awk -v path="$rel" '$2==path {print $1}' "$current/.managed.sha256")
     [[ -n $expected ]] || return 1
-    actual=$("${checksum[@]}" < "$dest" | cut -d' ' -f1) || die "Не удалось прочитать $dest"
+    actual=$("${checksum[@]}" < "$dest" | cut -d' ' -f1) || die "Не удалось прочитать $dest" "Could not read $dest"
     [[ $actual != "$expected" ]] || return 1
-    tmp=$(mktemp "$dest.edit.XXXXXXXX") || die "Не удалось сохранить $dest"
-    cp -pL -- "$dest" "$tmp" && replace_path "$tmp" "$dest" || die "Не удалось сохранить $dest"
-    echo "Сохранена пользовательская версия $dest"
+    tmp=$(mktemp "$dest.edit.XXXXXXXX") || die "Не удалось сохранить $dest" "Could not save $dest"
+    cp -pL -- "$dest" "$tmp" && replace_path "$tmp" "$dest" || die "Не удалось сохранить $dest" "Could not save $dest"
+    message "Сохранена пользовательская версия $dest" "Kept your version of $dest"
   }
   restore_record() {
     local item=$1
-    read_record "$item" || die "Повреждена запись профиля: $item"
+    read_record "$item" || die "Повреждена запись профиля: $item" "Invalid profile record: $item"
     detach_edit "$dest" "$target" || :
     if [[ -L $dest && $(readlink "$dest") == "$target" ]]; then
       if [[ -n $backup ]]; then
-        [[ -e $backup || -L $backup ]] || die "Отсутствует резервная копия: $backup"
+        [[ -e $backup || -L $backup ]] || die "Отсутствует резервная копия: $backup" "Missing backup: $backup"
         replace_path "$backup" "$dest"
       else rm -- "$dest"; fi
     fi
@@ -94,7 +94,7 @@ profile_action() (
     if [[ ! -s $state/pending/generation ]]; then
       # Older installers could stop between mkdir and writing generation.
       [[ ! -e $state/pending/generation ]] || rm -- "$state/pending/generation"
-      rmdir "$state/pending" || die "Неполный журнал содержит записи профиля"
+      rmdir "$state/pending" || die "Неполный журнал содержит записи профиля" "Incomplete journal contains profile records"
       return 0
     fi
     expected=$(cat "$state/pending/generation")
@@ -126,9 +126,9 @@ profile_action() (
   }
   case $ACTION in
     rollback)
-      [[ -n $old && -d $current ]] || die "Нет активного профиля"
+      [[ -n $old && -d $current ]] || die "Нет активного профиля" "No active profile"
       for record in "$state"/record.*; do [[ -f $record ]] && { read_record "$record"; detach_edit "$dest" "$target" || :; }; done
-      [[ $prev =~ ^release\.[[:alnum:]]+$ && -f $base/$prev/.generation ]] || die "Нет предыдущего поколения"
+      [[ $prev =~ ^release\.[[:alnum:]]+$ && -f $base/$prev/.generation ]] || die "Нет предыдущего поколения" "No previous generation"
       begin_switch "$prev"; switch_to "$prev"; recover; return ;;
     uninstall)
       for record in "$state"/record.*; do [[ -f $record ]] && restore_record "$record"; done
@@ -143,10 +143,10 @@ profile_action() (
       done
       return 0 ;;
   esac
-  [[ ! -e $current || -L $current ]] || die "Занятый путь: $current"
+  [[ ! -e $current || -L $current ]] || die "Занятый путь: $current" "Path already in use: $current"
   stage=$(mktemp -d "$base/release.XXXXXXXX")
   for name in "${plugin_names[@]}"; do
-    check_archive "$plugin_src/$name.tar.gz" "$name" || die "Недопустимый архив $name"
+    check_archive "$plugin_src/$name.tar.gz" "$name" || die "Недопустимый архив $name" "Invalid archive: $name"
     tar -xzf "$plugin_src/$name.tar.gz" --no-same-owner --no-same-permissions -C "$stage"
   done
   cp -R -- "$HERE/pro" "$HERE/zshrc" "$HERE/tmux.conf" "$HERE/starship.toml" "$stage/"
@@ -156,13 +156,13 @@ profile_action() (
      diff -qr -x .generation "$base/$old" "$stage" >/dev/null; then
     rm -rf -- "$stage"; stage="$base/$old"
   fi
-  for entry in "$stage"/zshrc "$stage"/pro/*.zsh; do "$ZSH_BIN" -n "$entry" || die "Синтаксис: $entry"; done
+  for entry in "$stage"/zshrc "$stage"/pro/*.zsh; do "$ZSH_BIN" -n "$entry" || die "Синтаксис: $entry" "Syntax error: $entry"; done
   smoke=$(mktemp -d "$base/.smoke.XXXXXXXX")
   mkdir -p "$smoke/.zsh"
   ln -s "$stage/pro" "$smoke/.zsh/pro"
   env -i HOME="$smoke" PATH=/usr/bin:/bin TERM=xterm-256color LC_ALL=C ZSH_NO_BRIEF=1 \
     "$ZSH_BIN" -fic 'ZSH_PRO_GENERATION=$1; source "$1/zshrc"; (( $+functions[zdoc] && $+functions[_proj_root] && $+functions[zhelp] && $+functions[guard] && $+functions[_hist_hook] && $+functions[enable-fzf-tab] ))' \
-    smoke "$stage" </dev/null >/dev/null || die "Новое поколение не прошло проверку загрузки"
+    smoke "$stage" </dev/null >/dev/null || die "Новое поколение не прошло проверку загрузки" "New profile failed the startup check"
   mkdir -p -- "$dot" "$cfg" "$HOME/.zsh/pro"
   begin_switch "${stage##*/}"
   link_entry() {
@@ -173,7 +173,7 @@ profile_action() (
       if [[ $tracked == "$dest" ]]; then detach_edit "$dest" "$target" || :; return 0; fi
     done
     if [[ -L $dest && $(readlink "$dest") == "$target" ]]; then return 0; fi
-    [[ ! -e $dest || -f $dest || -L $dest ]] || die "Ожидался файл: $dest"
+    [[ ! -e $dest || -f $dest || -L $dest ]] || die "Ожидался файл: $dest" "Expected a file: $dest"
     if [[ -e $dest || -L $dest ]]; then
       backup=$(mktemp "$dest.bak-XXXXXXXX"); rm -- "$backup"; cp -a -- "$dest" "$backup"
     fi
@@ -214,7 +214,7 @@ profile_action() (
       cp -pL -- "$loader" "$backup"
       printf '%s\n' "$backup" > "$state/loader.backup"
     fi
-    printf 'Сохранены правки .zshrc, резервная копия в %s\n' "$backup"
+    localized_printf 'Сохранены правки .zshrc, резервная копия в %s\n' 'Saved .zshrc edits and created a backup in %s\n' "$backup"
   else
     for dest in "$loader" "$baseline"; do
       cmp -s -- "$HERE/profile-entry.zsh" "$dest" && continue
@@ -228,6 +228,12 @@ profile_action() (
   fi
   recover
   stage=""
+  if [[ -n $requested_lang ]]; then
+    pending=$(mktemp "$base/.language.XXXXXXXX")
+    printf '%s\n' "$lang" > "$pending"
+    replace_path "$pending" "$base/language"
+    pending=""
+  fi
 )
 
 
@@ -269,7 +275,7 @@ restore_settings() {
     case $kind in
       windows-fonts) windows_fonts Uninstall "$domain" || return 1 ;;
       gsettings)
-        now=$(gsettings get "$domain" "$key") || { echo "Не удалось прочитать $domain $key" >&2; return 1; }
+        now=$(gsettings get "$domain" "$key") || { message "Не удалось прочитать $domain $key" "Could not read $domain $key" >&2; return 1; }
         if [[ $now == "$installed" ]]; then gsettings set "$domain" "$key" "$previous" || return 1; fi ;;
       shell)
         [[ $CHANGE_SHELL == yes ]] || continue
