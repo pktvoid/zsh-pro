@@ -66,6 +66,7 @@ runuser -u qa-profile -- env -u SSH_CONNECTION HOME=/home/qa-profile PATH="/tmp/
 grep -Fxq "'original'" /tmp/ptyxis-test/palette
 grep -Fxq "'Monospace 12'" /tmp/ptyxis-test/font-name
 runuser -u qa-profile -- env TERM=xterm-256color bash /src/tests/history-sessions.sh
+runuser -u qa-profile -- env TERM=xterm-256color zsh -i /src/tests/doctor-preview.zsh
 runuser -u qa-profile -- env TERM=xterm-256color bash /src/tests/clipboard.sh
 useradd -m qa-lifecycle
 runuser -u qa-lifecycle -- bash /src/tests/profile-lifecycle.sh
@@ -84,7 +85,7 @@ zsh-pro-install --system-only --no-chsh --no-root
 apt-mark showhold | grep -Fx bat
 apt-mark unhold bat >/dev/null
 test "$release" = "$(cat "$HOME/.zsh/zsh-pro-vendor/active")"
-for f in /src/zshrc /src/pro/*.zsh /src/tests/*.zsh; do zsh -n "$f"; done
+for f in /src/zshrc /src/pro/*.zsh /src/pro/helpers/*.zsh /src/tests/*.zsh; do zsh -n "$f"; done
 export XDG_STATE_HOME=/tmp/welcome-state
 zsh-pro-install --help --lang=en | grep -F 'Usage:'
 zsh-pro-install --lang=ru --help | grep -F 'Использование:'

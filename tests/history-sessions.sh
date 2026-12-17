@@ -19,3 +19,22 @@ for pid in "${jobs_to_wait[@]}"; do wait "$pid"; done
 history="$XDG_CACHE_HOME/zsh/history"
 for n in 1 2; do grep -Fq "echo shared-test-$n" "$history"; done
 if grep -RFq -e 'fixture-value-' -e 'fixture-short' "$XDG_CACHE_HOME/zsh"; then exit 1; fi
+
+# Run the transitions on distinct input lines, like a real interactive user.
+for end in resume exit; do
+  {
+    printf '%s\n' 'echo before-private' 'zprivate on' 'zprivate on' 'zprivate status' \
+      "echo private-marker-$end" '[[ -z $HISTFILE && $SAVEHIST == 0 ]] || exit 81' \
+      '[[ -z $_PREV_CMD$_NT_CMD ]] || exit 82'
+    if [[ $end == resume ]]; then
+      printf '%s\n' 'zprivate off' 'zprivate off' 'echo after-private'
+    fi
+    printf '%s\n' 'exit 0'
+  } | zsh -i > "$tmp/private-$end" 2>&1
+  grep -Fq 'zprivate ON' "$tmp/private-$end"
+  grep -Fq "private-marker-$end" "$tmp/private-$end"
+done
+for log in "$history" "$XDG_CACHE_HOME/zsh/dirhist.tsv"; do
+  grep -Fq 'echo after-private' "$log"
+  if grep -Fq 'private-marker-' "$log"; then exit 1; fi
+done

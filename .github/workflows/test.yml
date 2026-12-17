@@ -3,6 +3,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'
 
 permissions:
   contents: read
@@ -16,8 +18,13 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Inventory the current bundle for the weekly scan
+        if: github.event_name == 'schedule'
+        run: mkdir -p dist && bash packaging/inventory.sh > dist/components.cdx.json
       - run: bash tests/run.sh
+        if: github.event_name != 'schedule'
       - name: Rebuild from clean staging and compare bytes
+        if: github.event_name != 'schedule'
         run: |
           bash packaging/build-deb.sh "$RUNNER_TEMP/rebuild"
           cmp dist/zsh-pro_amd64.deb "$RUNNER_TEMP/rebuild/zsh-pro_amd64.deb"
@@ -30,6 +37,7 @@ jobs:
             awk -F '\t' '$2 == "dep" {print $3 "\t" $4 "\t" $5}' |
             diff -u "$RUNNER_TEMP/fzf-linux-amd64/modules.tsv" -
       - name: Debian package diagnostics
+        if: github.event_name != 'schedule'
         run: |
           sudo apt-get -qq update
           sudo apt-get install -y --no-install-recommends lintian >/dev/null
@@ -52,8 +60,13 @@ jobs:
             .vulnerability.severity, .vulnerability.fix.state] | @tsv' dist/vulnerability-report.json |
             sort -u > dist/scan-current.tsv
           # A comparison point only. Existing findings still go through the severity gate.
-          comm -13 packaging/scan-0.3.5.tsv dist/scan-current.tsv > dist/scan-changes.tsv
-          echo "New or changed scanner matches since 0.3.5: $(wc -l < dist/scan-changes.tsv)" >> "$GITHUB_STEP_SUMMARY"
+          comm -13 packaging/scan-0.3.6.tsv dist/scan-current.tsv > dist/scan-changes.tsv
+          echo "New or changed scanner matches since 0.3.6: $(wc -l < dist/scan-changes.tsv)" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -s dist/scan-changes.tsv ]]; then
+            echo "::warning::New or changed dependency matches in scan-changes.tsv"
+            echo ' ' >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^/    /' dist/scan-changes.tsv >> "$GITHUB_STEP_SUMMARY"
+          fi
           cat dist/scan-changes.tsv
           cut -f4 dist/scan-current.tsv | sort | uniq -c
           # Distribution priorities and upstream scores can differ.
@@ -77,8 +90,9 @@ jobs:
             dist/vulnerability-report.json
             dist/scan-*.tsv
             dist/lintian.txt
-          retention-days: 7
+          retention-days: 14
       - name: Verify the shipped accelerator against the C build and test it under Valgrind
+        if: github.event_name != 'schedule'
         run: |
           docker run --rm --platform linux/amd64 --mount "type=bind,src=$PWD,dst=/src,readonly" \
             -e DEBIAN_FRONTEND=noninteractive ubuntu:26.04 bash -euc '
@@ -90,8 +104,10 @@ jobs:
               cmp /tmp/native/abi.txt /tmp/fzf-tab/native/abi.txt
               cmp /tmp/native/aloxaf/fzftab.so /tmp/fzf-tab/native/aloxaf/fzftab.so
               valgrind --leak-check=full --show-leak-kinds=definite --errors-for-leak-kinds=definite \
-                --error-exitcode=1 zsh -f /src/tests/fzf-tab-native.zsh /tmp/fzf-tab/native'
+                --error-exitcode=1 zsh -f /src/tests/fzf-tab-native.zsh /tmp/fzf-tab/native
+              bash /src/tests/fzf-tab-sanitizers.sh'
       - name: Check release installer version and documented checksums
+        if: github.event_name != 'schedule'
         run: |
           tag="v$(dpkg-deb -f dist/zsh-pro_amd64.deb Version)"
           grep -Fxq "version=$tag" dist/install-release.sh

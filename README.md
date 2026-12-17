@@ -6,14 +6,14 @@ A Zsh terminal setup for Ubuntu 26.04 LTS (amd64), with a Starship prompt, searc
 
 ![The WELCOME ZSH - PRO pixel banner, raccoon and system summary in a translucent Ubuntu terminal](docs/images/ubuntu-ptyxis.png)
 
-[Version 0.3.6](https://github.com/pktvoid/zsh-pro/releases/tag/v0.3.6) fixes tab completion and profile recovery, improves shell history protection and bundles a private copy of fzf 0.76.0. It also includes libpython3.14 for offline upgrades.
+[Version 0.3.7](https://github.com/pktvoid/zsh-pro/releases/tag/v0.3.7) adds local diagnostics, temporary history controls and filtering for sensitive file previews. [Release roadmap](https://github.com/pktvoid/zsh-pro/blob/main/ROADMAP.md).
 
 ## Install on Ubuntu with one command
 
 Paste this line into Bash as your **normal user**. It downloads and verifies the Debian package, installs the bundle, configures your account and opens Zsh.
 
 ```bash
-(d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.6/install-release.sh && echo '7374041a86e4e6d079a539cb289a9f6e650f33d7e6544a6b71392d7443e6c129  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
+(d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.7/install-release.sh && echo 'ced109e2c54dd017b9fcc6f8818770e5683326cff07fe2ab61a9fbcbbb9a8ec4  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 ```
 
 The initial download and Sigstore trust-root retrieval need internet access. Each [release](https://github.com/pktvoid/zsh-pro/releases) includes a SHA-256 checksum. The package puts the installer in `/usr/share/zsh-pro`; running `zsh-pro-install` selects the account to configure. The default language is Russian. For English, replace `bash install-release.sh` in the command above with `bash install-release.sh --lang=en`.
@@ -23,7 +23,7 @@ The initial download and Sigstore trust-root retrieval need internet access. Eac
 On a trusted connected machine, run `gh attestation trusted-root > trusted-root.jsonl`. Transfer this root over a trusted channel, and copy the release package and `provenance.jsonl` to the offline machine. With a recent GitHub CLI installed, run:
 
 ```bash
-gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.3.6 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
+gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.3.7 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
 ```
 
 ### Install from source
@@ -69,6 +69,8 @@ APT uses a temporary file-based repository for this installation. The script che
 | Command or key | What it does |
 | --- | --- |
 | `zhelp` | Show the built-in guide. |
+| `zdoctor` | Check installed profile and plugin checksums, history permissions, completion backend, tools, clipboard method and font file. |
+| `zprivate on` / `off` / `status` | Pause, restore or check history recording in this shell. |
 | `Tab` | Open completions. Move with the arrow keys or mouse wheel and press Enter to insert one item. |
 | `Alt+/` or `F1` | Search commands, key bindings, aliases and snippets. |
 | `Ctrl+R` / `Alt+R` | Search shell history or just the current project's history. |
@@ -79,6 +81,14 @@ APT uses a temporary file-based repository for this installation. The script che
 Suggestions appear as you type. Syntax highlighting distinguishes commands, paths and quoted text. The example below comes from the bundled [zsh-syntax-highlighting plugin](https://github.com/zsh-users/zsh-syntax-highlighting/tree/e6683f20e5c38d3e5447f45845d04ddda75d0f23).
 
 ![Zsh highlighting a command, a glob, a file path and quoted arguments, with a mistyped command in red](docs/images/syntax-highlighting.png)
+
+## Diagnostics and privacy
+
+`zdoctor` runs offline and makes no repairs. It returns 1 for errors and 0 for a clean check or warnings alone. It compares files with local installation manifests. The clipboard and font checks report the selected method and the installed file. They cannot verify the settings of a remote terminal.
+
+Enter `zprivate on` on a line of its own **before** typing a private command. Run `zprivate off` on another line to restore the previous history. The pause applies to Zsh and project history in this shell only. Other shells, terminal scrollback, external tools and system logs are independent.
+
+Tab file previews, Ctrl+T and `fe` skip symlinks, common credentials such as `.env` and `*.pem`, and files with a private key header near the start. This is a heuristic. Files remain selectable and unrecognised secrets can still appear.
 
 ## Appearance and local settings
 

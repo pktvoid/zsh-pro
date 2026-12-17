@@ -11,16 +11,27 @@
 #  в tmux включено в tmux.conf из этого набора.
 # ══════════════════════════════════════════════════════════════════
 
-_clip_write() {
-  setopt localoptions pipefail
+_zpro_clip_method() {
+  REPLY=''
   if ! _is_ssh; then
-    if [[ -n $WAYLAND_DISPLAY ]] && (( $+commands[wl-copy] )); then command wl-copy; return
-    elif [[ -n $DISPLAY ]] && (( $+commands[xclip] )); then command xclip -selection clipboard; return
-    elif [[ -n $DISPLAY ]] && (( $+commands[xsel] )); then command xsel -ib; return
-    elif (( $+commands[pbcopy] )); then command pbcopy; return
-    elif (( $+commands[clip.exe] && $+commands[iconv] )); then iconv -f UTF-8 -t UTF-16LE | clip.exe; return
+    if [[ -n $WAYLAND_DISPLAY ]] && (( $+commands[wl-copy] )); then REPLY=wl-copy
+    elif [[ -n $DISPLAY ]] && (( $+commands[xclip] )); then REPLY=xclip
+    elif [[ -n $DISPLAY ]] && (( $+commands[xsel] )); then REPLY=xsel
+    elif (( $+commands[pbcopy] )); then REPLY=pbcopy
+    elif (( $+commands[clip.exe] && $+commands[iconv] )); then REPLY=clip.exe
     fi
   fi
+}
+_clip_write() {
+  setopt localoptions pipefail
+  local REPLY
+  _zpro_clip_method
+  case $REPLY in
+    wl-copy|pbcopy) command "$REPLY"; return ;;
+    xclip) command xclip -selection clipboard; return ;;
+    xsel) command xsel -ib; return ;;
+    clip.exe) command iconv -f UTF-8 -t UTF-16LE | command clip.exe; return ;;
+  esac
   [[ ${ZSH_OSC52:-1} == 1 ]] || { _zpro_print -u2 'OSC 52 отключён' 'OSC 52 is disabled'; return 1; }
   local b64 bytes limit=65536 temp
   ( : >/dev/tty ) 2>/dev/null || { _zpro_print -u2 'OSC 52 требует терминал' 'OSC 52 requires a terminal'; return 1; }

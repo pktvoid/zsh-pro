@@ -234,7 +234,8 @@ if is-at-least 0.65 "$_zpro_fzf_version"; then
   zstyle ':fzf-tab:*' fzf-command _zpro_tab_menu
 fi
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always --icons $realpath 2>/dev/null || ls -1 --color=always $realpath'
-zstyle ':fzf-tab:complete:(nvim|vim|cat|bat|less):*' fzf-preview '[[ -d $realpath ]] && ls -1 $realpath || (bat --color=always --style=numbers --line-range=:80 $realpath 2>/dev/null || head -80 $realpath)'
+export ZSH_PRO_PREVIEW="$ZSH_PLUGINS/pro/helpers/preview.zsh"
+zstyle ':fzf-tab:complete:(nvim|vim|cat|bat|less):*' fzf-preview 'zsh -f "$ZSH_PRO_PREVIEW" "$realpath"'
 zstyle ':fzf-tab:complete:systemctl-*:*' fzf-preview 'SYSTEMD_COLORS=1 systemctl status $word 2>/dev/null'
 zstyle ':fzf-tab:*' switch-group ',' '.'
 
@@ -294,17 +295,12 @@ if command -v fzf >/dev/null; then
     export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
     export FZF_ALT_C_COMMAND="$_fd --type d --hidden --follow --exclude .git"
   fi
-  _bat=$(command -v bat || command -v batcat)
   # Палитра Nord + скруглённая рамка
   export FZF_DEFAULT_OPTS="--height=45% --layout=reverse --border=rounded --info=inline \
 --bind=ctrl-/:toggle-preview \
 --color=fg:#e5e9f0,bg:-1,hl:#81a1c1,fg+:#e5e9f0,bg+:#3b4252,hl+:#81a1c1 \
 --color=info:#eacb8a,prompt:#bf6069,pointer:#b48dac,marker:#a3be8b,spinner:#b48dac,header:#a3be8b,border:#5e81ac"
-  if [[ -n $_bat ]]; then
-    export FZF_CTRL_T_OPTS="--preview '${_bat:t} --color=always --style=numbers --line-range=:120 -- {}' --preview-window=right:55%:wrap"
-  else
-    export FZF_CTRL_T_OPTS="--preview 'head -n 120 -- {}' --preview-window=right:55%:wrap"
-  fi
+  export FZF_CTRL_T_OPTS="--preview 'zsh -f \"\$ZSH_PRO_PREVIEW\" {}' --preview-window=right:55%:wrap"
   export FZF_ALT_C_OPTS="--preview 'ls -1 --color=always {}'"
   export FZF_CTRL_R_OPTS="--preview 'echo {}' --preview-window=down:3:wrap"
   unset _fd
@@ -371,6 +367,7 @@ alias jc='journalctl -e'  jcf='journalctl -f'  jcu='journalctl -u'
 # Подготовить предыдущую команду перед запуском с sudo.
 typeset -g _PREV_CMD=""
 _please_preexec() {
+  if [[ ${_zpro_private:-0} == 1 ]]; then _PREV_CMD=''; return 0; fi
   [[ $1 == please || $1 == please\ * ]] && return 0
   _PREV_CMD=""
   [[ $1 != ' '* && $1 != *$'\n'* ]] && (( $+functions[_hist_is_secret] )) && ! _hist_is_secret "$1" && _PREV_CMD=$1
@@ -476,7 +473,7 @@ _zpro_extract_here() {
 _zpro_select_path() {
   local kind=$1
   local -a preview
-  [[ $kind == f ]] && preview=(--preview 'bat --color=always --line-range=:100 -- {} 2>/dev/null || head -n 100 -- {}')
+  [[ $kind == f ]] && preview=(--preview 'zsh -f "$ZSH_PRO_PREVIEW" {}')
   find . -name .git -prune -o -type "$kind" -print0 | fzf --read0 --print0 "${preview[@]}"
 }
 fcd() {
@@ -605,6 +602,8 @@ zhelp() {
     command cat <<EOF
 ${b}${y}═══ ZSH QUICK REFERENCE ═══${r}
 
+${c}zdoctor${r}       Check profile and plugins      ${c}zprivate on|off${r}  Pause or resume history
+
 ${b}Shortcuts${r}
 ${c}Ctrl+R${r}        Search history (fzf)          ${c}Ctrl+T${r}     Insert file path with preview
 ${c}Alt+C${r}         Change directory              ${c}Tab${r}        Completion menu (fzf-tab)
@@ -648,6 +647,7 @@ EOF
 ${b}${y}═══ ШПАРГАЛКА ZSH ═══${r}
 
 ${b}Клавиши${r}
+  ${c}zdoctor${r}       проверка профиля и плагинов    ${c}zprivate on|off${r}  пауза и возврат истории
   ${c}Ctrl+R${r}        поиск по истории (fzf)         ${c}Ctrl+T${r}   вставить файл (fzf + превью)
   ${c}Alt+C${r}         перейти в папку (fzf)          ${c}Tab${r}      меню автодополнения (fzf-tab)
   ${c}↑ / ↓${r}         история по набранному началу   ${c}Ctrl+Space${r} принять серую подсказку

@@ -166,14 +166,17 @@ profile_action() (
     check_archive "$plugin_src/$name.tar.gz" "$name" || die "Недопустимый архив $name" "Invalid archive: $name"
     tar -xzf "$plugin_src/$name.tar.gz" --no-same-owner --no-same-permissions -C "$stage"
   done
+  # Capture the verified, extracted plugin files before adding the profile.
+  (cd "$stage" && find . -type f ! -name .plugins.sha256 -print0 | LC_ALL=C sort -z |
+    xargs -0 "${checksum[@]}" > .plugins.sha256)
   cp -R -- "$HERE/pro" "$HERE/zshrc" "$HERE/tmux.conf" "$HERE/starship.toml" "$stage/"
-  (cd "$stage" && "${checksum[@]}" zshrc starship.toml tmux.conf pro/*.zsh > .managed.sha256)
+  (cd "$stage" && "${checksum[@]}" zshrc starship.toml tmux.conf pro/*.zsh pro/helpers/*.zsh > .managed.sha256)
   printf '%s\n' "${stage##*/}" > "$stage/.generation"
   if [[ $old =~ ^release\.[[:alnum:]]+$ && -d $base/$old ]] &&
      diff -qr -x .generation "$base/$old" "$stage" >/dev/null; then
     rm -rf -- "$stage"; stage="$base/$old"
   fi
-  for entry in "$stage"/zshrc "$stage"/pro/*.zsh; do "$ZSH_BIN" -n "$entry" || die "Синтаксис: $entry" "Syntax error: $entry"; done
+  for entry in "$stage"/zshrc "$stage"/pro/*.zsh "$stage"/pro/helpers/*.zsh; do "$ZSH_BIN" -n "$entry" || die "Синтаксис: $entry" "Syntax error: $entry"; done
   smoke=$(mktemp -d "$base/.smoke.XXXXXXXX")
   mkdir -p "$smoke/.zsh"
   ln -s "$stage/pro" "$smoke/.zsh/pro"

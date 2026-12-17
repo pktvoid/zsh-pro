@@ -14,7 +14,37 @@
 
 typeset -g ZSH_DIRHIST="${ZSH_CACHE:-$HOME/.cache/zsh}/dirhist.tsv"   # время<TAB>корень проекта<TAB>команда
 zmodload zsh/system
+
+# Give this shell a separate, fileless history context. fc -P restores the
+# original HISTFILE, HISTSIZE and SAVEHIST, including a previously unset file.
+zprivate() {
+  (( $# <= 1 )) || return 2
+  case ${1:-status} in
+    on)
+      if [[ ${_zpro_private:-0} != 1 ]]; then
+        builtin fc -p || return 1
+        SAVEHIST=0
+        typeset -g _zpro_private=1
+        _PREV_CMD='' _NT_CMD='' _NT_START=''
+      fi ;;
+    off)
+      if [[ ${_zpro_private:-0} == 1 ]]; then
+        builtin fc -P || return 1
+        unset _zpro_private
+      fi ;;
+    status) ;;
+    *) _zpro_print -u2 'Использование: zprivate on|off|status' 'Usage: zprivate on|off|status'; return 2 ;;
+  esac
+  if [[ ${_zpro_private:-0} == 1 ]]; then
+    _zpro_print 'zprivate ON — история этой оболочки отключена. Выход: zprivate off' 'zprivate ON — history disabled in this shell. Resume with zprivate off'
+  else
+    _zpro_print 'zprivate OFF — обычный режим истории' 'zprivate OFF — normal history settings'
+  fi
+}
+zdoc zprivate "приватный режим истории: zprivate on|off|status" "pause history in this shell: zprivate on|off|status"
+
 _hist_store() (
+  [[ ${_zpro_private:-0} != 1 ]] || return 0
   [[ ${ZSH_PROJECT_HISTORY:-1} == 1 ]] || return 0
   [[ ! -L $ZSH_DIRHIST && ! -L $ZSH_DIRHIST.lock ]] || return 1
   umask 077
@@ -74,6 +104,7 @@ _hist_is_secret() {
 
 # Хук zshaddhistory: 1 — не сохранять совсем, 2 — только в память сессии (не в файл).
 _hist_hook() {
+  [[ ${_zpro_private:-0} != 1 ]] || return 1
   local line=${1%$'\n'}
   [[ -n ${line//[[:space:]]/} ]] || return 1
   if _hist_is_secret "$line"; then

@@ -121,7 +121,10 @@ remind() {
 : ${ZSH_NOTIFY_AFTER:=30}
 typeset -g _NT_START="" _NT_CMD=""
 
-_nt_preexec() { _NT_START=$EPOCHSECONDS; _NT_CMD=$1; }
+_nt_preexec() {
+  if [[ ${_zpro_private:-0} == 1 ]]; then _NT_START='' _NT_CMD=''; return 0; fi
+  _NT_START=$EPOCHSECONDS; _NT_CMD=$1
+}
 _nt_precmd() {
   local rc=$?
   [[ -n $_NT_START ]] || return 0

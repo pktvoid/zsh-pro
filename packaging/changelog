@@ -1,3 +1,11 @@
+zsh-pro (0.3.7) resolute; urgency=medium
+
+  * Add zdoctor for local profile checks and zprivate for history control.
+  * Filter sensitive file previews in fzf-tab, Ctrl+T and fe.
+  * Check the C module with ASan and UBSan and scan dependencies weekly.
+
+ -- pktvoid <pktvoid@users.noreply.github.com>  Fri, 18 Dec 2026 01:35:00 +0300
+
 zsh-pro (0.3.6) resolute; urgency=medium
 
   * Fix completion matching and candidate handling in fzf-tab and its C module.
