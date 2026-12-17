@@ -850,10 +850,15 @@ if (( $+functions[prompt_starship_precmd] )) && [[ -o zle && -t 2 && -n ${termin
     (( cells / _zpro_width < LINES && cells / COLUMNS < LINES )) || return 0
     local -i delta=$(( cells / COLUMNS - cells / _zpro_width ))
     if [[ -n $TMUX && -n $TMUX_PANE ]]; then
-      # At a wrap boundary tmux can leave the cursor on a separate blank row.
-      if (( cells && (cells % _zpro_width == 0 || (cells + 1) % COLUMNS == 0) )) &&
-         [[ $(command tmux display-message -t "$TMUX_PANE" -p '#{cursor_x}' 2>/dev/null) == 0 ]]; then
-        (( ++delta ))
+      # At a wrap boundary tmux can leave the cursor just beyond the
+      # last cell (pending wrap) or already on a separate blank row.
+      if (( cells && (cells % _zpro_width == 0 || cells % COLUMNS == 0 || (cells + 1) % COLUMNS == 0) )); then
+        local column=$(command tmux display-message -t "$TMUX_PANE" -p '#{cursor_x}' 2>/dev/null)
+        if [[ $column == "$COLUMNS" ]] && (( cells % COLUMNS == 0 )); then
+          (( --delta ))
+        elif [[ $column == 0 ]] && (( cells % COLUMNS != 0 )); then
+          (( ++delta ))
+        fi
       fi
     elif (( _zpro_at_end && cells && cells % COLUMNS == 0 )); then
       # VTE keeps a cursor just past the last printed cell on the preceding

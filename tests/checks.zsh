@@ -179,7 +179,19 @@ if (( $+commands[tmux] )); then
   prompt_count() {
     awk -v user="$(id -un)" '/^30$/ {seen=1; next} seen && index($0,user) {n++} END {print n+0}'
   }
-  tmux -L zsh-pro-margin -f /dev/null new-session -d -x 100 -y 20 'exec zsh -i'
+  # Record only dimensions from this synthetic pane for redraw diagnostics.
+  command cat > "$T/trace-resize.zsh" <<'TRACE'
+functions -c _zpro_reflow _qa_reflow
+_zpro_reflow() {
+  local REPLY
+  _zpro_measure_prompt "$_zpro_left"
+  print -r -- "$_zpro_width -> $COLUMNS, cells $REPLY + $_zpro_input_cells, cursor $(tmux display-message -t "$TMUX_PANE" -p '#{cursor_x},#{cursor_y}')" >> "$QA_RESIZE"
+  _qa_reflow
+}
+TRACE
+  tmux -L zsh-pro-margin -f /dev/null new-session -d -x 100 -y 20 -e "QA_RESIZE=$T/resize.log" 'exec zsh -i'
+  tmux -L zsh-pro-margin send-keys -l "source ${(q)T}/trace-resize.zsh"
+  tmux -L zsh-pro-margin send-keys Enter
   for attempt in 1 2; do
     ready="$T/margin-$attempt"
     tmux -L zsh-pro-margin send-keys -l "print -l {1..30}; touch ${(q)ready}"
@@ -224,6 +236,7 @@ if (( $+commands[tmux] )); then
   edge=$(tmux -L zsh-pro-margin display-message -p '#{cursor_x}')
   tmux -L zsh-pro-margin resize-window -x "$edge"
   sleep .2
+  narrow=$(tmux -L zsh-pro-margin capture-pane -p)
   tmux -L zsh-pro-margin resize-window -x 180
   # tmux reflows the input before ZLE restores the left prompt. Wait for
   # both without accepting a duplicate prompt as a successful redraw.
@@ -233,11 +246,15 @@ if (( $+commands[tmux] )); then
     prompts=$(prompt_count <<< "$screen")
     [[ $screen == *"/resize-result"* && $prompts != 0 ]] && break
   done
-  if [[ $prompts != 1 || $screen != *"/resize-result"* ]]; then
+  if [[ $prompts != 1 || $screen != *"/resize-result"* || $narrow != *$'\n30\n\n'* ]]; then
     print -r -- "wrap width=$edge, polls=$pass"
+    command cat "$T/resize.log"
+    print -r -- "$narrow"
     tmux -L zsh-pro-margin display-message -p 'cursor=#{cursor_x},#{cursor_y}'
     print -r -- "$screen"
   fi
+  [[ $narrow == *$'\n30\n\n'* ]] || bad "потеря вывода при сужении до границы строки"
+  [[ $screen == *$'\n30\n\n'* ]] || bad "потеря вывода при расширении с границы строки"
   [[ $screen == *"/resize-result"* ]] || bad "после переноса исчезла строка ввода"
   want 1 "$prompts" "нет повторов после переноса точно на границе строки"
   tmux -L zsh-pro-margin send-keys Enter
