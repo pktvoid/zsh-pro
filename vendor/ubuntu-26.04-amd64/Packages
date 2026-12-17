@@ -960,11 +960,11 @@ SHA256: e70d3422e24b267293215134458f340944bf10e92b27147594c69a7dd2823089
 
 Package: libperl5.40
 Source: perl
-Version: 5.40.1-7ubuntu0.5
+Version: 5.40.1-7ubuntu0.6
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 29329
-Depends: libbz2-1.0, libc6 (>= 2.43), libcrypt1 (>= 1:4.1.0), libdb5.3t64, libgdbm-compat4t64 (>= 1.18-3), libgdbm6t64 (>= 1.21), zlib1g (>= 1:1.2.3.4), perl-modules-5.40 (>= 5.40.1-7ubuntu0.5)
+Depends: libbz2-1.0, libc6 (>= 2.43), libcrypt1 (>= 1:4.1.0), libdb5.3t64, libgdbm-compat4t64 (>= 1.18-3), libgdbm6t64 (>= 1.21), zlib1g (>= 1:1.2.3.4), perl-modules-5.40 (>= 5.40.1-7ubuntu0.6)
 Suggests: sensible-utils
 Breaks: libcompress-raw-bzip2-perl (<< 2.212), libcompress-raw-zlib-perl (<< 2.212), libcompress-zlib-perl (<< 2.212), libdigest-md5-perl (<< 2.58.01), libdigest-sha-perl (<< 6.04), libencode-perl (<< 3.21), libfilter-perl (<< 1.64), libio-compress-base-perl (<< 2.212), libio-compress-bzip2-perl (<< 2.212), libio-compress-perl (<< 2.212), libio-compress-zlib-perl (<< 2.212), libmime-base64-perl (<< 3.16.01), libstorable-perl (<< 3.32), libsys-syslog-perl (<< 0.36), libthreads-perl (<< 2.40), libthreads-shared-perl (<< 1.69), libtime-hires-perl (<< 1.9777), libtime-piece-perl (<< 1.3401.01)
 Replaces: libarchive-tar-perl (<= 1.38-2), libcompress-raw-bzip2-perl (<< 2.212), libcompress-raw-zlib-perl (<< 2.212), libcompress-zlib-perl (<< 2.212), libdigest-md5-perl (<< 2.58.01), libdigest-sha-perl (<< 6.04), libencode-perl (<< 3.21), libio-compress-base-perl (<< 2.212), libio-compress-bzip2-perl (<< 2.212), libio-compress-perl (<< 2.212), libio-compress-zlib-perl (<< 2.212), libmime-base64-perl (<< 3.16.01), libmodule-corelist-perl (<< 2.14-2), libstorable-perl (<< 3.32), libsys-syslog-perl (<< 0.36), libthreads-perl (<< 2.40), libthreads-shared-perl (<< 1.69), libtime-hires-perl (<< 1.9777), libtime-piece-perl (<< 1.3401.01), perl (<< 5.22.0~), perl-base (<< 5.22.0~)
@@ -981,8 +981,8 @@ Description: shared Perl library
  architecture-independent parts).
 Original-Maintainer: Niko Tyni <ntyni@debian.org>
 Filename: ./libperl5.40.deb
-Size: 4891170
-SHA256: cd127ebd0f6a375b34d7d2c1dcf8f664781787a9a9ab4d46cb24f5497d0a8ffc
+Size: 4892336
+SHA256: 01380ae29246dd011263d5adf659c32d85779aedffd7796b96b0f7f2b7c41588
 
 Package: libpsl5t64
 Source: libpsl
@@ -1352,7 +1352,7 @@ SHA256: f008e39aada379d64166153d5e37ccc4f18b3e334babb9e32c4da9b4396ee733
 
 Package: perl-base
 Source: perl
-Version: 5.40.1-7ubuntu0.5
+Version: 5.40.1-7ubuntu0.6
 Architecture: amd64
 Essential: yes
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
@@ -1375,12 +1375,12 @@ Description: minimal Perl system
  and "perl-doc").
 Original-Maintainer: Niko Tyni <ntyni@debian.org>
 Filename: ./perl-base.deb
-Size: 1851334
-SHA256: d369c73b0e959da9c666ed4da00e4f379cc66ce89e63723439ef5b0dfbe06aa8
+Size: 1846996
+SHA256: 7ea491ff6fd8282a98d0ecfda0b08e7fec57535bcd583b516b48015feb93d9ee
 
 Package: perl-modules-5.40
 Source: perl
-Version: 5.40.1-7ubuntu0.5
+Version: 5.40.1-7ubuntu0.6
 Architecture: all
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 19990
@@ -1404,15 +1404,15 @@ Description: Core Perl modules
  should use `perl' (which depends on `perl-modules-5.40') instead.
 Original-Maintainer: Niko Tyni <ntyni@debian.org>
 Filename: ./perl-modules-5.40.deb
-Size: 3213456
-SHA256: a1aeb33af5a038f4972a650e1bfbf349bc2ec6bfd4a894ae74f6ceb824302183
+Size: 3213612
+SHA256: 551f160f722c76f88c1ae85fa0d50a2c53d3dc3e6fef0f0654ac1ab6c7ce783b
 
 Package: perl
-Version: 5.40.1-7ubuntu0.5
+Version: 5.40.1-7ubuntu0.6
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 837
-Depends: perl-base (= 5.40.1-7ubuntu0.5), perl-modules-5.40 (>= 5.40.1-7ubuntu0.5), libperl5.40 (= 5.40.1-7ubuntu0.5)
+Depends: perl-base (= 5.40.1-7ubuntu0.6), perl-modules-5.40 (>= 5.40.1-7ubuntu0.6), libperl5.40 (= 5.40.1-7ubuntu0.6)
 Recommends: netbase
 Suggests: perl-doc, libterm-readline-gnu-perl | libterm-readline-perl-perl, make, libtap-harness-archive-perl
 Conflicts: libjson-pp-perl (<< 2.27200-2)
@@ -1437,8 +1437,8 @@ Description: Larry Wall's Practical Extraction and Report Language
  interfaces to C and C++ for custom extension development.
 Original-Maintainer: Niko Tyni <ntyni@debian.org>
 Filename: ./perl.deb
-Size: 262154
-SHA256: 11a957575e3c414d88c5bd52af383af0579ebe64c90b7f06b546ad0038fa566e
+Size: 262162
+SHA256: 35e3c32ff701578bdd59829e30e36e1db1d4ebf7674b0c84d5645a7444e14368
 
 Package: python3-minimal
 Source: python3-defaults

@@ -4,8 +4,10 @@ ubuntu-26.04-amd64/
     Оригинальные пакеты из Ubuntu 26.04 (resolute), amd64 и all.
     Источник сборки — подписанный индекс archive.ubuntu.com/ubuntu,
     разделы main и universe, включая resolute-updates и resolute-security.
-    Для выпуска 0.3.0 комплект обновлён 12 декабря 2026 года по подписанным
-    индексам Ubuntu. packaging/refresh-ubuntu.sh сверяет Package, Version и SHA-256
+    Для выпуска 0.3.3 все 68 пакетов сверены 17 декабря 2026 года с подписанными
+    индексами Ubuntu. Обновлены perl, perl-base, perl-modules-5.40 и libperl5.40
+    до 5.40.1-7ubuntu0.6 (https://ubuntu.com/security/notices/USN-9806-1).
+    packaging/refresh-ubuntu.sh сверяет Package, Version и SHA-256
     каждого обновления до замены локальной копии.
     Файл Packages перечисляет версии, зависимости, имена и SHA-256.
     Базовая система Ubuntu и её пакетный менеджер уже должны быть установлены.

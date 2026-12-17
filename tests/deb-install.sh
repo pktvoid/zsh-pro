@@ -15,6 +15,11 @@ dpkg -i /src/dist/zsh-pro_amd64.deb
 test "$(dpkg-query -W -f='${Version}' zsh-pro)" = "$(cat /src/packaging/version)"
 test ! -e "$HOME/.zsh/zsh-pro-vendor/active"
 zsh-pro-install --no-root
+# Git accepts an older system Perl. Ensure the offline update actually applies.
+for package in perl perl-base perl-modules-5.40 libperl5.40; do
+  bundled=$(dpkg-deb -f "/src/vendor/ubuntu-26.04-amd64/$package.deb" Version)
+  dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge "$bundled"
+done
 apt_conf=/etc/apt/apt.conf.d/90zsh-pro-output
 test ! -e "$apt_conf"
 release=$(cat "$HOME/.zsh/zsh-pro-vendor/active")

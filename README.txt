@@ -1,11 +1,11 @@
 zsh-pro — терминал «как у тимлида»
 =====================================
 
-В версию 0.3.2 вошли заставка WELCOME ZSH - PRO и обновлённое меню Tab.
-После обновления посмотри заставку командой zwelcome.
+В версии 0.3.3 обновлены четыре пакета Perl по бюллетеню безопасности Ubuntu USN-9806-1.
+Полная установка обновляет и старую версию Perl в системе. Режим --profile-only оставляет системные пакеты без изменений.
 
-Установка v0.3.2 на Ubuntu 26.04 amd64 (запусти в Bash от своего пользователя):
-    (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.2/install-release.sh && echo '9761b0620575af0c0bf5ae19e8d58e1499a57c2bd9d8e6f80f22e5e1979cb274  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
+Установка v0.3.3 на Ubuntu 26.04 amd64 (запусти в Bash от своего пользователя):
+    (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.3.3/install-release.sh && echo 'b46d51d60e73df35b68509767e993e425f5ec4890e511fff6ca6215ffd3dd4df  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 
 Сборка и установка из исходников на чистой Ubuntu 26.04 amd64:
     # Открой каталог доверенной копии проекта, где находятся install.sh и папка vendor.

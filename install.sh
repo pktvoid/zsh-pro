@@ -131,8 +131,10 @@ install_debs() (
     -o Dir::Etc::sourceparts=- -o "Dir::State::lists=$work/lists"
     -o "Dir::Cache::archives=$work/cache" -o Dir::Cache::pkgcache= -o Dir::Cache::srcpkgcache=)
   $SUDO apt-get "${opts[@]}" -o APT::Update::Error-Mode=any -q update
+  # Git требует Perl без указания версии. Запрашиваем его явно, чтобы APT
+  # обновил и уже установленный Perl до версии с исправлениями безопасности.
   $SUDO apt-get "${opts[@]}" --no-install-recommends --no-remove -y install \
-    zsh git curl fzf bat fd-find ripgrep zoxide unzip jq grc tmux eza starship
+    zsh git perl curl fzf bat fd-find ripgrep zoxide unzip jq grc tmux eza starship
 )
 
 os_id= os_version=

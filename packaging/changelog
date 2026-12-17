@@ -1,3 +1,11 @@
+zsh-pro (0.3.3) resolute; urgency=medium
+
+  * Update the four bundled Perl packages to 5.40.1-7ubuntu0.6 from
+    resolute-security (USN-9806-1).
+  * Request Perl explicitly so that APT also upgrades existing installs.
+
+ -- pktvoid <pktvoid@users.noreply.github.com>  Wed, 16 Dec 2026 23:55:00 +0000
+
 zsh-pro (0.3.2) resolute; urgency=medium
 
   * Preserve profile rollback state, SSH configuration and Windows fonts.
