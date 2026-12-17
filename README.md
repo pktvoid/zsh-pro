@@ -85,10 +85,10 @@ When run from a local Ptyxis session, the installer selects **Visual Studio Dark
 Put personal settings in `~/.zshrc.local`. For example:
 
 ```zsh
-ZSH_NO_WELCOME=1     # Skip the automatic first welcome screen
+ZSH_NO_WELCOME=1                           # Skip the automatic first welcome screen
 ZSH_TRUSTED_PROJECTS=("$HOME/src/my-app")  # Directories you control
-ZSH_AUTO_VENV=1      # Add a trusted project's virtualenv bin directory to PATH
-ZSH_REPO_BRIEF=      # Skip the Git summary when entering a directory
+ZSH_AUTO_VENV=1                            # Add a trusted project's virtualenv bin directory to PATH
+ZSH_REPO_BRIEF=                            # Skip the Git summary when entering a directory
 ```
 
 Automatic virtualenv selection is off by default. When enabled, it sets `VIRTUAL_ENV` and adjusts `PATH` for the listed projects and their subdirectories. Activation scripts are never sourced. Capistrano and Bundler use file completion outside trusted directories. Commit subjects appear as literal text. The command guard asks for confirmation interactively, and `please` places the previous command in the input line for review. Set `ZSH_GLOBAL_ALIASES=1` to enable the optional single-letter pipeline aliases.
