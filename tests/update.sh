@@ -59,8 +59,12 @@ for bad in REJECT=1 RELEASE=v999.0.0; do
   test "$(tail -n1 "$LOG")" = verify
   if grep -Eq 'sudo|zsh-pro-install' "$LOG"; then exit 1; fi
 done
+# Reuse the per-user selection without reading another account's preset.
+mkdir -p "$HOME/.zsh/zsh-pro-vendor/current"
+printf '%s\n' server > "$HOME/.zsh/zsh-pro-vendor/current/.preset"
 : > "$LOG"
-zupdate
+zupdate > "$HOME/upgrade-plan"
+grep -Fq '[server] · Ubuntu 26.04 amd64: zsh curl jq tmux ripgrep' "$HOME/upgrade-plan"
 diff -u - "$LOG" <<'EXPECTED'
 download
 download

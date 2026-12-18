@@ -10,6 +10,12 @@ On Ubuntu 26.04 amd64 the installer can use the bundled APT repository.
 It verifies a staged shell profile before activating it.
 .SH OPTIONS
 .TP
+.B \-\-preset=minimal|developer|devops|server|full
+Choose the offline package list. A new installation defaults to full.
+Minimal and server skip font and terminal changes.
+Run with \-\-dry\-run to preview the tools.
+Updates reuse the current preset. Switching never removes system packages.
+.TP
 .B --lang=ru|en
 Select Russian or English for the installer and save the profile language.
 .TP

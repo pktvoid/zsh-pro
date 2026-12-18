@@ -34,7 +34,13 @@ jobs:
             --mount "type=bind,src=$previous,dst=/previous.deb,readonly" \
             --mount "type=bind,src=$PWD/dist,dst=/reports" \
             ubuntu:26.04 bash -ec 'bash /src/tests/upgrade.sh && cp /tmp/performance.txt /reports/'
-          grep '^STARTUP ' dist/performance.txt >> "$GITHUB_STEP_SUMMARY"
+          awk '/^STARTUP / {
+            split($4, value, "=")
+            if (!previous) { previous = value[2]; next }
+            printf "Warm median: %.2f ms vs %.2f ms (%+.1f%%)\n", value[2], previous, 100*(value[2]/previous-1)
+            if (value[2] > 100) print "::warning::Warm median above 100 ms"
+          }' dist/performance.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -E '^(STARTUP|NATIVE) ' dist/performance.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Offline shell tests
         if: github.event_name != 'schedule'
         run: bash tests/run.sh --offline
@@ -167,6 +173,6 @@ jobs:
           gh attestation verify zsh-pro_amd64.deb --repo "$GITHUB_REPOSITORY" --bundle provenance.jsonl --source-ref "$GITHUB_REF"
           curl --retry 3 -fsSL -o gh-verifier.tar.gz https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_linux_amd64.tar.gz
           echo '3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270  gh-verifier.tar.gz' | sha256sum -c -
-          gh release create "$GITHUB_REF_NAME" zsh-pro_amd64.deb zsh-pro_amd64.deb.sha256 provenance.jsonl components.cdx.json vulnerability-report.json lintian.txt install-release.sh gh-verifier.tar.gz \
+          gh release create "$GITHUB_REF_NAME" zsh-pro_amd64.deb zsh-pro_amd64.deb.sha256 provenance.jsonl components.cdx.json vulnerability-report.json lintian.txt performance.txt install-release.sh gh-verifier.tar.gz \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "zsh-pro $GITHUB_REF_NAME" \
-            --notes "Verified offline bundle for Ubuntu 26.04 amd64. Includes staged profile activation and rollback, updated shell helpers, a component inventory and the vulnerability scan. See README for the verified installation command."
+            --notes "Verified offline bundle for Ubuntu 26.04 amd64. Choose Minimal, Developer, DevOps, Server or Full with --preset. Includes cached completion startup, deferred commands and a performance report covering 100,000 candidates. Run zupdate from v0.4.0 or use the verified installer in the README."

@@ -41,7 +41,7 @@ PROFILE_ONLY=no
 SYSTEM_ONLY=no
 for a in "$@"; do
   case $a in
-    --lang=en|--lang=ru) ;;
+    --lang=en|--lang=ru|--preset=*) ;;
     --no-chsh) CHANGE_SHELL=no ;;
     --no-appearance) APPEARANCE=no ;;
     --profile-only) PROFILE_ONLY=yes ;;
@@ -51,7 +51,7 @@ for a in "$@"; do
     --apt-default) APT_QUIET=no ;;
     --root) WITH_ROOT=yes ;;
     --no-root) WITH_ROOT=no ;;
-    -h|--help) message "Использование: bash install.sh [--lang=ru|en] [--root|--no-root] [--apt-quiet|--apt-default] [--no-chsh] [--no-appearance] [--profile-only] [--dry-run|--rollback|--uninstall|--prune]" "Usage: bash install.sh [--lang=ru|en] [--root|--no-root] [--apt-quiet|--apt-default] [--no-chsh] [--no-appearance] [--profile-only] [--dry-run|--rollback|--uninstall|--prune]"; exit 0 ;;
+    -h|--help) message "Использование: bash install.sh [--preset=minimal|developer|devops|server|full] [--lang=ru|en] [--root|--no-root] [--apt-quiet|--apt-default] [--no-chsh] [--no-appearance] [--profile-only] [--dry-run|--rollback|--uninstall|--prune]" "Usage: bash install.sh [--preset=minimal|developer|devops|server|full] [--lang=ru|en] [--root|--no-root] [--apt-quiet|--apt-default] [--no-chsh] [--no-appearance] [--profile-only] [--dry-run|--rollback|--uninstall|--prune]"; exit 0 ;;
     *) die "Неизвестный параметр: $a" "Unknown option: $a" ;;
   esac
 done
@@ -61,6 +61,9 @@ account_home=$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6) || account_ho
 if [[ $(uname -s) == Darwin ]]; then account_home=$(dscl . -read "/Users/$(id -un)" NFSHomeDirectory | cut -d' ' -f2-); fi
 [[ -n $account_home && $HOME == "$account_home" && -d $HOME && -O $HOME ]] || die "HOME не соответствует владельцу учётной записи" "HOME does not match the account owner"
 if [[ $ACTION == dry-run ]]; then
+  source "$HERE/presets.sh"
+  select_preset "$@" || die "Неверный вариант --preset" "Invalid --preset"
+  show_preset
   localized_printf 'Профиль: %s\nКонфигурация: %s\nСистемные пакеты: %s (profile-only=%s)\nОформление: %s\nСмена оболочки: %s\n' 'Profile: %s\nConfiguration: %s\nSystem packages: %s (profile-only=%s)\nAppearance: %s\nChange shell: %s\n' "$HOME" "${ZDOTDIR:-$HOME}" "$system_dir" "$PROFILE_ONLY" "$APPEARANCE" "$CHANGE_SHELL"
   estimated=$(LC_ALL=C tar -tzvf "$HERE/vendor/plugins/fzf-tab.tar.gz" >/dev/null &&
     for archive in "$HERE"/vendor/plugins/*.tar.gz; do LC_ALL=C tar -tzvf "$archive"; done | awk '{n+=$3} END{print int(n/1024)+1}')
@@ -118,7 +121,7 @@ if [[ -f $HERE/PAYLOAD.sha256 ]]; then
     diff -q <(LC_ALL=C find . -type f ! -name PAYLOAD.sha256 | LC_ALL=C sort) <(cut -c67- PAYLOAD.sha256 | LC_ALL=C sort) >/dev/null) || die "Повреждён манифест поставки" "Package manifest verification failed"
 else
   (cd "$HERE" && "${checksum[@]}" -c SOURCE.sha256 >/dev/null &&
-    diff -q <(printf '%s\n' apt/90zsh-pro-output fonts/install-windows.ps1 fonts/JetBrainsMono/SHA256SUMS install.sh profile.sh profile-entry.zsh pro/*.zsh pro/helpers/*.zsh ptyxis/zsh-pro-vs-dark.palette starship.toml tmux.conf vendor/plugins/SHA256SUMS vendor/ubuntu-26.04-amd64/SHA256SUMS zshrc | LC_ALL=C sort) <(cut -c67- SOURCE.sha256 | LC_ALL=C sort) >/dev/null) || die "Повреждён манифест исходного дерева" "Source manifest verification failed"
+    diff -q <(printf '%s\n' apt/90zsh-pro-output fonts/install-windows.ps1 fonts/JetBrainsMono/SHA256SUMS install.sh presets.sh profile.sh profile-entry.zsh pro/*.zsh pro/helpers/*.zsh ptyxis/zsh-pro-vs-dark.palette starship.toml tmux.conf vendor/plugins/SHA256SUMS vendor/ubuntu-26.04-amd64/SHA256SUMS zshrc | LC_ALL=C sort) <(cut -c67- SOURCE.sha256 | LC_ALL=C sort) >/dev/null) || die "Повреждён манифест исходного дерева" "Source manifest verification failed"
 fi
 for f in profile.sh zshrc starship.toml tmux.conf pro/helpers/preview.zsh pro/{00-core,05-doctor,06-config,10-guard,20-history,30-dirs,40-sys,45-welcome,50-work,60-clip,90-palette}.zsh fonts/install-windows.ps1 apt/90zsh-pro-output ptyxis/zsh-pro-vs-dark.palette; do
   [[ -s "$HERE/$f" ]] || die "В репозитории отсутствует $f" "Missing repository file: $f"
@@ -131,6 +134,12 @@ if [[ $SYSTEM_ONLY == no ]] && command -v flock >/dev/null; then
   flock -w 60 8 || die "Другая установка ещё работает" "Another installation is still running"
 fi
 if [[ $ACTION != install ]]; then profile_action; [[ $ACTION != uninstall ]] || restore_settings; exit 0; fi
+source "$HERE/presets.sh"
+select_preset "$@" || die "Укажите один вариант --preset=minimal|developer|devops|server|full" "Choose one --preset=minimal|developer|devops|server|full"
+if [[ $SYSTEM_ONLY == no ]]; then
+  show_preset
+  if [[ $PROFILE_ONLY == yes ]]; then message "Установка пакетов пропущена" "Skipping system package installation"; fi
+fi
 install_debs() (
   set -e
   local src=$1 work
@@ -159,7 +168,7 @@ install_debs() (
   # Явные цели обновляют и уже установленные зависимости, если в комплекте
   # есть более новая версия. fzf находится в самом профиле.
   $SUDO apt-get "${opts[@]}" --no-install-recommends --no-remove -y install \
-    zsh git perl curl python3.14 libexpat1 bat fd-find ripgrep zoxide unzip jq grc tmux eza starship
+    "${packages[@]}"
 )
 
 os_id= os_version=
@@ -169,7 +178,7 @@ fi
 if [[ $os_id == ubuntu && $os_version == 26.04 && $(dpkg --print-architecture) == amd64 && $PROFILE_ONLY == no ]]; then
   if (( EUID != 0 )); then
     [[ -x /usr/bin/zsh-pro-install ]] || die "Сначала установите проверенный .deb или используйте --profile-only с установленными зависимостями" "Install the verified .deb first or install dependencies and use --profile-only"
-    args=("--lang=$lang" --system-only --no-root --no-appearance --no-chsh)
+    args=("--lang=$lang" "--preset=$preset" --system-only --no-root --no-appearance --no-chsh)
     [[ $APT_QUIET == keep ]] || { [[ $APT_QUIET == yes ]] && args+=(--apt-quiet) || args+=(--apt-default); }
     sudo -H -- /usr/bin/zsh-pro-install "${args[@]}"
   else
@@ -198,7 +207,7 @@ fi
 [[ $SYSTEM_ONLY != yes ]] || exit 0
 
 # Шрифт устанавливается рядом с терминалом пользователя, в том числе на стороне Windows в WSL.
-say "Устанавливаю JetBrainsMono Nerd Font Mono" "Installing JetBrainsMono Nerd Font Mono"
+if [[ $APPEARANCE == yes ]]; then say "Устанавливаю JetBrainsMono Nerd Font Mono" "Installing JetBrainsMono Nerd Font Mono"; fi
 set_ptyxis_pair() {
   local schema=$1 old second
   old=$(gsettings get "$schema" "$2") || return 1
@@ -312,7 +321,7 @@ if [[ $EUID -ne 0 ]]; then
     fi
   fi
   if [[ $WITH_ROOT == yes ]]; then
-    root_args=(--profile-only --no-appearance --no-root)
+    root_args=("--preset=$preset" --profile-only --no-appearance --no-root)
     [[ -z $requested_lang ]] || root_args+=("--lang=$lang")
     [[ $CHANGE_SHELL == yes ]] || root_args+=(--no-chsh)
     sudo -H -- /usr/bin/zsh-pro-install "${root_args[@]}"

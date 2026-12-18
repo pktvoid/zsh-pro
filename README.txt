@@ -1,4 +1,4 @@
-zsh-pro 0.4.0
+zsh-pro 0.5.0
 =============
 
 Профиль Zsh для Ubuntu 26.04 LTS на amd64, в том числе для WSL. В комплект
@@ -6,7 +6,7 @@ zsh-pro 0.4.0
 Клавиша Tab открывает автодополнение, Alt+R ищет команды в текущем проекте,
 а F1 открывает палитру команд.
 
-Релиз и файлы    https://github.com/pktvoid/zsh-pro/releases/tag/v0.4.0
+Релиз и файлы    https://github.com/pktvoid/zsh-pro/releases/tag/v0.5.0
 План выпусков    https://github.com/pktvoid/zsh-pro/blob/main/ROADMAP.md
 English guide    https://github.com/pktvoid/zsh-pro/blob/main/README.md
 
@@ -16,10 +16,10 @@ English guide    https://github.com/pktvoid/zsh-pro/blob/main/README.md
 
 При первой установке или переходе с v0.3.7 и более ранних версий выполни
 всю строку в Bash от обычного пользователя. Нужны Ubuntu 26.04 amd64,
-доступ к интернету, wget и sudo. Если DEB v0.4.0 уже установлен, переходи
+доступ к интернету, wget и sudo. Если установлен DEB v0.4.0 или новее, переходи
 к разделу 2.
 
-    (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.4.0/install-release.sh && echo '16c79a105993a8f4fe1a22881ceffd35a7dc4a6a561ef75eeac5b113927db945  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
+    (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.5.0/install-release.sh && echo '088355c63c8b0e5f17f7bdc9fe9dd5cd9b20c693e8949afcc2b3dbad7b7bb2ef  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 
 Команда сверяет SHA-256 установщика. До вызова sudo установщик проверяет
 аттестацию GitHub, репозиторий, сценарий сборки, тег, имя, версию и архитектуру
@@ -31,8 +31,34 @@ English guide    https://github.com/pktvoid/zsh-pro/blob/main/README.md
 
 По умолчанию интерфейс русский. Чтобы сразу выбрать английский, замени
 bash install-release.sh в команде выше на bash install-release.sh --lang=en.
-Для сервера можно указать bash install-release.sh --no-appearance --no-chsh,
+Для сервера можно указать bash install-release.sh --preset=server --no-chsh,
 чтобы пропустить настройку шрифтов и оформления и сохранить оболочку входа.
+
+Варианты установки
+
+Все варианты используют один DEB. При первой установке по умолчанию выбран
+Full. Для другого варианта замени bash install-release.sh в проверенной
+команде выше, например, на bash install-release.sh --preset=developer.
+
+Общая часть включает Zsh, curl, jq, fzf и шесть плагинов. APT устанавливает
+также зависимости из комплекта. Перед установкой появится список программ.
+
+    minimal     только общая часть
+    developer   Git, Python, bat, fd, ripgrep, zoxide, unzip, eza, Starship
+    devops      Git, Python, fd, ripgrep, zoxide, grc, tmux, Starship
+    server      tmux и ripgrep
+    full        все перечисленные программы
+
+Minimal и Server пропускают установку шрифтов и настройку Ptyxis.
+Для остальных вариантов оформление можно пропустить с --no-appearance.
+Если DEB уже установлен, посмотри состав и при необходимости смени вариант.
+
+    zsh-pro-install --dry-run --preset=developer
+    zsh-pro-install --no-root --no-chsh --preset=developer && exec zsh
+
+Без --preset установщик и zupdate сохраняют текущий выбор. Откат возвращает
+выбор предыдущего поколения. Переход на меньший набор оставляет уже
+установленные программы и оформление. Параметр --profile-only пропускает APT.
 
 При первом запуске пригодятся три команды.
 
@@ -191,7 +217,7 @@ Tab, Ctrl+T и fe пропускают предпросмотр символьн
 
     gh attestation trusted-root > trusted-root.jsonl
 
-Передай trusted-root.jsonl по доверенному каналу. Скачай из выпуска v0.4.0
+Передай trusted-root.jsonl по доверенному каналу. Скачай из выпуска v0.5.0
 файлы zsh-pro_amd64.deb и provenance.jsonl. Сложи все три файла в один
 каталог на автономном компьютере. Если установленный GitHub CLI поддерживает
 перечисленные параметры, выполни весь блок из этого каталога.
@@ -199,7 +225,7 @@ Tab, Ctrl+T и fe пропускают предпросмотр символьн
     gh attestation verify zsh-pro_amd64.deb \
       --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl \
       --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml \
-      --source-ref refs/tags/v0.4.0 --deny-self-hosted-runners &&
+      --source-ref refs/tags/v0.5.0 --deny-self-hosted-runners &&
     sudo dpkg -i ./zsh-pro_amd64.deb &&
     zsh-pro-install --no-root && exec zsh
 
@@ -263,7 +289,7 @@ devsetup используй devsetup undo git или devsetup undo ssh.
 с исходными файлами с суффиксом .bak-XXXXXXXX. Поколения профиля находятся
 в ~/.zsh/zsh-pro-vendor/. Личная папка ~/.zsh/plugins сохраняется.
 
-При установке без --no-appearance в локальном Ptyxis выбирается палитра
+При включённой настройке оформления в локальном Ptyxis выбирается палитра
 Visual Studio Dark с непрозрачностью фона 86 % и сохраняется размер шрифта.
 Если вместо значков квадраты, выбери JetBrainsMono Nerd Font Mono в настройках
 терминала. В WSL при доступном взаимодействии с Windows установщик также
@@ -297,3 +323,14 @@ Visual Studio Dark с непрозрачностью фона 86 % и сохра
 
 Настройки приглашения Starship хранятся в ~/.config/starship.toml,
 настройки tmux — в ~/.tmux.conf. Префикс tmux по умолчанию в профиле — Ctrl+A.
+
+9. Скорость запуска
+-------------------
+
+Команды zdoctor, zconfig и zwelcome загружаются при первом обращении.
+Кеш автодополнения в $ZSH_CACHE учитывает версию Zsh, поколение профиля
+и каталоги fpath. Для root этот кеш отключён. Команда zshtime измеряет
+пять запусков, zshprof показывает затраты времени по функциям.
+
+Методика и результаты    https://github.com/pktvoid/zsh-pro/blob/main/docs/performance-0.5.0.md
+Замеры CI                performance.txt в файлах выпуска

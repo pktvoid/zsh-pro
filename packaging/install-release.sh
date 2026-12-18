@@ -56,14 +56,18 @@ plan=no
 for arg in "$@"; do
   case $arg in
     --help|-h)
-      echo 'Usage: bash install-release.sh [--dry-run] [--lang=en|ru] [--no-chsh] [--no-appearance] [--root|--no-root] [--apt-quiet|--apt-default]'
+      echo 'Usage: bash install-release.sh [--preset=minimal|developer|devops|server|full] [--dry-run] [--lang=en|ru] [--no-chsh] [--no-appearance] [--root|--no-root] [--apt-quiet|--apt-default]'
       echo 'For profile maintenance use the installed zsh-pro-install command.'
       exit 0 ;;
     --dry-run) plan=yes ;;
-    --lang=en|--lang=ru|--no-chsh|--no-appearance|--root|--no-root|--apt-quiet|--apt-default) ;;
+    --preset=*|--lang=en|--lang=ru|--no-chsh|--no-appearance|--root|--no-root|--apt-quiet|--apt-default) ;;
     *) printf 'Unsupported release installer option %s\n' "$arg" >&2; exit 2 ;;
   esac
 done
+source "$(dirname "${BASH_SOURCE[0]}")/../presets.sh"
+APPEARANCE=yes
+select_preset "$@" || { echo 'Choose one --preset=minimal|developer|devops|server|full' >&2; exit 2; }
+show_preset
 if [[ $plan == yes ]]; then
   printf 'Would verify and install %s %s (Ubuntu 26.04 amd64) and run zsh-pro-install --no-root' "$repo" "$version"
   for arg in "$@"; do [[ $arg == --dry-run ]] || printf ' %s' "$arg"; done

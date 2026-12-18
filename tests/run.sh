@@ -4,6 +4,12 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 case "${1:-}" in
   --offline)
+    for preset in minimal developer devops server full; do
+      docker run --rm --platform linux/amd64 --network none \
+        --mount "type=bind,src=$PWD,dst=/src,readonly" \
+        -e DEBIAN_FRONTEND=noninteractive -e TERM=xterm-256color -e LC_ALL=C.UTF-8 \
+        ubuntu:26.04 bash /src/tests/presets.sh "$preset"
+    done
     exec docker run --rm --platform linux/amd64 --network none \
       --mount "type=bind,src=$PWD,dst=/src,readonly" \
       -e DEBIAN_FRONTEND=noninteractive -e TERM=xterm-256color -e LC_ALL=C.UTF-8 \
@@ -12,7 +18,7 @@ case "${1:-}" in
   *) echo "Usage: bash tests/run.sh [--check|--offline]" >&2; exit 2 ;;
 esac
 
-for script in install.sh profile.sh packaging/*.sh packaging/fzf-tab/build.sh tests/*.sh; do bash -n "$script"; done
+for script in install.sh presets.sh profile.sh packaging/*.sh packaging/fzf-tab/build.sh tests/*.sh; do bash -n "$script"; done
 if command -v sha256sum >/dev/null; then
   bash packaging/source-manifest.sh | diff -u SOURCE.sha256 -
 fi

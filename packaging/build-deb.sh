@@ -10,18 +10,17 @@ stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 
 install -d "$stage/DEBIAN" "$stage/usr/bin" "$stage/usr/share/zsh-pro"
-cp -R apt fonts pro ptyxis vendor install.sh profile.sh profile-entry.zsh zshrc tmux.conf starship.toml "$stage/usr/share/zsh-pro/"
+cp -R apt fonts pro ptyxis vendor install.sh presets.sh profile.sh profile-entry.zsh zshrc tmux.conf starship.toml "$stage/usr/share/zsh-pro/"
 install -Dm644 README.md "$stage/usr/share/doc/zsh-pro/README.md"
 install -m644 README.txt "$stage/usr/share/doc/zsh-pro/README.ru.txt"
 install -d "$stage/usr/share/doc/zsh-pro/docs"
-cp -R docs/images "$stage/usr/share/doc/zsh-pro/docs/"
+cp -R docs/images docs/performance-*.md "$stage/usr/share/doc/zsh-pro/docs/"
 cat > "$stage/usr/bin/zsh-pro-install" <<'WRAPPER'
 #!/bin/sh
 exec /bin/bash /usr/share/zsh-pro/install.sh "$@"
 WRAPPER
 chmod 755 "$stage/usr/bin/zsh-pro-install"
-sed -e 's/^mode=install$/mode=update/' -e "s/^version=@RELEASE_TAG@$/version=v$version/" \
-  packaging/install-release.sh > "$stage/usr/bin/zupdate"
+bash packaging/render-installer.sh update > "$stage/usr/bin/zupdate"
 chmod 755 "$stage/usr/bin/zupdate"
 cat > "$stage/DEBIAN/control" <<CONTROL
 Package: zsh-pro
@@ -48,7 +47,7 @@ find "$stage" -type d -exec chmod 755 {} +
 find "$stage" -type f -exec chmod go-w {} +
 find "$stage" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 mkdir -p "$out"
-sed "s/^version=@RELEASE_TAG@$/version=v$version/" packaging/install-release.sh > "$out/install-release.sh"
+bash packaging/render-installer.sh > "$out/install-release.sh"
 grep -Fxq "version=v$version" "$out/install-release.sh"
 dpkg-deb --threads-max=1 --root-owner-group -Zxz -z1 --build "$stage" "$out/zsh-pro_amd64.deb"
 (cd "$out" && sha256sum zsh-pro_amd64.deb > zsh-pro_amd64.deb.sha256)

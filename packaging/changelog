@@ -1,3 +1,13 @@
+zsh-pro (0.5.0) resolute; urgency=medium
+
+  * Add Minimal, Developer, DevOps, Server and Full installation presets.
+    Keep the selection with the active profile through updates and rollback.
+  * Cache completion setup, retain compaudit and defer infrequent commands.
+  * Compare cold and warm starts with 0.4.0 and measure native completion
+    generation and selection with 100,000 candidates.
+
+ -- pktvoid <pktvoid@users.noreply.github.com>  Fri, 18 Dec 2026 13:40:00 +0300
+
 zsh-pro (0.4.0) resolute; urgency=medium
 
   * Add zupdate to check stable releases, verify upgrades and roll back

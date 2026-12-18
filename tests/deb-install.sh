@@ -71,6 +71,8 @@ runuser -u qa-profile -- bash /src/tests/update.sh
 useradd -m qa-config
 runuser -u qa-config -- env TERM=xterm-256color bash /src/tests/config.sh
 runuser -u qa-profile -- env TERM=xterm-256color bash /src/tests/clipboard.sh
+useradd -m qa-presets
+runuser -u qa-presets -- bash /src/tests/preset-transitions.sh
 useradd -m qa-lifecycle
 runuser -u qa-lifecycle -- bash /src/tests/profile-lifecycle.sh
 runuser -u qa-profile -- env TERM=xterm-256color script -qec 'zsh -i /src/tests/audit.zsh' /dev/null

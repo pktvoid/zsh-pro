@@ -12,6 +12,16 @@ done
 bash packaging/install-release.sh --help >/dev/null
 bash packaging/install-release.sh --lang=en --dry-run --no-chsh | grep -q 'Would verify'
 if bash packaging/install-release.sh --unknown 2>/dev/null; then exit 1; fi
+bash packaging/render-installer.sh > "$tmp/standalone"
+if grep -q '^source ' "$tmp/standalone"; then exit 1; fi
+for preset in minimal developer devops server full; do
+  bash "$tmp/standalone" --preset="$preset" --dry-run > "$tmp/plan"
+  grep -Fq "[$preset] · Ubuntu 26.04 amd64: zsh curl jq" "$tmp/plan"
+done
+for arg in --preset= --preset=unknown --preset=../server; do
+  if bash "$tmp/standalone" "$arg" --dry-run 2>/dev/null; then exit 1; fi
+done
+if bash "$tmp/standalone" --preset=server --preset=full 2>/dev/null; then exit 1; fi
 test ! -e "$LOG"
 
 source profile.sh

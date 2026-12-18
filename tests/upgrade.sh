@@ -20,9 +20,10 @@ dpkg -i /src/dist/zsh-pro_amd64.deb
 zsh-pro-install --system-only --no-root --no-appearance --no-chsh
 as_user zsh-pro-install --no-root --no-appearance --no-chsh --profile-only
 as_user python3.14 /src/tests/startup.py >> /tmp/performance.txt
+as_user zsh -f /src/tests/completion-load.zsh "$base/current" >> /tmp/performance.txt
 cat /tmp/performance.txt
 current=$(readlink "$base/current")
-[[ $previous != "$current" ]]
+[[ $previous != "$current" && $(cat "$base/current/.preset") == full ]]
 as_user zsh -ic '[[ $QA_PERSONAL == preserved && $_zpro_lang == en ]] && zconfig --show && zdoctor'
 as_user zupdate --rollback
 test "$(readlink "$base/current")" = "$previous"

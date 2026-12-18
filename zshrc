@@ -129,7 +129,7 @@ _zpro_edit() {
 }
 export PAGER="${PAGER:-less}"
 export LESS="${LESS:--R -F -X -i -M}"                 # цвета, не открывать короткие, ignore-case
-if [[ -z $LANG ]]; then
+if [[ -z $LANG && -z $LC_ALL ]]; then
   if LC_ALL=C.UTF-8 locale charmap 2>/dev/null | command grep -qx UTF-8; then export LANG=C.UTF-8; else export LANG=C; fi
 fi
 export CLICOLOR=1
@@ -150,14 +150,24 @@ elif [[ -r "$ZSH_DIR/zsh-pro-vendor/active" ]]; then
   unset _release
 fi
 ZSH_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
-(umask 077; mkdir -p "$ZSH_CACHE") && chmod 700 "$ZSH_CACHE"
+_zpro_private_mode() {
+  local -A attrs
+  [[ -O $1 && ! -L $1 ]] && zmodload -F zsh/stat b:zstat &&
+    zstat -H attrs -- "$1" && (( (attrs[mode] & 8#777) == $2 ))
+}
+if [[ ! -d $ZSH_CACHE ]]; then
+  (umask 077; command mkdir -p -- "$ZSH_CACHE")
+elif [[ -O $ZSH_CACHE && ! -L $ZSH_CACHE ]] && ! _zpro_private_mode "$ZSH_CACHE" 8#700; then
+  command chmod 700 -- "$ZSH_CACHE"
+fi
 
 # ───────────────────────── 2. ИСТОРИЯ ───────────────────────────
 HISTFILE="$ZSH_CACHE/history"
 [[ ! -e $HISTFILE && ! -L $HISTFILE && -f $HOME/.zsh_history && -O $HOME/.zsh_history && ! -L $HOME/.zsh_history ]] && cp "$HOME/.zsh_history" "$HISTFILE"   # переносим старую историю
 if [[ -L $HISTFILE || ( -e $HISTFILE && ( ! -f $HISTFILE || ! -O $HISTFILE ) ) ]]; then
   unset HISTFILE
-else (umask 077; : >> "$HISTFILE") && chmod 600 "$HISTFILE"; fi
+elif [[ ! -e $HISTFILE ]]; then (umask 077; : >> "$HISTFILE")
+elif ! _zpro_private_mode "$HISTFILE" 8#600; then command chmod 600 -- "$HISTFILE"; fi
 HISTSIZE=200000
 SAVEHIST=200000
 setopt EXTENDED_HISTORY          # хранить время и длительность команды
@@ -186,8 +196,57 @@ SPROMPT="zsh: исправить '%R' на '%r'? [y/n/e/a] "
 # ───────────────────────── 4. АВТОДОПОЛНЕНИЕ ────────────────────
 fpath=("$ZSH_PLUGINS/zsh-completions/src" $fpath)
 
+# compdump contains executable shell code. Use only a private cache, keep
+# compaudit enabled on every hit and never reuse a dump across generations.
+_zpro_dump_path() {
+  emulate -L zsh
+  (( EUID && $+commands[sha256sum] )) || return 1
+  [[ $ZSH_CACHE == /* && $ZSH_CACHE == ${ZSH_CACHE:A} ]] &&
+    _zpro_private_mode "$ZSH_CACHE" 8#700 || return 1
+  local dir key dump
+  local -a stamp
+  local -A attrs
+  stamp=("$ZSH_VERSION" "$ZSH_PATCHLEVEL" "$ZSH_PLUGINS")
+  for dir in "$fpath[@]"; do
+    [[ $dir == /* ]] || return 1
+    stamp+=("$dir")
+    [[ -d $dir ]] || continue
+    zstat -H attrs -F '%s.%N' -- "$dir" || return 1
+    stamp+=("$attrs[device]" "$attrs[inode]" "$attrs[mtime]" "$attrs[ctime]")
+  done
+  key=$(builtin printf '%s\0' "$stamp[@]" | command sha256sum) || return 1
+  key=${key%% *}
+  [[ ${#key} == 64 && $key != *[^0-9a-f]* ]] || return 1
+  dump="$ZSH_CACHE/compdump-$key"
+  [[ ! -L $dump && ! -L $dump.zwc ]] || return 1
+  if [[ -e $dump.zwc ]]; then
+    [[ -f $dump && -f $dump.zwc ]] && _zpro_private_mode "$dump.zwc" 8#400 || return 1
+  fi
+  if [[ -e $dump ]]; then
+    [[ -f $dump ]] && _zpro_private_mode "$dump" 8#600 || return 1
+  fi
+  typeset -g _zpro_dump=$dump
+}
 autoload -Uz compinit
-compinit -i -D
+if _zpro_dump_path; then
+  _zpro_umask=$(umask)
+  {
+    umask 077
+    compinit -i -d "$_zpro_dump"
+    if [[ -s $_zpro_dump && ! -e $_zpro_dump.zwc ]]; then
+      # Never expose half-written bytecode to another shell.
+      () {
+        local tmp="$_zpro_dump.$$.zwc"
+        zcompile -R "$tmp" "$_zpro_dump" && command mv -f -- "$tmp" "$_zpro_dump.zwc"
+      } 2>/dev/null || :
+    fi
+  } always {
+    umask "$_zpro_umask"
+    unset _zpro_umask
+  }
+else
+  compinit -i -D
+fi
 
 _zpro_project_completion() {
   local root
@@ -240,6 +299,13 @@ if [[ $_zpro_prefs[suggestions] == 1 ]]; then
   _load zsh-autosuggestions zsh-autosuggestions.zsh
 fi
 _load zsh-history-substring-search zsh-history-substring-search.zsh
+# Preserve custom widgets without autopair's three bindkey | cut pipelines.
+() {
+  local widget
+  widget=$(bindkey ' ');  : ${AUTOPAIR_SPC_WIDGET:=${widget##* }}
+  widget=$(bindkey '^?'); : ${AUTOPAIR_BKSPC_WIDGET:=${widget##* }}
+  widget=$(bindkey '^w'); : ${AUTOPAIR_DELWORD_WIDGET:=${widget##* }}
+}
 _load zsh-autopair                 autopair.zsh        # авто-закрытие скобок и кавычек
 
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
@@ -332,7 +398,7 @@ if command -v fzf >/dev/null; then
   else
     _zpro_print -u2 "Не удалось загрузить сочетания клавиш fzf" "Could not load fzf key bindings"
   fi
-  _fd=$(command -v fd || command -v fdfind)
+  _fd=${commands[fd]:-${commands[fdfind]:-}}
   if [[ -n $_fd ]]; then
     export FZF_DEFAULT_COMMAND="$_fd --type f --hidden --follow --exclude .git"
     export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
@@ -552,7 +618,7 @@ export LESS_TERMCAP_mb=$'\e[1;31m' LESS_TERMCAP_md=$'\e[1;36m' LESS_TERMCAP_me=$
 export LESS_TERMCAP_so=$'\e[1;44;33m' LESS_TERMCAP_se=$'\e[0m' LESS_TERMCAP_us=$'\e[1;32m' LESS_TERMCAP_ue=$'\e[0m'
 
 # ───────── Цветной вывод: bat для man/--help/логов, grc для утилит ─────────
-_bat=${$(command -v bat || command -v batcat):-}
+_bat=${commands[bat]:-${commands[batcat]:-}}
 if [[ -n $_bat ]]; then
   export BAT_THEME="${BAT_THEME:-Nord}"
   export COLORTERM="${COLORTERM:-truecolor}"

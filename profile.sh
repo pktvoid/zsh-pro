@@ -170,7 +170,8 @@ profile_action() (
   (cd "$stage" && find . -type f ! -name .plugins.sha256 -print0 | LC_ALL=C sort -z |
     xargs -0 "${checksum[@]}" > .plugins.sha256)
   cp -R -- "$HERE/pro" "$HERE/zshrc" "$HERE/tmux.conf" "$HERE/starship.toml" "$stage/"
-  (cd "$stage" && "${checksum[@]}" zshrc starship.toml tmux.conf pro/*.zsh pro/helpers/*.zsh > .managed.sha256)
+  printf '%s\n' "$preset" > "$stage/.preset"
+  (cd "$stage" && "${checksum[@]}" .preset zshrc starship.toml tmux.conf pro/*.zsh pro/helpers/*.zsh > .managed.sha256)
   printf '%s\n' "${stage##*/}" > "$stage/.generation"
   if [[ $old =~ ^release\.[[:alnum:]]+$ && -d $base/$old ]] &&
      diff -qr -x .generation "$base/$old" "$stage" >/dev/null; then
