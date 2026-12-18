@@ -3,8 +3,13 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 case "${1:-}" in
+  --offline)
+    exec docker run --rm --platform linux/amd64 --network none \
+      --mount "type=bind,src=$PWD,dst=/src,readonly" \
+      -e DEBIAN_FRONTEND=noninteractive -e TERM=xterm-256color -e LC_ALL=C.UTF-8 \
+      ubuntu:26.04 bash /src/tests/deb-install.sh ;;
   ''|--check) ;;
-  *) echo "Usage: bash tests/run.sh [--check]" >&2; exit 2 ;;
+  *) echo "Usage: bash tests/run.sh [--check|--offline]" >&2; exit 2 ;;
 esac
 
 for script in install.sh profile.sh packaging/*.sh packaging/fzf-tab/build.sh tests/*.sh; do bash -n "$script"; done
@@ -48,7 +53,4 @@ HASHES
 
 bash packaging/build-deb.sh
 
-docker run --rm --platform linux/amd64 --network none \
-  --mount "type=bind,src=$PWD,dst=/src,readonly" \
-  -e DEBIAN_FRONTEND=noninteractive -e TERM=xterm-256color -e LC_ALL=C.UTF-8 \
-  ubuntu:26.04 bash /src/tests/deb-install.sh
+exec bash tests/run.sh --offline

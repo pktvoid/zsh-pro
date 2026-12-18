@@ -4,6 +4,18 @@
 autoload -Uz add-zsh-hook is-at-least
 zmodload zsh/datetime 2>/dev/null            # даёт $EPOCHSECONDS без запуска date
 
+# Keep the commands in the palette, but parse their bodies only on first use.
+_zpro_lazy() {
+  emulate -L zsh
+  setopt noaliases
+  local fn="_zpro_run_$1" file="$ZSH_PLUGINS/pro/helpers/$1.zsh"
+  shift
+  if (( ! $+functions[$fn] )); then
+    _zpro_trusted_path "$file" && source "$file" || return 1
+  fi
+  "$fn" "$@"
+}
+
 # Справочник для палитры команд (Alt+/):
 #   zdoc имя "описание"      — команда/функция
 #   zkey "клавиши" "описание" — горячая клавиша
