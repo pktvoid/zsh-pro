@@ -1,148 +1,186 @@
 # zsh-pro
 
 [![Tests](https://github.com/pktvoid/zsh-pro/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/pktvoid/zsh-pro/actions/workflows/test.yml)
+[Русская инструкция](README.txt) · [Release v0.4.0](https://github.com/pktvoid/zsh-pro/releases/tag/v0.4.0) · [Roadmap](https://github.com/pktvoid/zsh-pro/blob/main/ROADMAP.md)
 
-A Zsh terminal setup for Ubuntu 26.04 LTS (amd64), with a Starship prompt, searchable history, a command palette and a first-run system summary.
+A Zsh profile for Ubuntu 26.04 LTS on amd64, including WSL. Search the current project's history with **Alt+R**, find commands with **F1**, and use **Tab** to preview completions. The Debian package includes Zsh, Starship, fzf, tmux, six plugins and JetBrainsMono Nerd Font Mono.
 
-![The WELCOME ZSH - PRO pixel banner, raccoon and system summary in a translucent Ubuntu terminal](docs/images/ubuntu-ptyxis.png)
+[Install](#install-on-ubuntu-with-one-command) · [Update or roll back](#updates-and-settings) · [Configure](#configure-your-shell) · [Offline install](#offline-installation-and-updates) · [Troubleshooting](#troubleshooting)
 
-[Version 0.4.0](https://github.com/pktvoid/zsh-pro/releases/tag/v0.4.0) adds verified updates with `zupdate` and an interactive settings menu with `zconfig`. [Release roadmap](https://github.com/pktvoid/zsh-pro/blob/main/ROADMAP.md).
+![Ubuntu terminal with the zsh-pro welcome screen, raccoon and system summary](docs/images/ubuntu-ptyxis.png)
 
 ## Install on Ubuntu with one command
 
-Paste this line into Bash as your **normal user**. It downloads and verifies the Debian package, installs the bundle, configures your account and opens Zsh.
+**First install or upgrading from v0.3.7 or earlier?** Paste the entire line into Bash as your regular user on Ubuntu 26.04 amd64. You need internet access, `wget` and `sudo`. If the v0.4.0 DEB is already installed, use [`zupdate`](#updates-and-settings).
 
 ```bash
 (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.4.0/install-release.sh && echo '16c79a105993a8f4fe1a22881ceffd35a7dc4a6a561ef75eeac5b113927db945  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 ```
 
-The initial download and Sigstore trust-root retrieval need internet access. Each [release](https://github.com/pktvoid/zsh-pro/releases) includes a SHA-256 checksum. The package puts the installer in `/usr/share/zsh-pro`; running `zsh-pro-install` selects the account to configure. The default language is Russian. For English, replace `bash install-release.sh` in the command above with `bash install-release.sh --lang=en`.
+The command checks the installer’s SHA-256. The installer verifies the package’s GitHub attestation, repository, workflow, tag, package name, version and architecture before invoking `sudo`. APT installs dependencies from a temporary local repository and may upgrade existing packages. The installer configures your account, attempts to set Zsh as your login shell and starts Zsh on success.
+
+Russian is the default language. To start in English, replace `bash install-release.sh` in the line above with `bash install-release.sh --lang=en`. For a server, use `bash install-release.sh --no-appearance --no-chsh` to skip fonts and terminal styling and keep your login shell.
+
+**First session** — run `zdoctor` to check the installation, `zconfig` to adjust preferences and `zhelp` for the built-in guide. Press **F1** or **Alt+/** for a searchable command palette.
 
 ## Updates and settings
 
-**Coming from 0.3.7 or earlier?** Run the installation command above once. The DEB provides `zupdate` starting with 0.4.0. After that, run these commands as your regular user.
+The DEB supplies `zupdate` starting with v0.4.0. Run it as your regular user. It never runs automatically at shell startup.
 
-| Command | Result |
+| Command | What happens |
 | --- | --- |
-| `zupdate --check` | Compare the installed DEB with the latest stable GitHub release. Requires curl, jq and a network connection. |
-| `zupdate` | Download a newer package, verify its GitHub attestation, version, name and architecture before sudo, then update this account without changing the login shell or appearance. |
-| `zupdate --rollback` | Restore the previous profile offline. System packages and personal settings stay in place. |
-| `zconfig` | Edit language, theme, welcome screen, suggestions, command guard, project history and bottom margin. |
-| `zconfig --show` | Print saved preferences without opening the menu. |
+| `zupdate --check` | Compare the installed DEB with the latest stable GitHub release. Requires internet access, `curl` and `jq`. |
+| `zupdate` | Verify and install a newer DEB, then update your profile. Keep the current login shell and terminal appearance. |
+| `zupdate --rollback` | Switch to the previous profile offline. Requires a previous generation. System packages and personal settings stay in place. |
+| `exec zsh` | Load the selected profile in the current terminal after an update, rollback or settings change. |
 
-Use ↑ ↓ to move and ← → or Enter to change a setting. Press **s** to save or **q** to cancel. Reset changes the menu values until you save. Disabling the command guard requires confirmation. Run `exec zsh` after saving, upgrading or rolling back. If a package upgrade completed but profile setup was interrupted, run `zsh-pro-install --no-root --no-appearance --no-chsh` to finish.
+After a rollback, `zupdate --check` still reports the **installed package version**. Run `zupdate --rollback` again to switch back to the other saved profile. For a profile installed from source only, [repeat the profile installation](#install-from-source) from a newer trusted checkout.
 
-Nord and Amber change fzf colors, command highlighting and suggestion colors. Welcome can run once, on every start or never. The menu stores preferences atomically in `~/.zsh/zsh-pro-vendor/language`, with the language code on the first line for compatibility. It leaves `.zshrc.local` untouched. Personal startup overrides can change the effective settings.
+## Configure your shell
+
+Run `zconfig` in an interactive terminal. Move with **↑ ↓** and change a value with **← →** or **Enter**. Press **s** to save or **q** to cancel. To restore the defaults, choose **Reset** and then **Save**. Disabling the command guard requires confirmation.
+
+| Setting | Default | Choices |
+| --- | --- | --- |
+| Language | Russian | Russian or English |
+| Color theme | Nord | Nord or Amber for fzf, command highlighting and suggestions |
+| Welcome | Once | Once per user, every session or off |
+| Autosuggestions | On | On or off |
+| Command guard | On | Ask for confirmation before recognized risky commands, or disable prompts |
+| Project history | On | Keep or disable the per-project index |
+| Bottom margin | 2 | 0–5 rows below the prompt |
+
+Run `zconfig --show` to see saved preferences. The menu replaces `~/.zsh/zsh-pro-vendor/language` atomically. The first line holds the language code for older versions. Personal overrides can change the active settings.
+
+Switch languages directly with `zlang en` or `zlang ru`, then run `exec zsh`. Use `zlang` to see the active language, or `ZSH_PRO_LANG=en zsh` for one session. External programs keep their own locale.
+
+## In the terminal
+
+| Command or key | Action |
+| --- | --- |
+| **Tab** | Move through completions with the arrows or mouse wheel. Press Enter to insert one item. |
+| **Ctrl+Space** | Accept an autosuggestion. |
+| **Ctrl+R** / **Alt+R** | Search all shell history or just the current project. |
+| **Ctrl+T** / **Alt+C** | Insert a file path or change directory. |
+| **Ctrl+G** | Insert a snippet for editing. |
+| **Alt+S** | Add or remove `sudo` on the input line. |
+| `fcd` / `fe` / `fgb` | Pick a directory, file to edit or Git branch. |
+| `sysbrief` / `zwelcome` | Show system status or replay the welcome screen. |
+| `zshtime` / `zshprof` | Measure five shell starts or inspect startup time by function. |
+
+![Zsh highlighting commands, paths and quoted text, with an unknown command in red](docs/images/syntax-highlighting.png)
+
+`serve [port]` serves the current directory on loopback. `serve --lan [port]` allows LAN access. `extract archive` extracts into the current directory. `extract --safe archive` checks supported tar and ZIP entries and uses a new private directory. `note` requires mode 700 for the notes directory and 600 for existing monthly files.
+
+## Diagnostics and privacy
+
+`zdoctor` checks the installed profile and plugins against local manifests, history permissions, the completion backend, fzf, Git, the clipboard method and the font file. It runs offline and makes no repairs. Exit code 1 means an error. Warnings alone return 0. Font and clipboard checks cannot confirm the settings of a remote terminal.
+
+Run `zprivate on` **on a separate line before the private command**. Check with `zprivate status` and resume with `zprivate off`. This pauses Zsh and project history in the current shell only. Other shells, terminal scrollback, external tools and system logs are independent.
+
+- `ZSH_HISTORY_PRIVATE_DIRS=("$HOME/private")` excludes directories from the project index. `ZSH_HISTORY_STRICT=1` also omits recognized secrets from session history. Pattern matching can miss credentials.
+- File previews in Tab, Ctrl+T and `fe` skip symlinks, common credential paths such as `.env` and `*.pem`, and private key headers in the first 4 KiB. Files remain selectable. Unrecognized secrets can still appear.
+- `guard test 'git push --force'` shows how the command guard would respond without running the command. `please` puts the previous eligible command on the input line for review.
+- Set `ZSH_OSC52=0` to disable OSC 52 clipboard transfers. The limit is 64 KiB per request.
+
+## Appearance and local settings
+
+| Environment | Setup |
+| --- | --- |
+| Ubuntu 26.04 amd64 | The DEB includes the tools and dependencies. Local Ptyxis sessions use Visual Studio Dark at 86% opacity and keep the existing font size. |
+| Ubuntu 26.04 amd64 in WSL | With Windows interop enabled, the installer also registers the fonts for the Windows user. Select **JetBrainsMono Nerd Font Mono** in Windows Terminal. |
+| SSH | Choose the font on the client machine. Use `--no-appearance` on the server. |
+| Other Linux releases, architectures and macOS | Install system Zsh and any required tools first, then use the source profile below. |
+
+Use the `zshrc` alias to open `~/.zshrc.local`. If you set `ZDOTDIR`, both `.zshrc.local` and `.zshrc.pre` live there. Set `ZSH_PRO_ALIASES=0` in `.zshrc.pre` to keep standard command names. Put interactive overrides in `.zshrc.local`.
+
+```zsh
+ZSH_TRUSTED_PROJECTS=("$HOME/src/my-app")  # Only directories you control
+ZSH_AUTO_VENV=1                            # Use the project virtual environment
+ZSH_REPO_BRIEF=                            # Skip the Git summary on directory changes
+ZSH_PRO_BOTTOM_MARGIN=2                    # Override the menu's bottom margin
+```
+
+Automatic virtual environments are off by default. When enabled in trusted projects, the shell sets `VIRTUAL_ENV` and adjusts `PATH` without running activation scripts. Capistrano and Bundler use file completion outside trusted directories. Set `ZSH_GLOBAL_ALIASES=1` to enable single-letter pipeline aliases.
 
 ## Offline installation and updates
 
-On a trusted connected machine, run `gh attestation trusted-root > trusted-root.jsonl`. Transfer this root over a trusted channel, and copy the release package and `provenance.jsonl` to the offline machine. With a recent GitHub CLI installed, run:
+1. On a trusted connected machine, run `gh attestation trusted-root > trusted-root.jsonl`. Transfer this file through a trusted channel.
+2. Copy [zsh-pro_amd64.deb](https://github.com/pktvoid/zsh-pro/releases/download/v0.4.0/zsh-pro_amd64.deb) and [provenance.jsonl](https://github.com/pktvoid/zsh-pro/releases/download/v0.4.0/provenance.jsonl) from the same release to the offline Ubuntu machine.
+3. Put all three files in one directory. With a GitHub CLI that supports the flags below, run the entire block there.
 
 ```bash
-gh attestation verify zsh-pro_amd64.deb --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml --source-ref refs/tags/v0.4.0 && sudo dpkg -i zsh-pro_amd64.deb && zsh-pro-install --no-root
+gh attestation verify zsh-pro_amd64.deb \
+  --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl \
+  --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml \
+  --source-ref refs/tags/v0.4.0 --deny-self-hosted-runners &&
+sudo dpkg -i ./zsh-pro_amd64.deb &&
+zsh-pro-install --no-root && exec zsh
 ```
 
-### Install from source
+## Install from source
 
-On a clean Ubuntu 26.04 amd64 system, start in the root of a trusted checkout or extracted [source ZIP](https://github.com/pktvoid/zsh-pro/archive/refs/heads/main.zip). Build the Debian package as your normal user. The installer uses the bundled packages to install Zsh and its tools.
+From the root of a trusted checkout or the [v0.4.0 source archive](https://github.com/pktvoid/zsh-pro/archive/refs/tags/v0.4.0.zip), build and install on Ubuntu 26.04 amd64 as your regular user.
 
 ```bash
-bash tests/run.sh --check && bash packaging/build-deb.sh && sudo dpkg -i ./dist/zsh-pro_amd64.deb && zsh-pro-install --no-root && exec zsh
+bash tests/run.sh --check &&
+bash packaging/build-deb.sh &&
+(cd dist && sha256sum -c zsh-pro_amd64.deb.sha256) &&
+sudo dpkg -i ./dist/zsh-pro_amd64.deb &&
+zsh-pro-install --no-root && exec zsh
 ```
 
-If system Zsh and the desired tools are already installed, you can update only the profile from the source directory.
+If you already have system Zsh and the tools you need, install only the profile from the checkout. This skips system package installation.
 
 ```bash
 bash install.sh --no-root --profile-only && exec zsh
 ```
 
-To install a trusted local build on Ubuntu 26.04 amd64, run the following from the build's `dist` directory.
+## Troubleshooting
 
-```bash
-sha256sum -c zsh-pro_amd64.deb.sha256 && sudo dpkg -i ./zsh-pro_amd64.deb && zsh-pro-install --no-root && exec zsh
-```
-
-The source checkout’s release wrapper handles --help and --dry-run before downloading files or invoking sudo. Use the installed zsh-pro-install command for profile maintenance.
-
-Use `--dry-run` to see destinations and space, `--no-appearance` for servers and `--no-chsh` to keep your login shell. A checkout can install a profile with `--profile-only` when dependencies are already installed. Privileged setup uses the verified system package. A profile update keeps the preceding generation for `--rollback`. Use `--prune` to remove older managed generations and `--uninstall` to restore files replaced by the profile. APT dependencies stay installed. Personal startup options go in `.zshrc.pre` under ZDOTDIR (default HOME), and interactive overrides in `.zshrc.local`. Set `ZSH_PRO_ALIASES=0` in the early file to keep standard command names. The optional modules share `00-core.zsh` and use Zsh’s datetime and system modules. Launch `zsh -f` for recovery. `devsetup undo git` and `devsetup undo ssh` restore settings still owned by those commands.
-
-Use `serve [port]` for loopback HTTP and `serve --lan [port]` for LAN access. `extract archive` uses the working directory. `extract --safe archive` validates supported tar/ZIP members and unpacks into a new private directory. Use `ZSH_PROJECT_HISTORY=0` to disable the project index, `ZSH_HISTORY_PRIVATE_DIRS=(...)` to exclude directories and `ZSH_HISTORY_STRICT=1` to omit recognized secrets from session history as well as disk. The filter uses patterns and cannot recognize every credential. Keep secrets out of command lines. The note command requires private permissions on both the notes directory (700) and existing monthly files (600). Set `ZSH_OSC52=0` to disable terminal clipboard transfers. OSC 52 accepts at most 64 KiB per request.
-
-Run the installer as your **normal user**. It uses `sudo` to install system packages and configure APT. Use `--root` if you also want the Zsh profile for root.
-
-| Platform | What the installer supplies |
+| Situation | What to do |
 | --- | --- |
-| Ubuntu 26.04 amd64 | Local Debian packages for Zsh, Starship, eza, tmux and the other terminal tools, plus plugins, fonts and configuration. |
-| Ubuntu 26.04 amd64 under WSL | The same package bundle. When Windows interop is available, the installer also registers the fonts for the current Windows user. Select **JetBrainsMono Nerd Font Mono** in Windows Terminal. |
-| Other Linux releases, architectures and macOS | Plugins, fonts and configuration. Install a system Zsh first. Features that use external tools need those tools to be present. |
+| `zupdate` is missing | Install the v0.4.0 DEB using the command above. A source-only profile does not install `/usr/bin/zupdate`. |
+| The DEB installed but profile setup was interrupted | Run `zsh-pro-install --no-root --no-appearance --no-chsh`, then `exec zsh`. |
+| The shell fails to start | Run `zsh -f` to bypass startup files. If a previous profile exists, run `zsh-pro-install --rollback` and reopen Zsh. |
+| Icons show as squares | Select JetBrainsMono Nerd Font Mono in the terminal profile and restart the terminal application. |
+| A setting differs from `zconfig --show` | Check `.zshrc.pre`, `.zshrc.local` and environment variables for overrides. |
 
-On Linux x86_64, each profile includes fzf 0.76.0 rebuilt with golang.org/x/text v0.45.0 and the matching fzf-tmux. The profile selects this build unless fzf 0.76.1 or later is available. It leaves system files intact. Run `command -v fzf` and `fzf --version` in a new Zsh to check. Other platforms need fzf 0.76.0 or later for the bundled Zsh key bindings.
+The installer backs up replaced files beside the originals with a `.bak-XXXXXXXX` suffix. Managed generations live in `~/.zsh/zsh-pro-vendor/`. Use the following commands as the profile owner.
 
-APT uses a temporary file-based repository for this installation. The script checks the bundled packages, plugins and fonts with SHA-256. To update the profile, copy a newer checkout and run the installer again. Package versions and plugin revisions are listed in the [bundle inventory](vendor/SOURCES.txt).
-
-## In the terminal
-
-| Command or key | What it does |
+| Command | Effect |
 | --- | --- |
-| `zhelp` | Show the built-in guide. |
-| `zdoctor` | Check installed profile and plugin checksums, history permissions, completion backend, tools, clipboard method and font file. |
-| `zprivate on` / `off` / `status` | Pause, restore or check history recording in this shell. |
-| `Tab` | Open completions. Move with the arrow keys or mouse wheel and press Enter to insert one item. |
-| `Alt+/` or `F1` | Search commands, key bindings, aliases and snippets. |
-| `Ctrl+R` / `Alt+R` | Search shell history or just the current project's history. |
-| `Ctrl+G` | Pick a snippet and insert it into the command line for editing. |
-| `sysbrief` | Show memory, disk, network and service status. |
-| `zwelcome` | Display the welcome screen using the current terminal width. |
+| `zsh-pro-install --dry-run` | Show target paths and disk space. The downloaded `install-release.sh --dry-run` only prints its plan. |
+| `zsh-pro-install --prune` | Remove old generations while keeping the current and previous profiles. |
+| `zsh-pro-install --uninstall` | Restore managed files and settings where possible. APT dependencies stay installed. |
+| `zsh-pro-install --root` | Also configure the root account. The one-line installer defaults to the current account only. |
 
-Suggestions appear as you type. Syntax highlighting distinguishes commands, paths and quoted text. The example below comes from the bundled [zsh-syntax-highlighting plugin](https://github.com/zsh-users/zsh-syntax-highlighting/tree/e6683f20e5c38d3e5447f45845d04ddda75d0f23).
-
-![Zsh highlighting a command, a glob, a file path and quoted arguments, with a mistyped command in red](docs/images/syntax-highlighting.png)
-
-## Diagnostics and privacy
-
-`zdoctor` runs offline and makes no repairs. It returns 1 for errors and 0 for a clean check or warnings alone. It compares files with local installation manifests. The clipboard and font checks report the selected method and the installed file. They cannot verify the settings of a remote terminal.
-
-Enter `zprivate on` on a line of its own **before** typing a private command. Run `zprivate off` on another line to restore the previous history. The pause applies to Zsh and project history in this shell only. Other shells, terminal scrollback, external tools and system logs are independent.
-
-Tab file previews, Ctrl+T and `fe` skip symlinks, common credentials such as `.env` and `*.pem`, and files with a private key header near the start. This is a heuristic. Files remain selectable and unrecognised secrets can still appear.
-
-## Appearance and local settings
-
-The welcome screen appears once per user. Run `zwelcome` to see it again after an update or a window resize. The pixel lettering uses Unicode block symbols. In a narrow window the title switches to a single line.
-
-When run from a local Ptyxis session, the installer selects **Visual Studio Dark**, sets background opacity to **86%**, and keeps the existing font size. The shell keeps two rows free below the prompt after scrolling. Set `ZSH_PRO_BOTTOM_MARGIN` to a number from 0 to 5 in `~/.zshrc.local` to adjust the gap. The clock stays on the active input line and disappears when you submit a command, so old timestamps do not wrap when the terminal gets narrower. Other terminal applications can use the bundled font through their own profile settings.
-
-Run `zlang en` for English or `zlang ru` for Russian, then open a new terminal or run `exec zsh`. Run `zlang` to see the active language. The installer accepts `--lang=en` and `--lang=ru` and remembers your choice across upgrades. `ZSH_PRO_LANG=en zsh` overrides the saved language for that shell. External programs keep their own locale.
-
-Put personal settings in `~/.zshrc.local`.
-
-```zsh
-ZSH_NO_WELCOME=1                           # Skip the automatic first welcome screen
-ZSH_TRUSTED_PROJECTS=("$HOME/src/my-app")  # Directories you control
-ZSH_AUTO_VENV=1                            # Add a trusted project's virtualenv bin directory to PATH
-ZSH_REPO_BRIEF=                            # Skip the Git summary when entering a directory
-```
-
-Automatic virtualenv selection is off by default. When enabled, it sets `VIRTUAL_ENV` and adjusts `PATH` for the listed projects and their subdirectories. Activation scripts are never sourced. Capistrano and Bundler use file completion outside trusted directories. Commit subjects appear as literal text. The command guard asks for confirmation interactively, and `please` places the previous command in the input line for review. Set `ZSH_GLOBAL_ALIASES=1` to enable the optional single-letter pipeline aliases.
-
-The installer backs up changed Zsh modules and configuration files. Plugin releases live in `~/.zsh/zsh-pro-vendor/`. To reduce APT progress redraws when resizing a terminal, install with `--apt-quiet`. This setting applies to every APT user and subcommand. Upgrading preserves the existing setting. Use `--apt-default` to remove the project's unmodified configuration. The [Russian guide](README.txt) covers additional switches and modules.
-
-Tab completion on Ubuntu 26.04 amd64 uses the bundled native fzf-tab module when the running Zsh build matches. The installer copies the prebuilt module from the verified plugin archive. Other builds use the Zsh implementation. Run `zmodload -e aloxaf/fzftab && echo native` in the terminal to check which backend loaded. Use `ZSH_PRO_FZF_TAB_NATIVE=0 zsh` for a session with the Zsh backend.
+`--apt-quiet` changes APT output for **all users**. `--apt-default` removes the project's unchanged APT setting. `devsetup undo git` and `devsetup undo ssh` restore settings still managed by those commands.
 
 ## Run the tests
 
-From a checkout, run:
+- `bash tests/run.sh --check` runs quick checks on scripts, manifests, plugin archives and installer options.
+- `bash tests/run.sh` builds the DEB and tests installation without network access in an Ubuntu 26.04 amd64 container. It requires Linux, `dpkg-deb` and Docker. Docker may need the network to pull the image.
+- [GitHub Actions](.github/workflows/test.yml) also tests upgrading from v0.3.7 and rolling back, compares two package builds byte for byte, runs Lintian and checks the C module with Valgrind, ASan and UBSan. A weekly scan compares dependencies with the v0.3.6 baseline. High and Critical findings in the primary scan block publication. Linked NVD ratings appear separately.
+
+See the [component inventory](vendor/SOURCES.txt) and the [release files](https://github.com/pktvoid/zsh-pro/releases/tag/v0.4.0) for package versions, the SBOM, scan report, checksums and attestation.
+
+### Completion backends
+
+On Linux x86_64 the profile supplies fzf 0.76.0 built with golang.org/x/text v0.45.0 and the matching fzf-tmux. It prefers a system fzf at 0.76.1 or later. Check with `command -v fzf` and `fzf --version`. Other platforms need fzf 0.76.0 or later for the bundled key bindings.
+
+The native fzf-tab module loads when the Zsh ABI matches. Otherwise the profile uses the Zsh implementation. Check with `zmodload -e aloxaf/fzftab && echo native`. To try the Zsh backend for one session, run `ZSH_PRO_FZF_TAB_NATIVE=0 zsh`.
+
+To rebuild the module on Ubuntu 26.04 amd64, install `gcc libc6-dev libcap-dev libncurses-dev zsh zsh-dev`. The bundled build used GCC 15.2.0-16ubuntu1, binutils 2.46-3ubuntu2 and zsh-dev 5.9-8ubuntu3. From the checkout, run the following with the pinned upstream source path.
 
 ```bash
-bash tests/run.sh
+bash packaging/fzf-tab/build.sh dist/native
+zsh -f tests/fzf-tab-native.zsh dist/native
+bash packaging/bundle-fzf-tab.sh /path/to/fzf-tab dist/native
 ```
 
-The full suite requires Linux, `dpkg-deb` and Docker. It builds the release package, installs it in a disposable Ubuntu 26.04 amd64 container with networking disabled, checks repeat installation and rejection of a damaged archive, compares installed fonts, and exercises shell functions and interactive key bindings. Docker needs the Ubuntu image locally or an internet connection to pull it first.
+The bundler applies `packaging/fzf-tab/integration.patch`. Regenerate the archive after changes to either backend. `tests/deb-install.sh` exercises both implementations.
 
-For the quick checks alone, run `bash tests/run.sh --check`. The [GitHub Actions workflow](.github/workflows/test.yml) runs the full suite on pushes and pull requests.
+### Publishing a release
 
-To build the package locally, run `bash packaging/build-deb.sh`. The package and checksum appear in `dist/`. For a release, update `packaging/version` and push the matching `vX.Y.Z` tag. The workflow publishes the exact package that passed the tests. High and Critical scanner findings block the build. The native check compares the ABI and the shared object extracted from the tested package byte for byte with the Ubuntu build and runs Valgrind against the packaged module.
-
-To rebuild the accelerator on Ubuntu 26.04 amd64, install `gcc libc6-dev libcap-dev libncurses-dev zsh zsh-dev`. Build with `bash packaging/fzf-tab/build.sh dist/native`, then run `zsh -f tests/fzf-tab-native.zsh dist/native`. Repack the pinned upstream checkout with `bash packaging/bundle-fzf-tab.sh /path/to/fzf-tab dist/native`.
-
-The native module in this checkout was built with GCC 15.2.0-16ubuntu1, binutils 2.46-3ubuntu2 and zsh-dev 5.9-8ubuntu3 on Ubuntu 26.04 amd64. Keep the build tools aligned when regenerating it. The bundler applies packaging/fzf-tab/integration.patch to the pinned plugin. Regenerate the archive after changes to either backend. The menu regression test covers both backends and runs from tests/deb-install.sh.
+Update `packaging/version` and `packaging/changelog`. Build with `bash packaging/build-deb.sh` and update the release links and SHA-256 of `dist/install-release.sh` in both guides. After the checks pass, push the matching `vX.Y.Z` tag. The workflow verifies and publishes the tested package.
