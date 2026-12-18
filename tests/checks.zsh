@@ -235,8 +235,14 @@ TRACE
   sleep .2
   edge=$(tmux -L zsh-pro-margin display-message -p '#{cursor_x}')
   tmux -L zsh-pro-margin resize-window -x "$edge"
-  sleep .2
-  narrow=$(tmux -L zsh-pro-margin capture-pane -p)
+  # tmux initially wraps the old clock below the command. Do not send a
+  # second resize until ZLE has redrawn the input without that stale tail.
+  for pass in {1..50}; do
+    sleep .1
+    narrow=$(tmux -L zsh-pro-margin capture-pane -p)
+    [[ $narrow == *"/resize-result" ]] && grep -q "^180 -> $edge," "$T/resize.log" && break
+  done
+  [[ $narrow == *"/resize-result" ]] || bad "лишний вывод после команды на границе строки"
   tmux -L zsh-pro-margin resize-window -x 180
   # tmux may show the command and prompt while ZLE is still moving them.
   # Wait for the output and its spacer too. Keep the final checks independent.
@@ -244,9 +250,10 @@ TRACE
     sleep .1
     screen=$(tmux -L zsh-pro-margin capture-pane -p)
     prompts=$(prompt_count <<< "$screen")
-    [[ $screen == *$'\n30\n\n'* && $screen == *"/resize-result"* && $prompts == 1 ]] && break
+    [[ $screen == *$'\n30\n\n'* && $screen == *"/resize-result"* && $prompts == 1 ]] &&
+      grep -q "^$edge -> 180," "$T/resize.log" && break
   done
-  if [[ $prompts != 1 || $screen != *"/resize-result"* ||
+  if [[ $prompts != 1 || $screen != *"/resize-result"* || $narrow != *"/resize-result" ||
         $narrow != *$'\n30\n\n'* || $screen != *$'\n30\n\n'* ]]; then
     print -r -- "wrap width=$edge, polls=$pass"
     command cat "$T/resize.log"

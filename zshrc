@@ -925,6 +925,12 @@ if (( $+functions[prompt_starship_precmd] )) && [[ -o zle && -t 2 && -n ${termin
         if (( cells % COLUMNS == 0 )) && [[ $column == "$COLUMNS" ]]; then
           (( --delta ))
         fi
+        # When the input exactly fills the narrower row, tmux can wrap the
+        # old right prompt onto the next line. Clear that tail before moving
+        # up, or it can pull the cursor off the empty row on expansion.
+        if (( _zpro_at_end && delta > 0 && cells % COLUMNS == 0 )) && [[ $column == 0 ]]; then
+          print -rn -- "${terminfo[el]:-}" >&2
+        fi
         if (( cells % _zpro_width == 0 )) && [[ $column == 0 || $column == "$(( cells % COLUMNS ))" ]]; then
           (( ++delta ))
         elif (( (cells + 1) % COLUMNS == 0 )) && [[ $column == 0 ]]; then
