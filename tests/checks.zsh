@@ -238,15 +238,16 @@ TRACE
   sleep .2
   narrow=$(tmux -L zsh-pro-margin capture-pane -p)
   tmux -L zsh-pro-margin resize-window -x 180
-  # tmux reflows the input before ZLE restores the left prompt. Wait for
-  # both without accepting a duplicate prompt as a successful redraw.
+  # tmux may show the command and prompt while ZLE is still moving them.
+  # Wait for the output and its spacer too. Keep the final checks independent.
   for pass in {1..50}; do
     sleep .1
     screen=$(tmux -L zsh-pro-margin capture-pane -p)
     prompts=$(prompt_count <<< "$screen")
-    [[ $screen == *"/resize-result"* && $prompts != 0 ]] && break
+    [[ $screen == *$'\n30\n\n'* && $screen == *"/resize-result"* && $prompts == 1 ]] && break
   done
-  if [[ $prompts != 1 || $screen != *"/resize-result"* || $narrow != *$'\n30\n\n'* ]]; then
+  if [[ $prompts != 1 || $screen != *"/resize-result"* ||
+        $narrow != *$'\n30\n\n'* || $screen != *$'\n30\n\n'* ]]; then
     print -r -- "wrap width=$edge, polls=$pass"
     command cat "$T/resize.log"
     print -r -- "$narrow"
