@@ -8,4 +8,8 @@ sed -e "s/^mode=install$/mode=$mode/" -e "s/^version=@RELEASE_TAG@$/version=v$(c
     -e '/^source .*presets\.sh"$/ {
       r presets.sh
       d
+    }' \
+    -e '/^source .*setup\.sh"$/ {
+      r setup.sh
+      d
     }' packaging/install-release.sh

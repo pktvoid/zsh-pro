@@ -18,7 +18,7 @@ case "${1:-}" in
   *) echo "Usage: bash tests/run.sh [--check|--offline]" >&2; exit 2 ;;
 esac
 
-for script in install.sh presets.sh profile.sh packaging/*.sh packaging/fzf-tab/build.sh tests/*.sh; do bash -n "$script"; done
+for script in install.sh presets.sh setup.sh profile.sh packaging/*.sh packaging/fzf-tab/build.sh tests/*.sh; do bash -n "$script"; done
 if command -v sha256sum >/dev/null; then
   bash packaging/source-manifest.sh | diff -u SOURCE.sha256 -
 fi

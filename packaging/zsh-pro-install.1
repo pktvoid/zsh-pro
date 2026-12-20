@@ -10,6 +10,15 @@ On Ubuntu 26.04 amd64 the installer can use the bundled APT repository.
 It verifies a staged shell profile before activating it.
 .SH OPTIONS
 .TP
+.B \-\-interactive
+Open the bilingual menu to choose a preset, shell preferences and terminal
+options. This is the default in a terminal without arguments.
+Use arrows to navigate, s to install and q to cancel.
+.TP
+.B \-\-non\-interactive
+Skip the menu and the optional root profile question.
+Other options also skip the menu unless \-\-interactive is supplied.
+.TP
 .B \-\-preset=minimal|developer|devops|server|full
 Choose the offline package list. A new installation defaults to full.
 Minimal and server skip font and terminal changes.

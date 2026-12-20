@@ -1,3 +1,11 @@
+zsh-pro (0.5.1) resolute; urgency=medium
+
+  * Offer a bilingual setup menu before installation, with preset selection,
+    terminal options and preferences shared with zconfig.
+  * Keep empty Enter presses in ZLE to avoid extra blank lines during bursts.
+
+ -- pktvoid <pktvoid@users.noreply.github.com>  Sun, 20 Dec 2026 17:45:00 +0300
+
 zsh-pro (0.5.0) resolute; urgency=medium
 
   * Add Minimal, Developer, DevOps, Server and Full installation presets.

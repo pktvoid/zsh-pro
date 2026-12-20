@@ -175,4 +175,4 @@ jobs:
           echo '3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270  gh-verifier.tar.gz' | sha256sum -c -
           gh release create "$GITHUB_REF_NAME" zsh-pro_amd64.deb zsh-pro_amd64.deb.sha256 provenance.jsonl components.cdx.json vulnerability-report.json lintian.txt performance.txt install-release.sh gh-verifier.tar.gz \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "zsh-pro $GITHUB_REF_NAME" \
-            --notes "Verified offline bundle for Ubuntu 26.04 amd64. Choose Minimal, Developer, DevOps, Server or Full with --preset. Includes cached completion startup, deferred commands and a performance report covering 100,000 candidates. Run zupdate from v0.4.0 or use the verified installer in the README."
+            --notes "Ubuntu 26.04 amd64. Fixes extra blank lines on rapid Enter presses. Choose language, preset and shell preferences in the new setup menu. Run zupdate from v0.4.0 or later, then zsh-pro-install --interactive to revisit setup."

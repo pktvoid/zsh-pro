@@ -22,6 +22,8 @@ for arg in --preset= --preset=unknown --preset=../server; do
   if bash "$tmp/standalone" "$arg" --dry-run 2>/dev/null; then exit 1; fi
 done
 if bash "$tmp/standalone" --preset=server --preset=full 2>/dev/null; then exit 1; fi
+if bash "$tmp/standalone" --interactive </dev/null 2>/dev/null; then exit 1; fi
+if bash install.sh '--preferences=nord,off,1,1,0,9' --dry-run 2>/dev/null; then exit 1; fi
 test ! -e "$LOG"
 
 source profile.sh

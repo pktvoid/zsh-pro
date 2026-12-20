@@ -255,10 +255,15 @@ profile_action() (
   fi
   recover
   stage=""
-  if [[ -n $requested_lang ]]; then
+  if [[ -n $requested_lang || -n $setup_preferences ]]; then
     pending=$(mktemp "$base/.language.XXXXXXXX")
     printf '%s\n' "$lang" > "$pending"
-    if [[ -f $base/language && ! -L $base/language && -O $base/language ]]; then
+    if [[ -n $setup_preferences ]]; then
+      local theme welcome suggestions guard history margin
+      IFS=, read -r theme welcome suggestions guard history margin <<< "$setup_preferences"
+      printf '%s\n' "theme=$theme" "welcome=$welcome" "suggestions=$suggestions" \
+        "guard=$guard" "history=$history" "margin=$margin" >> "$pending"
+    elif [[ -f $base/language && ! -L $base/language && -O $base/language ]]; then
       tail -n +2 "$base/language" >> "$pending"
     fi
     replace_path "$pending" "$base/language"

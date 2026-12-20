@@ -73,3 +73,30 @@ sudo dpkg -i zsh-pro_amd64.deb
 zsh-pro-install --no-root --no-chsh --no-appearance
 EXPECTED
 echo 'PASS: offline, check, rollback, version guards and verification before sudo'
+
+# Exercise the generated installer before Zsh is needed. No real network or sudo.
+: > "$LOG"
+tm() { tmux -L release-setup "$@"; }
+trap 'tm kill-server 2>/dev/null || true; rm -rf -- "$tmp"' EXIT
+tm -f /dev/null new-session -d -x 80 -y 22 'exec bash --norc'
+tm send-keys -l 'bash /src/dist/install-release.sh --interactive --no-chsh'
+tm send-keys Enter
+for n in {1..100}; do
+  [[ $(tm capture-pane -p) != *'Preset                Server'* ]] || break
+  sleep .1
+done
+[[ $(tm capture-pane -p) == *'Preset                Server'* ]]
+test ! -s "$LOG"
+tm send-keys Right Down Right Down Right s
+for n in {1..100}; do
+  if grep -q '^zsh-pro-install ' "$LOG"; then break; fi
+  sleep .1
+done
+diff -u - "$LOG" <<'EXPECTED'
+download
+download
+verify
+sudo dpkg -i zsh-pro_amd64.deb
+zsh-pro-install --no-root --lang=ru --preset=full --preferences=amber,once,1,1,1,2 --no-chsh
+EXPECTED
+echo 'PASS: release setup precedes download and forwards the selected preferences once'

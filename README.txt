@@ -1,4 +1,4 @@
-zsh-pro 0.5.0
+zsh-pro 0.5.1
 =============
 
 Профиль Zsh для Ubuntu 26.04 LTS на amd64, в том числе для WSL. В комплект
@@ -6,7 +6,7 @@ zsh-pro 0.5.0
 Клавиша Tab открывает автодополнение, Alt+R ищет команды в текущем проекте,
 а F1 открывает палитру команд.
 
-Релиз и файлы    https://github.com/pktvoid/zsh-pro/releases/tag/v0.5.0
+Релиз и файлы    https://github.com/pktvoid/zsh-pro/releases/tag/v0.5.1
 План выпусков    https://github.com/pktvoid/zsh-pro/blob/main/ROADMAP.md
 English guide    https://github.com/pktvoid/zsh-pro/blob/main/README.md
 
@@ -19,7 +19,7 @@ English guide    https://github.com/pktvoid/zsh-pro/blob/main/README.md
 доступ к интернету, wget и sudo. Если установлен DEB v0.4.0 или новее, переходи
 к разделу 2.
 
-    (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.5.0/install-release.sh && echo '088355c63c8b0e5f17f7bdc9fe9dd5cd9b20c693e8949afcc2b3dbad7b7bb2ef  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
+    (d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.5.1/install-release.sh && echo '0aae65a8962d2039df6c7716d42e752dcb031ce4bd0bbb038bb9e09e7f998fd0  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 
 Команда сверяет SHA-256 установщика. До вызова sudo установщик проверяет
 аттестацию GitHub, репозиторий, сценарий сборки, тег, имя, версию и архитектуру
@@ -28,6 +28,20 @@ English guide    https://github.com/pktvoid/zsh-pro/blob/main/README.md
 
 Установщик настраивает текущую учётную запись и пытается назначить Zsh
 оболочкой входа. После успешной установки команда открывает Zsh.
+
+В терминале без параметров откроется меню установки. Выбери язык, профиль,
+тему, приветствие, автоподсказки, защиту команд, историю проекта и отступ.
+Можно оставить прежнюю оболочку входа и пропустить настройку оформления.
+Стрелки ↑ ↓ перемещают курсор, ← → или Enter меняют значение. Нажми s
+или выбери «Установить». Выход через q или Esc отменяет установку до
+загрузки DEB. Отключение защиты команд нужно подтвердить отдельно.
+
+Чтобы открыть меню повторно, выполни zsh-pro-install --interactive.
+Меню подставит сохранённый профиль и настройки zconfig. Для изменения
+только настроек оболочки используй zconfig. Команда zupdate, установка
+без терминала и запуск с параметрами пропускают меню. Для скриптов есть
+--non-interactive. Параметр --interactive открывает меню с заданными
+значениями, например zsh-pro-install --interactive --lang=en --no-chsh.
 
 По умолчанию интерфейс русский. Чтобы сразу выбрать английский, замени
 bash install-release.sh в команде выше на bash install-release.sh --lang=en.
@@ -217,7 +231,7 @@ Tab, Ctrl+T и fe пропускают предпросмотр символьн
 
     gh attestation trusted-root > trusted-root.jsonl
 
-Передай trusted-root.jsonl по доверенному каналу. Скачай из выпуска v0.5.0
+Передай trusted-root.jsonl по доверенному каналу. Скачай из выпуска v0.5.1
 файлы zsh-pro_amd64.deb и provenance.jsonl. Сложи все три файла в один
 каталог на автономном компьютере. Если установленный GitHub CLI поддерживает
 перечисленные параметры, выполни весь блок из этого каталога.
@@ -225,7 +239,7 @@ Tab, Ctrl+T и fe пропускают предпросмотр символьн
     gh attestation verify zsh-pro_amd64.deb \
       --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl \
       --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml \
-      --source-ref refs/tags/v0.5.0 --deny-self-hosted-runners &&
+      --source-ref refs/tags/v0.5.1 --deny-self-hosted-runners &&
     sudo dpkg -i ./zsh-pro_amd64.deb &&
     zsh-pro-install --no-root && exec zsh
 

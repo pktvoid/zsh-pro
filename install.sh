@@ -37,11 +37,17 @@ APT_QUIET=keep
 CHANGE_SHELL=yes
 APPEARANCE=yes
 ACTION=install
+setup_preferences=
 PROFILE_ONLY=no
 SYSTEM_ONLY=no
 for a in "$@"; do
   case $a in
-    --lang=en|--lang=ru|--preset=*) ;;
+    --lang=en|--lang=ru|--preset=*|--interactive) ;;
+    --non-interactive) [[ $WITH_ROOT != ask ]] || WITH_ROOT=no ;;
+    --preferences=*)
+      setup_preferences=${a#*=}
+      [[ $setup_preferences =~ ^(nord|amber),(once|always|off),[01],[01],[01],[0-5]$ ]] ||
+        die "Неверные настройки" "Invalid preferences" ;;
     --no-chsh) CHANGE_SHELL=no ;;
     --no-appearance) APPEARANCE=no ;;
     --profile-only) PROFILE_ONLY=yes ;;
@@ -51,7 +57,7 @@ for a in "$@"; do
     --apt-default) APT_QUIET=no ;;
     --root) WITH_ROOT=yes ;;
     --no-root) WITH_ROOT=no ;;
-    -h|--help) message "Использование: bash install.sh [--preset=minimal|developer|devops|server|full] [--lang=ru|en] [--root|--no-root] [--apt-quiet|--apt-default] [--no-chsh] [--no-appearance] [--profile-only] [--dry-run|--rollback|--uninstall|--prune]" "Usage: bash install.sh [--preset=minimal|developer|devops|server|full] [--lang=ru|en] [--root|--no-root] [--apt-quiet|--apt-default] [--no-chsh] [--no-appearance] [--profile-only] [--dry-run|--rollback|--uninstall|--prune]"; exit 0 ;;
+    -h|--help) message "Использование: bash install.sh [--interactive|--non-interactive] [--preset=minimal|developer|devops|server|full] [--lang=ru|en] [--root|--no-root] [--apt-quiet|--apt-default] [--no-chsh] [--no-appearance] [--profile-only] [--dry-run|--rollback|--uninstall|--prune]" "Usage: bash install.sh [--interactive|--non-interactive] [--preset=minimal|developer|devops|server|full] [--lang=ru|en] [--root|--no-root] [--apt-quiet|--apt-default] [--no-chsh] [--no-appearance] [--profile-only] [--dry-run|--rollback|--uninstall|--prune]"; exit 0 ;;
     *) die "Неизвестный параметр: $a" "Unknown option: $a" ;;
   esac
 done
@@ -121,21 +127,28 @@ if [[ -f $HERE/PAYLOAD.sha256 ]]; then
     diff -q <(LC_ALL=C find . -type f ! -name PAYLOAD.sha256 | LC_ALL=C sort) <(cut -c67- PAYLOAD.sha256 | LC_ALL=C sort) >/dev/null) || die "Повреждён манифест поставки" "Package manifest verification failed"
 else
   (cd "$HERE" && "${checksum[@]}" -c SOURCE.sha256 >/dev/null &&
-    diff -q <(printf '%s\n' apt/90zsh-pro-output fonts/install-windows.ps1 fonts/JetBrainsMono/SHA256SUMS install.sh presets.sh profile.sh profile-entry.zsh pro/*.zsh pro/helpers/*.zsh ptyxis/zsh-pro-vs-dark.palette starship.toml tmux.conf vendor/plugins/SHA256SUMS vendor/ubuntu-26.04-amd64/SHA256SUMS zshrc | LC_ALL=C sort) <(cut -c67- SOURCE.sha256 | LC_ALL=C sort) >/dev/null) || die "Повреждён манифест исходного дерева" "Source manifest verification failed"
+    diff -q <(printf '%s\n' apt/90zsh-pro-output fonts/install-windows.ps1 fonts/JetBrainsMono/SHA256SUMS install.sh presets.sh setup.sh profile.sh profile-entry.zsh pro/*.zsh pro/helpers/*.zsh ptyxis/zsh-pro-vs-dark.palette starship.toml tmux.conf vendor/plugins/SHA256SUMS vendor/ubuntu-26.04-amd64/SHA256SUMS zshrc | LC_ALL=C sort) <(cut -c67- SOURCE.sha256 | LC_ALL=C sort) >/dev/null) || die "Повреждён манифест исходного дерева" "Source manifest verification failed"
 fi
 for f in profile.sh zshrc starship.toml tmux.conf pro/helpers/preview.zsh pro/{00-core,05-doctor,06-config,10-guard,20-history,30-dirs,40-sys,45-welcome,50-work,60-clip,90-palette}.zsh fonts/install-windows.ps1 apt/90zsh-pro-output ptyxis/zsh-pro-vs-dark.palette; do
   [[ -s "$HERE/$f" ]] || die "В репозитории отсутствует $f" "Missing repository file: $f"
 done
 
 source "$HERE/profile.sh"
+if [[ $ACTION == install ]]; then
+  source "$HERE/presets.sh"
+  select_preset "$@" || die "Неверный вариант --preset" "Invalid --preset"
+  if [[ $SYSTEM_ONLY == no ]]; then
+    source "$HERE/setup.sh"
+    prepare_setup "$@"
+    if [[ -n $setup_preferences && $WITH_ROOT == ask ]]; then WITH_ROOT=no; fi
+  fi
+fi
 if [[ $SYSTEM_ONLY == no ]] && command -v flock >/dev/null; then
   (umask 077; mkdir -p "$HOME/.zsh/zsh-pro-vendor")
   exec 8>"$HOME/.zsh/zsh-pro-vendor/install.lock"
   flock -w 60 8 || die "Другая установка ещё работает" "Another installation is still running"
 fi
 if [[ $ACTION != install ]]; then profile_action; [[ $ACTION != uninstall ]] || restore_settings; exit 0; fi
-source "$HERE/presets.sh"
-select_preset "$@" || die "Укажите один вариант --preset=minimal|developer|devops|server|full" "Choose one --preset=minimal|developer|devops|server|full"
 if [[ $SYSTEM_ONLY == no ]]; then
   show_preset
   if [[ $PROFILE_ONLY == yes ]]; then message "Установка пакетов пропущена" "Skipping system package installation"; fi

@@ -879,6 +879,20 @@ _zpro_prompt_margin() {
 }
 zmodload zsh/terminfo 2>/dev/null && precmd_functions+=(_zpro_prompt_margin)
 
+# Leaving ZLE between empty lines briefly turns tty echo back on. A second
+# Return during Starship startup would then insert a newline of its own.
+# Finish the visible line and redraw the same prompt inside the editor.
+_zpro_empty_prompt() {
+  [[ -t 2 && $TERM != dumb && $LINES -gt 2 && -n ${terminfo[cuu1]:-} &&
+     -z $PREDISPLAY && -z $POSTDISPLAY && -o transientrprompt ]] || return 1
+  (( $+functions[prompt_starship_precmd] )) || return 1
+  zle -I || return 1
+  print >&2
+  _zpro_reserve_rows >&2
+  zle -R
+  return 0
+}
+
 # VTE and tmux rewrap the text before ZLE moves up by the old row count.
 # Compensate during prompt expansion, before ZLE can overwrite previous output.
 if (( $+functions[prompt_starship_precmd] )) && [[ -o zle && -t 2 && -n ${terminfo[cuu1]:-} &&

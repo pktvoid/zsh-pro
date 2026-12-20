@@ -252,6 +252,9 @@ _guard_accept_line() {
     fi
   fi
   _GUARD_ARMED=""
+  if [[ -z $BUFFER && -z $PREBUFFER && $CONTEXT == start ]] && (( $+functions[_zpro_empty_prompt] )); then
+    _zpro_empty_prompt && return 0
+  fi
   zle _guard_orig_accept_line
 }
 zle -N accept-line _guard_accept_line

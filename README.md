@@ -1,7 +1,7 @@
 # zsh-pro
 
 [![Tests](https://github.com/pktvoid/zsh-pro/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/pktvoid/zsh-pro/actions/workflows/test.yml)
-[Русская инструкция](README.txt) · [Release v0.5.0](https://github.com/pktvoid/zsh-pro/releases/tag/v0.5.0) · [Roadmap](https://github.com/pktvoid/zsh-pro/blob/main/ROADMAP.md)
+[Русская инструкция](README.txt) · [Release v0.5.1](https://github.com/pktvoid/zsh-pro/releases/tag/v0.5.1) · [Roadmap](https://github.com/pktvoid/zsh-pro/blob/main/ROADMAP.md)
 
 A Zsh profile for Ubuntu 26.04 LTS on amd64, including WSL. Search the current project's history with **Alt+R**, find commands with **F1**, and use **Tab** to preview completions. The Debian package includes Zsh, Starship, fzf, tmux, six plugins and JetBrainsMono Nerd Font Mono.
 
@@ -14,10 +14,14 @@ A Zsh profile for Ubuntu 26.04 LTS on amd64, including WSL. Search the current p
 **First install or upgrading from v0.3.7 or earlier?** Paste the entire line into Bash as your regular user on Ubuntu 26.04 amd64. You need internet access, `wget` and `sudo`. If v0.4.0 or later is installed, use [`zupdate`](#updates-and-settings).
 
 ```bash
-(d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.5.0/install-release.sh && echo '088355c63c8b0e5f17f7bdc9fe9dd5cd9b20c693e8949afcc2b3dbad7b7bb2ef  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
+(d=$(mktemp -d) && cd "$d" && wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.5.1/install-release.sh && echo '0aae65a8962d2039df6c7716d42e752dcb031ce4bd0bbb038bb9e09e7f998fd0  install-release.sh' | sha256sum -c - && bash install-release.sh) && exec zsh
 ```
 
 The command checks the installer’s SHA-256. The installer verifies the package’s GitHub attestation, repository, workflow, tag, package name, version and architecture before invoking `sudo`. APT installs dependencies from a temporary local repository and may upgrade existing packages. The installer configures your account, attempts to set Zsh as your login shell and starts Zsh on success.
+
+**Interactive setup** opens in a terminal when you run the installer without arguments. Choose your language and preset, then adjust the theme, welcome screen, suggestions, command guard, project history and bottom margin. You can keep your login shell and skip terminal styling. Move with **↑ ↓**, change values with **← →** or **Enter**, then press **s** or select **Install**. Disabling the command guard requires confirmation. **q** or **Esc** cancels before the DEB download.
+
+Reopen the menu with `zsh-pro-install --interactive` to start from your current preset and saved preferences. Use `zconfig` to change preferences alone. Updates, non-terminal runs and commands with options skip the menu by default. Use `--non-interactive` for scripts or `--interactive --lang=en --no-chsh` for an English menu with login shell changes disabled.
 
 Russian is the default language. To start in English, replace `bash install-release.sh` in the line above with `bash install-release.sh --lang=en`. For a server, use `bash install-release.sh --preset=server --no-chsh` to skip fonts and terminal styling and keep your login shell.
 
@@ -129,21 +133,21 @@ Automatic virtual environments are off by default. When enabled in trusted proje
 ## Offline installation and updates
 
 1. On a trusted connected machine, run `gh attestation trusted-root > trusted-root.jsonl`. Transfer this file through a trusted channel.
-2. Copy [zsh-pro_amd64.deb](https://github.com/pktvoid/zsh-pro/releases/download/v0.5.0/zsh-pro_amd64.deb) and [provenance.jsonl](https://github.com/pktvoid/zsh-pro/releases/download/v0.5.0/provenance.jsonl) from the same release to the offline Ubuntu machine.
+2. Copy [zsh-pro_amd64.deb](https://github.com/pktvoid/zsh-pro/releases/download/v0.5.1/zsh-pro_amd64.deb) and [provenance.jsonl](https://github.com/pktvoid/zsh-pro/releases/download/v0.5.1/provenance.jsonl) from the same release to the offline Ubuntu machine.
 3. Put all three files in one directory. With a GitHub CLI that supports the flags below, run the entire block there.
 
 ```bash
 gh attestation verify zsh-pro_amd64.deb \
   --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl \
   --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml \
-  --source-ref refs/tags/v0.5.0 --deny-self-hosted-runners &&
+  --source-ref refs/tags/v0.5.1 --deny-self-hosted-runners &&
 sudo dpkg -i ./zsh-pro_amd64.deb &&
 zsh-pro-install --no-root && exec zsh
 ```
 
 ## Install from source
 
-From the root of a trusted checkout or the [v0.5.0 source archive](https://github.com/pktvoid/zsh-pro/archive/refs/tags/v0.5.0.zip), build and install on Ubuntu 26.04 amd64 as your regular user.
+From the root of a trusted checkout or the [v0.5.1 source archive](https://github.com/pktvoid/zsh-pro/archive/refs/tags/v0.5.1.zip), build and install on Ubuntu 26.04 amd64 as your regular user.
 
 ```bash
 bash tests/run.sh --check &&
@@ -163,7 +167,7 @@ bash install.sh --no-root --profile-only && exec zsh
 
 | Situation | What to do |
 | --- | --- |
-| `zupdate` is missing | Install the v0.5.0 DEB using the command above. A source-only profile does not install `/usr/bin/zupdate`. |
+| `zupdate` is missing | Install the v0.5.1 DEB using the command above. A source-only profile does not install `/usr/bin/zupdate`. |
 | The DEB installed but profile setup was interrupted | Run `zsh-pro-install --no-root --no-appearance --no-chsh`, then `exec zsh`. |
 | The shell fails to start | Run `zsh -f` to bypass startup files. If a previous profile exists, run `zsh-pro-install --rollback` and reopen Zsh. |
 | Icons show as squares | Select JetBrainsMono Nerd Font Mono in the terminal profile and restart the terminal application. |
@@ -186,7 +190,7 @@ The installer backs up replaced files beside the originals with a `.bak-XXXXXXXX
 - `bash tests/run.sh` builds the DEB and tests installation without network access in an Ubuntu 26.04 amd64 container. It requires Linux, `dpkg-deb` and Docker. Docker may need the network to pull the image.
 - [GitHub Actions](.github/workflows/test.yml) also tests all five presets, upgrading from v0.4.0 and rolling back, compares two package builds byte for byte, runs Lintian and checks the C module with Valgrind, ASan and UBSan. A weekly scan compares dependencies with the v0.3.6 baseline. High and Critical findings in the primary scan block publication. Linked NVD ratings appear separately.
 
-See the [component inventory](vendor/SOURCES.txt) and the [release files](https://github.com/pktvoid/zsh-pro/releases/tag/v0.5.0) for package versions, the SBOM, scan report, checksums and attestation.
+See the [component inventory](vendor/SOURCES.txt) and the [release files](https://github.com/pktvoid/zsh-pro/releases/tag/v0.5.1) for package versions, the SBOM, scan report, checksums and attestation.
 
 ### Startup performance
 

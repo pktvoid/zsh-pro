@@ -65,7 +65,7 @@ if grep -Fq "can't change option: zle" "$HOME/shell-startup.log"; then exit 1; f
 # A private checkout can stage new generations as this user.
 src="$HOME/checkout"
 mkdir "$src"
-cp -R /usr/share/zsh-pro/{apt,pro,ptyxis,fonts,install.sh,presets.sh,profile.sh,profile-entry.zsh,zshrc,starship.toml,tmux.conf} "$src/"
+cp -R /usr/share/zsh-pro/{apt,pro,ptyxis,fonts,install.sh,presets.sh,setup.sh,profile.sh,profile-entry.zsh,zshrc,starship.toml,tmux.conf} "$src/"
 mkdir -p "$src/vendor/ubuntu-26.04-amd64" "$src/packaging"
 cp /src/packaging/source-manifest.sh "$src/packaging/"
 cp /src/vendor/ubuntu-26.04-amd64/SHA256SUMS "$src/vendor/ubuntu-26.04-amd64/"
