@@ -753,6 +753,8 @@ ${b}SSH${r}       sshf pick host · sshm host remote tmux · devsetup ssh
 ${b}Git${r}       gstandup recent work · gteam stats · gfix fixup commit · devsetup git
 ${b}Work${r}      note "…" / notes · remind 10m "…" · notifications for commands over 30 s
 ${b}Clipboard${r} cmd | clip (also over SSH) · copypath · copylast · Ctrl+X Y copy line
+${b}Menus${r}     zproject · zgit · zports · zdocker · zlogs · zssh
+${b}Settings${r}  ztheme [nord|amber] · zbackup [new-file]
 ${b}Speed${r}     zshtime · zshprof
 ${b}Language${r}  zlang en / zlang ru · restart with exec zsh
 ${c}zconfig${r}   Edit settings · zupdate --check · zupdate · zupdate --rollback
@@ -802,6 +804,8 @@ ${b}Работа${r}   ${c}note "…"${r}/${c}notes${r} заметки · ${c}re
 ${b}Буфер${r}    ${c}cmd | clip${r} (и по SSH) · ${c}copypath${r} · ${c}copylast${r} · ${c}Ctrl+X Y${r} копировать строку
 ${b}Скорость${r} ${c}zshtime${r} · ${c}zshprof${r}
 ${b}Язык${r}     zlang ru / zlang en · перезапуск через exec zsh
+${b}Меню${r}      zproject · zgit · zports · zdocker · zlogs · zssh
+${b}Профиль${r}   ztheme [nord|amber] · zbackup [новый-файл]
 ${c}zconfig${r}   Настройки · zupdate --check · zupdate · zupdate --rollback
 ${b}Глобальные алиасы (ZSH_GLOBAL_ALIASES=1)${r}: ps aux ${c}G${r} nginx  |  cmd ${c}L${r}  |  cmd ${c}W${r}  |  curl url ${c}J${r}
 EOF

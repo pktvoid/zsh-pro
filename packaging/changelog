@@ -1,3 +1,12 @@
+zsh-pro (0.6.0) resolute; urgency=medium
+
+  * Add on-demand menus for projects, Git, listeners, Docker, journals and SSH.
+  * Export only the preset and validated preferences to a new private file.
+  * Switch themes through the existing zconfig settings store.
+  * Include English and Russian guides and test upgrades from 0.5.1.
+
+ -- pktvoid <pktvoid@users.noreply.github.com>  Sun, 20 Dec 2026 18:15:00 +0300
+
 zsh-pro (0.5.1) resolute; urgency=medium
 
   * Offer a bilingual setup menu before installation, with preset selection,

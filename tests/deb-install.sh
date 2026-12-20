@@ -68,6 +68,9 @@ grep -Fxq "'Monospace 12'" /tmp/ptyxis-test/font-name
 runuser -u qa-profile -- env TERM=xterm-256color bash /src/tests/history-sessions.sh
 runuser -u qa-profile -- env TERM=xterm-256color zsh -i /src/tests/doctor-preview.zsh
 runuser -u qa-profile -- bash /src/tests/update.sh
+useradd -m qa-tools
+runuser -u qa-tools -- zsh-pro-install --no-root --no-appearance --profile-only --no-chsh
+runuser -u qa-tools -- env ZSH_NO_WELCOME=1 TERM=xterm-256color zsh -i /src/tests/tools.zsh
 useradd -m qa-setup
 runuser -u qa-setup -- env TERM=xterm-256color bash /src/tests/setup.sh
 runuser -u qa-setup -- env TERM=xterm-256color bash /src/tests/rapid-enter.sh

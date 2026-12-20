@@ -28,6 +28,21 @@ if bash install.sh --unknown-option >/dev/null 2>&1; then
   echo "Installer accepted an unknown option" >&2; exit 1
 fi
 if command -v sha256sum >/dev/null; then hash=(sha256sum); else hash=(shasum -a 256); fi
+# Validate the actual copyable snippets, including the plain text fallback.
+tag="v$(cat packaging/version)"
+checksum=$(bash packaging/render-installer.sh | "${hash[@]}" | cut -d' ' -f1)
+install_blocks() {
+  sed -n '/^($/,/^) && exec zsh$/p; /^gh attestation verify /,/^zsh-pro-install --interactive --no-root && exec zsh$/p' "$1"
+}
+for guide in README.md README.ru.md README.txt; do
+  blocks=$(install_blocks "$guide")
+  bash -n <<< "$blocks"
+  grep -Fq "releases/download/$tag/install-release.sh" <<< "$blocks"
+  grep -Fq "$checksum  install-release.sh" <<< "$blocks"
+  grep -Fq -- "--source-ref refs/tags/$tag" <<< "$blocks"
+  diff -u <(install_blocks README.md) <(printf '%s\n' "$blocks")
+done
+echo 'OK  installation snippets and checksums in all three guides'
 for bundle in vendor/plugins vendor/ubuntu-26.04-amd64 fonts/JetBrainsMono; do
   (cd "$bundle" && "${hash[@]}" -c SHA256SUMS >/dev/null)
   printf 'OK  %s\n' "$bundle"

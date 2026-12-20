@@ -12,8 +12,10 @@ trap 'rm -rf -- "$stage"' EXIT
 install -d "$stage/DEBIAN" "$stage/usr/bin" "$stage/usr/share/zsh-pro"
 cp -R apt fonts pro ptyxis vendor install.sh presets.sh setup.sh profile.sh profile-entry.zsh zshrc tmux.conf starship.toml "$stage/usr/share/zsh-pro/"
 install -Dm644 README.md "$stage/usr/share/doc/zsh-pro/README.md"
+install -m644 README.ru.md "$stage/usr/share/doc/zsh-pro/README.ru.md"
 install -m644 README.txt "$stage/usr/share/doc/zsh-pro/README.ru.txt"
 install -d "$stage/usr/share/doc/zsh-pro/docs"
+install -m644 docs/maintainers.md "$stage/usr/share/doc/zsh-pro/docs/"
 cp -R docs/images docs/performance-*.md "$stage/usr/share/doc/zsh-pro/docs/"
 cat > "$stage/usr/bin/zsh-pro-install" <<'WRAPPER'
 #!/bin/sh

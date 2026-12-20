@@ -23,12 +23,12 @@ jobs:
         run: mkdir -p dist && bash packaging/inventory.sh > dist/components.cdx.json
       - run: bash tests/run.sh --check && bash packaging/build-deb.sh
         if: github.event_name != 'schedule'
-      - name: Upgrade from the published v0.4.0 package and roll back offline
+      - name: Upgrade from the published v0.5.1 package and roll back offline
         if: github.event_name != 'schedule'
         run: |
           previous="$RUNNER_TEMP/previous.deb"
-          curl -q --retry 3 -fsSL -o "$previous" https://github.com/pktvoid/zsh-pro/releases/download/v0.4.0/zsh-pro_amd64.deb
-          echo "f3206df7fe06d431595aecffe957525505cb01a20890dc40502f21dec81a0cf7  $previous" | sha256sum -c -
+          curl -q --retry 3 -fsSL -o "$previous" https://github.com/pktvoid/zsh-pro/releases/download/v0.5.1/zsh-pro_amd64.deb
+          echo "a1b9a86d60c6bf1bfa55c326eb53f68ba5c33f8d9a84de53a85ed241c6081a4f  $previous" | sha256sum -c -
           docker run --rm --platform linux/amd64 --network none \
             --mount "type=bind,src=$PWD,dst=/src,readonly" \
             --mount "type=bind,src=$previous,dst=/previous.deb,readonly" \
@@ -134,8 +134,9 @@ jobs:
           tag="v$(dpkg-deb -f dist/zsh-pro_amd64.deb Version)"
           grep -Fxq "version=$tag" dist/install-release.sh
           checksum=$(sha256sum dist/install-release.sh | cut -d' ' -f1)
-          for doc in README.md README.txt; do
-            grep -F "releases/download/$tag/install-release.sh" "$doc" | grep -Fq "$checksum  install-release.sh"
+          for doc in README.md README.ru.md README.txt; do
+            grep -Fq "releases/download/$tag/install-release.sh" "$doc"
+            grep -Fq "$checksum  install-release.sh" "$doc"
           done
       - name: Save tested release files
         if: startsWith(github.ref, 'refs/tags/v')
@@ -175,4 +176,4 @@ jobs:
           echo '3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270  gh-verifier.tar.gz' | sha256sum -c -
           gh release create "$GITHUB_REF_NAME" zsh-pro_amd64.deb zsh-pro_amd64.deb.sha256 provenance.jsonl components.cdx.json vulnerability-report.json lintian.txt performance.txt install-release.sh gh-verifier.tar.gz \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "zsh-pro $GITHUB_REF_NAME" \
-            --notes "Ubuntu 26.04 amd64. Fixes extra blank lines on rapid Enter presses. Choose language, preset and shell preferences in the new setup menu. Run zupdate from v0.4.0 or later, then zsh-pro-install --interactive to revisit setup."
+            --notes "New project, Git, local port, Docker, log and SSH menus, theme switching and private preferences export. Run zupdate and restart Zsh, then press F1 to explore the commands."
