@@ -102,7 +102,8 @@ sysbrief() {
   fi
   [[ -e /var/run/reboot-required ]] && warns+=("$reboot_warn")
   if [[ -r /var/lib/update-notifier/updates-available ]]; then
-    u2=$(awk 'NF{print $1; exit}' /var/lib/update-notifier/updates-available 2>/dev/null)
+    # На LTS файл начинается со строк об ESM, число стоит в начале одной из следующих
+    u2=$(awk '$1 ~ /^[0-9]+$/ {print $1; exit}' /var/lib/update-notifier/updates-available 2>/dev/null)
     [[ $u2 == <-> ]] && (( u2 > 0 )) && warns+=("$updates: $u2")
   fi
   ws=$(who 2>/dev/null | wc -l)

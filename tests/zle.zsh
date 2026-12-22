@@ -54,9 +54,11 @@ print -r -- release.test > "$HOME/.zsh/zsh-pro-vendor/active"
 for archive in "$SRC"/vendor/plugins/*.tar.gz; do tar -xzf "$archive" -C "$HOME/.zsh/zsh-pro-vendor/release.test" || exit 1; done
 cp "$SRC/zshrc" "$HOME/profile.zsh" || exit 1
 printf '#!/bin/sh\nexit 1\n' > "$HOME/bin/git"
-chmod 700 "$HOME/bin/git"
+printf '#!/bin/sh\ncat > "$HOME/copied.new" && mv "$HOME/copied.new" "$HOME/copied"\n' > "$HOME/bin/wl-copy"
+chmod 700 "$HOME/bin/git" "$HOME/bin/wl-copy"
 cat > "$TMPD/.zshrc" <<'FIXTURES'
 source "$HOME/profile.zsh"
+export WAYLAND_DISPLAY=fixture; unset SSH_CONNECTION SSH_TTY
 if (( $+builtins[fzf-tab-candidates-generate] )); then
   fzf-tab-candidates-generate() {
     builtin fzf-tab-candidates-generate "$@" || return
@@ -136,6 +138,15 @@ send 'zpro_fixture RUN-$((1+2))'$'\r'; drain 1.5 'Enter ещё раз'
 [[ $OUT == *RUN-3* ]] && bad "новая опасная команда прошла сразу" || ok "новая команда снова предупреждает"
 send $'\C-u'; send $'\r'; drain 1
 
+print -r -- "-- защита: Alt+A и Ctrl+O тоже выполняют строку"
+for key name in $'\ea' HOLD $'\C-o' NEXT; do
+  send "zpro_fixture $name-\$((40+2))$key"; drain 1.5 'Enter ещё раз'
+  [[ $OUT == *$name-42* || $OUT != *Enter\ ещё\ раз* ]] && bad "$name: нет предупреждения" || ok "$name: предупреждает"
+  send "$key"; drain 1.5 "$name-42"
+  [[ $OUT == *$name-42* ]] && ok "$name: второе нажатие выполняет" || bad "$name: не выполнилось: ${OUT[1,200]}"
+  send $'\C-u'; send $'\r'; drain 1
+done
+
 print -r -- "-- безопасные команды — с первого Enter"
 send 'echo SAFE-$((3+4))'$'\r'; drain 1.5 'SAFE-7'
 [[ $OUT == *SAFE-7* ]] && ok "echo выполнился сразу" || bad "echo не выполнился: ${OUT[1,200]}"
@@ -158,6 +169,20 @@ send 'echo AS-$((5+5))'; send $'\es'; send $'\r'; drain 2 'AS-10'
 [[ $OUT == *AS-10* ]] && ok "Alt+S: команда с sudo выполнилась" || bad "Alt+S: ${OUT[1,300]}"
 send 'print -r -- LAST=${history[$((HISTCMD-1))]}'$'\r'; drain 1.5 'LAST=sudo'
 [[ $OUT == *'LAST=sudo echo AS-$((5+5))'* ]] && ok "Alt+S → в строке было «sudo echo …»" || bad "Alt+S: ${OUT[1,300]}"
+
+print -r -- "-- Alt+S убирает sudo и оставляет курсор на месте"
+send 'sudo echo CUR-$((4+4))'; send $'\es'; send 'X'$'\r'; drain 2 'CUR-8X'
+[[ $OUT == *CUR-8X* ]] && ok "курсор остался в конце строки" || bad "курсор сдвинулся: ${OUT[1,300]}"
+send 'sudo echo MID-5'; send $'\C-b\C-b'; send $'\es'; send 'Z'$'\r'; drain 1.5 'MIDZ-5'
+send 'print -r -- LAST=${history[$((HISTCMD-1))]}'$'\r'; drain 1.5 'LAST=echo'
+[[ $OUT == *'LAST=echo MIDZ-5'* ]] && ok "курсор в середине строки" || bad "курсор в середине: ${OUT[1,300]}"
+
+print -r -- "-- copylast копирует последнюю команду"
+send 'echo COPY-first'$'\r'; drain 1 'COPY-first'
+send 'echo COPY-second'$'\r'; drain 1 'COPY-second'
+send 'copylast'$'\r'
+for pass in {1..50}; do drain .1; [[ ! -e $HOME/copied ]] || break; done
+[[ "$(<"$HOME/copied")" == 'echo COPY-second' ]] && ok "в буфере последняя команда" || bad "copylast: $(<"$HOME/copied")"
 
 print -r -- "-- Ctrl+G и Alt+/ открывают fzf"
 send $'\C-g'; drain 2 'snippet>'

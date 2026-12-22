@@ -53,7 +53,7 @@ clip() {
 }
 
 copypath() { print -rn -- "$PWD" | clip; }
-copylast() { print -rn -- "$(fc -ln -2 -2 | sed 's/^[[:space:]]*//')" | clip; }
+copylast() { print -rn -- "$(fc -ln -1 -1 | sed 's/^[[:space:]]*//')" | clip; }
 
 copy-buffer() {
   if print -rn -- "$BUFFER" | clip >/dev/null 2>&1; then _zpro_hint "запрос на копирование отправлен" "copy requested"

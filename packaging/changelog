@@ -1,3 +1,18 @@
+zsh-pro (0.6.1) resolute; urgency=medium
+
+  * Check nested commands, shell blocks, sh -c and ssh arguments in the guard.
+    Accept options in any order and cover Alt+A and Ctrl+O as well as Enter.
+  * Keep curl credentials, Basic and Token headers, *_PWD variables and docker
+    login passwords out of the saved history.
+  * Let zupdate refresh a profile that is older than the installed package.
+  * Preserve backslashes in please and hist, copy the right command with
+    copylast and keep the cursor in place when Alt+S removes sudo.
+  * Fix bak with a trailing slash, disk_over80 with the df alias, the pending
+    update count in sysbrief, piped ip output and city names in weather.
+  * Remove stale completion caches and test upgrades from 0.6.0.
+
+ -- pktvoid <pktvoid@users.noreply.github.com>  Wed, 23 Dec 2026 01:17:00 +0300
+
 zsh-pro (0.6.0) resolute; urgency=medium
 
   * Add on-demand menus for projects, Git, listeners, Docker, journals and SSH.

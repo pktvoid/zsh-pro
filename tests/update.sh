@@ -51,6 +51,28 @@ if zupdate --unknown; then exit 1; fi
 INSTALLED=${RELEASE#v} zupdate
 INSTALLED=999.0.0 zupdate
 test ! -e "$LOG"
+# The package is current, but this account still runs a profile built from an
+# older one: another user upgraded it, or the previous update was interrupted.
+profile="$HOME/.zsh/zsh-pro-vendor/current"
+mkdir -p "$profile"
+INSTALLED=${RELEASE#v} zupdate --check > "$HOME/stale-check"
+grep -Fq 'Run zupdate to refresh it.' "$HOME/stale-check"
+test ! -e "$LOG"
+for groups in 'users' 'users sudo'; do
+  printf '#!/bin/sh\necho "%s"\n' "$groups" > "$tmp/id"
+  chmod 700 "$tmp/id"
+  INSTALLED=${RELEASE#v} zupdate
+done
+rm -- "$tmp/id"
+diff -u - "$LOG" <<'EXPECTED'
+zsh-pro-install --no-root --no-chsh --no-appearance --profile-only
+zsh-pro-install --no-root --no-chsh --no-appearance
+EXPECTED
+rm -- "$LOG"
+cp /usr/share/zsh-pro/PAYLOAD.sha256 "$profile/.payload.sha256"
+INSTALLED=${RELEASE#v} zupdate > "$HOME/current-check"
+test ! -e "$LOG"
+rm -r -- "$profile"
 OFFLINE=1 zupdate --rollback
 grep -Fxq 'zsh-pro-install --rollback' "$LOG"
 for bad in REJECT=1 RELEASE=v999.0.0; do

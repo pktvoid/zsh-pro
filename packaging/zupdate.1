@@ -9,6 +9,9 @@ Run as your regular user on Ubuntu 26.04 amd64.
 With no arguments, download a newer stable release, verify its GitHub
 attestation and package metadata, then install it using sudo.
 The update keeps the active preset, login shell and terminal appearance unchanged.
+If the package is already current but your profile is older, for example after
+another user upgraded the package, refresh the profile from the installed files.
+Accounts outside the sudo group skip the system packages.
 Start a new shell to use the updated profile.
 .SH OPTIONS
 .TP

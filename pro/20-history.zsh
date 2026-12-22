@@ -78,13 +78,59 @@ ZSH_SECRET_PATTERNS_CI=(
   '(password|passwd|passphrase|secret|token|api[_-]?key|apikey|credential)[a-z0-9_]*[[:space:]]*[=:][[:space:]]*[^[:space:]]{4,}'
   '--(password|passwd|pass|token|secret|api-key|apikey)[= ][^[:space:]]{3,}'
   '(authorization|bearer)[: ]+[a-z0-9._~+/=-]{15,}'
+  'authorization["'\'']?[[:space:]]*[:=][[:space:]]*["'\'']?(basic|bearer|token|digest|negotiate|apikey)[[:space:]]+[a-z0-9._~+/=-]{8,}'
   '[a-z][a-z0-9+.-]*://[^/[:space:]:@]+:[^/[:space:]@]+@'                    # user:pass@host
   '(mysql|mysqldump|mariadb|mysqladmin)[[:space:]]+([^;&|]*[[:space:]])?-p[^[:space:]]+'
   '(curl|wget)[[:space:]]+[^;&|]*(-u|--user)[[:space:]]+[^[:space:]]+:[^[:space:]]+'
   'sshpass[[:space:]]+-p'
   'export[[:space:]]+[a-z_]*(key|token|secret|password|passwd|pass)[a-z_]*='
+  '_(pwd|pass)=["'\'']?[^[:space:]"'\''$][^[:space:]]{2,}'                     # MYSQL_PWD=…, DB_PASS=…
 )
 ZSH_HIST_IGNORE=(ls ll la l lt cd pwd clear c exit q reload zhelp history h fg bg jobs d .. ... -)
+
+# Passwords given as arguments. Shell words keep a quoted & or ; inside its
+# argument, and curl accepts joined short options such as -su user:password.
+_hist_secret_args() {
+  emulate -L zsh
+  setopt extendedglob
+  local w raw line nested cmd="" take=""
+  local -a words; words=( ${(z)1} )
+  for w in "$words[@]"; do
+    case $w in '|'|'||'|'&&'|'&'|';'|'|&') cmd="" take=""; continue ;; esac
+    raw=${(Q)w}
+    case $take in
+      pair)  [[ $raw == *:?* ]] && return 0; take=""; continue ;;
+      value) [[ -n $raw ]] && return 0; take=""; continue ;;
+    esac
+    if [[ $cmd != login && $raw == (|*/)(curl|docker|podman|nerdctl|redis-cli|mysql|mysqldump|mariadb|mysqladmin) && $raw != *:* ]]; then
+      cmd=${raw:t}; continue
+    fi
+    case $cmd in
+      curl)
+        case $raw in
+          --user|--proxy-user) take=pair ;;
+          -[\#:0-46aBfgGiIjJklLMnNOpqRsSvVZ]#[uU]*)     # только короткие ключи curl без значения
+            raw=${raw##-[\#:0-46aBfgGiIjJklLMnNOpqRsSvVZ]#[uU]}
+            if [[ -z $raw ]]; then take=pair
+            elif [[ $raw == *:?* ]]; then return 0; fi ;;
+        esac ;;
+      docker|podman|nerdctl) [[ $raw == login ]] && cmd=login ;;
+      login) case $raw in -p) take=value ;; -p?*) return 0 ;; esac ;;
+      redis-cli) [[ $raw == -a ]] && take=value ;;
+      mysql*|mariadb) [[ $raw == -p?* ]] && return 0 ;;
+    esac
+    # An apostrophe in a comment (# don't) glues the following lines into one word.
+    if [[ $raw == *$'\n'* ]]; then
+      for line in ${(f)raw}; do _hist_secret_args "$line" && return 0; done
+    fi
+    # sh -c '…', "$(…)" and `…` carry a command line of their own.
+    if [[ $raw == *[[:space:]]* ]]; then
+      nested=${${raw#*[\$\<\>=]\(}#\`}
+      (( ${#nested} < ${#1} )) && _hist_secret_args "$nested" && return 0
+    fi
+  done
+  return 1
+}
 
 _hist_is_secret() {
   local line=$1 lc=${(L)1} re
@@ -99,7 +145,7 @@ _hist_is_secret() {
   done
   for re in "${ZSH_SECRET_PATTERNS[@]}";    do [[ $line =~ $re ]] && return 0; done
   for re in "${ZSH_SECRET_PATTERNS_CI[@]}"; do [[ $lc   =~ $re ]] && return 0; done
-  return 1
+  _hist_secret_args "$line"
 }
 
 # Хук zshaddhistory: 1 — не сохранять совсем, 2 — только в память сессии (не в файл).
@@ -172,7 +218,7 @@ hist() {
   if [[ -z $all ]]; then _proj_root; root=$REPLY; p=${root:t}; fi
   sel=$(_hist_list "$root" | fzf --no-sort --reverse --height=60% --border=rounded \
         --query="$*" --prompt="$p> ") || return 0
-  [[ -n $sel ]] && print -z -- "$sel"
+  [[ -n $sel ]] && print -rz -- "$sel"        # -r: обратные слеши в команде остаются как есть
 }
 
 zdoc hist "поиск по истории проекта: hist [-a] [текст]  (-a — по всем проектам)" "search project history: hist [-a] [text]  (-a for all projects)"

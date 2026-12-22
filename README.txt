@@ -1,9 +1,9 @@
-zsh-pro 0.6.0                                    Ubuntu 26.04 LTS · amd64
+zsh-pro 0.6.1                                    Ubuntu 26.04 LTS · amd64
 =========================================================================
 
-Русское руководство    https://github.com/pktvoid/zsh-pro/blob/v0.6.0/README.ru.md
-English                https://github.com/pktvoid/zsh-pro/blob/v0.6.0/README.md
-Пакет и отчёты         https://github.com/pktvoid/zsh-pro/releases/tag/v0.6.0
+Русское руководство    https://github.com/pktvoid/zsh-pro/blob/v0.6.1/README.ru.md
+English                https://github.com/pktvoid/zsh-pro/blob/v0.6.1/README.md
+Пакет и отчёты         https://github.com/pktvoid/zsh-pro/releases/tag/v0.6.1
 
 После установки DEB полные руководства доступны без сети в каталоге
 /usr/share/doc/zsh-pro/ под именами README.ru.md и README.md.
@@ -25,8 +25,8 @@ English                https://github.com/pktvoid/zsh-pro/blob/v0.6.0/README.md
 (
   work=$(mktemp -d) && cd "$work" || exit 1
   trap 'rm -rf -- "$work"' EXIT
-  wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.6.0/install-release.sh &&
-  echo 'de031e8ab0d4aad6e11f92365f77c19ce139a673ac688de17aa1b9780e1ff1ff  install-release.sh' | sha256sum -c - &&
+  wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.6.1/install-release.sh &&
+  echo 'a16c9f70d369338998bdbd2079180d54accc31195604237a1663260bb328f6e8  install-release.sh' | sha256sum -c - &&
   bash install-release.sh
 ) && exec zsh
 
@@ -51,14 +51,14 @@ APT может обновить зависимости. В меню можно �
     gh attestation trusted-root > trusted-root.jsonl
 
 Передайте trusted-root.jsonl по доверенному каналу. Скопируйте из выпуска
-v0.6.0 файлы zsh-pro_amd64.deb и provenance.jsonl. На целевой машине
+v0.6.1 файлы zsh-pro_amd64.deb и provenance.jsonl. На целевой машине
 понадобится GitHub CLI с поддержкой автономной проверки аттестаций.
 Перейдите в папку с тремя файлами и выполните
 
 gh attestation verify zsh-pro_amd64.deb \
   --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl \
   --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml \
-  --source-ref refs/tags/v0.6.0 --deny-self-hosted-runners &&
+  --source-ref refs/tags/v0.6.1 --deny-self-hosted-runners &&
 sudo dpkg -i ./zsh-pro_amd64.deb &&
 zsh-pro-install --interactive --no-root && exec zsh
 

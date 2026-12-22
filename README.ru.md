@@ -7,8 +7,8 @@
 
 <p align="center">
   <a href="https://github.com/pktvoid/zsh-pro/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/pktvoid/zsh-pro/actions/workflows/test.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/pktvoid/zsh-pro/releases/tag/v0.6.0"><img alt="v0.6.0" src="https://img.shields.io/badge/release-v0.6.0-5E81AC"></a>
-  <a href="https://github.com/pktvoid/zsh-pro/releases/download/v0.6.0/zsh-pro_amd64.deb"><img alt="DEB" src="https://img.shields.io/badge/DEB-amd64-434C5E"></a>
+  <a href="https://github.com/pktvoid/zsh-pro/releases/tag/v0.6.1"><img alt="v0.6.1" src="https://img.shields.io/badge/release-v0.6.1-5E81AC"></a>
+  <a href="https://github.com/pktvoid/zsh-pro/releases/download/v0.6.1/zsh-pro_amd64.deb"><img alt="DEB" src="https://img.shields.io/badge/DEB-amd64-434C5E"></a>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
 
 Откройте репозиторий через `zproject`, посмотрите изменения в `zgit` и нажмите **Alt+R**, чтобы найти последнюю команду именно в этом проекте. Забыли название команды? Нажмите **F1**. Палитра вставит выбранную команду в строку ввода, где её можно проверить и отредактировать.
 
-**Уже установлен DEB версии 0.4.0 или новее?** Выполните `zupdate && exec zsh`. Выбранный профиль и настройки сохранятся. [Что изменилось в v0.6.0 →](https://github.com/pktvoid/zsh-pro/releases/tag/v0.6.0)
+**Уже установлен DEB версии 0.4.0 или новее?** Выполните `zupdate && exec zsh`. Выбранный профиль и настройки сохранятся. [Что изменилось в v0.6.1 →](https://github.com/pktvoid/zsh-pro/releases/tag/v0.6.1)
 
 ## Установка
 
@@ -34,8 +34,8 @@
 (
   work=$(mktemp -d) && cd "$work" || exit 1
   trap 'rm -rf -- "$work"' EXIT
-  wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.6.0/install-release.sh &&
-  echo 'de031e8ab0d4aad6e11f92365f77c19ce139a673ac688de17aa1b9780e1ff1ff  install-release.sh' | sha256sum -c - &&
+  wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.6.1/install-release.sh &&
+  echo 'a16c9f70d369338998bdbd2079180d54accc31195604237a1663260bb328f6e8  install-release.sh' | sha256sum -c - &&
   bash install-release.sh
 ) && exec zsh
 ```
@@ -150,14 +150,14 @@ ZSH_PROMPT_HOST=1
 ## Установка без сети
 
 1. На доверенной машине с интернетом выполните `gh attestation trusted-root > trusted-root.jsonl`. Передайте этот файл по доверенному каналу.
-2. Скопируйте [DEB](https://github.com/pktvoid/zsh-pro/releases/download/v0.6.0/zsh-pro_amd64.deb) и [аттестацию](https://github.com/pktvoid/zsh-pro/releases/download/v0.6.0/provenance.jsonl) из **одного выпуска**.
+2. Скопируйте [DEB](https://github.com/pktvoid/zsh-pro/releases/download/v0.6.1/zsh-pro_amd64.deb) и [аттестацию](https://github.com/pktvoid/zsh-pro/releases/download/v0.6.1/provenance.jsonl) из **одного выпуска**.
 3. В папке с тремя файлами выполните блок ниже. Нужен GitHub CLI с поддержкой автономной проверки аттестаций.
 
 ```bash
 gh attestation verify zsh-pro_amd64.deb \
   --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl \
   --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml \
-  --source-ref refs/tags/v0.6.0 --deny-self-hosted-runners &&
+  --source-ref refs/tags/v0.6.1 --deny-self-hosted-runners &&
 sudo dpkg -i ./zsh-pro_amd64.deb &&
 zsh-pro-install --interactive --no-root && exec zsh
 ```
@@ -166,4 +166,4 @@ zsh-pro-install --interactive --no-root && exec zsh
 
 В доверенной копии репозитория запустите `bash tests/run.sh --check` для быстрой проверки или `bash tests/run.sh` для автономных тестов в Docker. Команда `zshtime` замеряет пять запусков Zsh, `zshprof` показывает затраты времени по функциям.
 
-[Сборка и тестирование](docs/maintainers.md) · [Методика замеров](docs/performance-0.5.0.md) · [Результаты выпуска](https://github.com/pktvoid/zsh-pro/releases/download/v0.6.0/performance.txt) · [Компоненты](https://github.com/pktvoid/zsh-pro/blob/v0.6.0/vendor/SOURCES.txt) · [План выпусков](https://github.com/pktvoid/zsh-pro/blob/main/ROADMAP.md)
+[Сборка и тестирование](docs/maintainers.md) · [Методика замеров](docs/performance-0.5.0.md) · [Результаты выпуска](https://github.com/pktvoid/zsh-pro/releases/download/v0.6.1/performance.txt) · [Компоненты](https://github.com/pktvoid/zsh-pro/blob/v0.6.1/vendor/SOURCES.txt) · [План выпусков](https://github.com/pktvoid/zsh-pro/blob/main/ROADMAP.md)

@@ -28,7 +28,10 @@ done
 apt_conf=/etc/apt/apt.conf.d/90zsh-pro-output
 test ! -e "$apt_conf"
 release=$(cat "$HOME/.zsh/zsh-pro-vendor/active")
+# A profile kept from an older package with the same files is marked as current.
+echo outdated > "$HOME/.zsh/zsh-pro-vendor/current/.payload.sha256"
 zsh-pro-install --no-root --apt-quiet
+cmp /usr/share/zsh-pro/PAYLOAD.sha256 "$HOME/.zsh/zsh-pro-vendor/current/.payload.sha256"
 cmp /src/apt/90zsh-pro-output "$apt_conf"
 zsh-pro-install --no-root --apt-default
 test ! -e "$apt_conf"
@@ -82,6 +85,11 @@ runuser -u qa-presets -- bash /src/tests/preset-transitions.sh
 useradd -m qa-lifecycle
 runuser -u qa-lifecycle -- bash /src/tests/profile-lifecycle.sh
 runuser -u qa-profile -- env TERM=xterm-256color script -qec 'zsh -i /src/tests/audit.zsh' /dev/null
+mkdir -p /var/lib/update-notifier
+printf '\n%s\n\n%s\n' 'Expanded Security Maintenance for Applications is not enabled.' \
+  '53 updates can be applied immediately.' > /var/lib/update-notifier/updates-available
+runuser -u qa-profile -- env TERM=xterm-256color zsh -i /src/tests/regressions.zsh
+rm -- /var/lib/update-notifier/updates-available
 archive=/usr/share/zsh-pro/vendor/plugins/fzf-tab.tar.gz
 cp "$archive" /tmp/fzf-tab.original
 printf x >> "$archive"

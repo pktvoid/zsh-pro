@@ -7,8 +7,8 @@
 
 <p align="center">
   <a href="https://github.com/pktvoid/zsh-pro/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/pktvoid/zsh-pro/actions/workflows/test.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/pktvoid/zsh-pro/releases/tag/v0.6.0"><img alt="v0.6.0" src="https://img.shields.io/badge/release-v0.6.0-5E81AC"></a>
-  <a href="https://github.com/pktvoid/zsh-pro/releases/download/v0.6.0/zsh-pro_amd64.deb"><img alt="DEB" src="https://img.shields.io/badge/DEB-amd64-434C5E"></a>
+  <a href="https://github.com/pktvoid/zsh-pro/releases/tag/v0.6.1"><img alt="v0.6.1" src="https://img.shields.io/badge/release-v0.6.1-5E81AC"></a>
+  <a href="https://github.com/pktvoid/zsh-pro/releases/download/v0.6.1/zsh-pro_amd64.deb"><img alt="DEB" src="https://img.shields.io/badge/DEB-amd64-434C5E"></a>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
 
 Pick a repository with `zproject`, review changes with `zgit` and recall the last command you ran there with **Alt+R**. Press **F1** to search the command palette. Selecting a command puts it on the input line for review.
 
-**Already using the DEB from v0.4.0 or later?** Run `zupdate && exec zsh`. Your preset and shell preferences carry over. [What's new in v0.6.0 →](https://github.com/pktvoid/zsh-pro/releases/tag/v0.6.0)
+**Already using the DEB from v0.4.0 or later?** Run `zupdate && exec zsh`. Your preset and shell preferences carry over. [What's new in v0.6.1 →](https://github.com/pktvoid/zsh-pro/releases/tag/v0.6.1)
 
 ## Install
 
@@ -34,8 +34,8 @@ On **Ubuntu 26.04 amd64**, paste the block into Bash as your regular user. You n
 (
   work=$(mktemp -d) && cd "$work" || exit 1
   trap 'rm -rf -- "$work"' EXIT
-  wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.6.0/install-release.sh &&
-  echo 'de031e8ab0d4aad6e11f92365f77c19ce139a673ac688de17aa1b9780e1ff1ff  install-release.sh' | sha256sum -c - &&
+  wget -q https://github.com/pktvoid/zsh-pro/releases/download/v0.6.1/install-release.sh &&
+  echo 'a16c9f70d369338998bdbd2079180d54accc31195604237a1663260bb328f6e8  install-release.sh' | sha256sum -c - &&
   bash install-release.sh
 ) && exec zsh
 ```
@@ -150,14 +150,14 @@ Select **JetBrainsMono Nerd Font Mono** in the application that displays the ter
 ## Offline install
 
 1. On a trusted connected machine, run `gh attestation trusted-root > trusted-root.jsonl`. Transfer the trust root through a trusted channel.
-2. Copy the [DEB](https://github.com/pktvoid/zsh-pro/releases/download/v0.6.0/zsh-pro_amd64.deb) and [attestation](https://github.com/pktvoid/zsh-pro/releases/download/v0.6.0/provenance.jsonl) from **the same release**.
+2. Copy the [DEB](https://github.com/pktvoid/zsh-pro/releases/download/v0.6.1/zsh-pro_amd64.deb) and [attestation](https://github.com/pktvoid/zsh-pro/releases/download/v0.6.1/provenance.jsonl) from **the same release**.
 3. In the directory containing all three files, use a GitHub CLI with offline attestation support.
 
 ```bash
 gh attestation verify zsh-pro_amd64.deb \
   --bundle provenance.jsonl --custom-trusted-root trusted-root.jsonl \
   --repo pktvoid/zsh-pro --signer-workflow pktvoid/zsh-pro/.github/workflows/test.yml \
-  --source-ref refs/tags/v0.6.0 --deny-self-hosted-runners &&
+  --source-ref refs/tags/v0.6.1 --deny-self-hosted-runners &&
 sudo dpkg -i ./zsh-pro_amd64.deb &&
 zsh-pro-install --interactive --no-root && exec zsh
 ```
@@ -166,4 +166,4 @@ zsh-pro-install --interactive --no-root && exec zsh
 
 From a trusted checkout, run `bash tests/run.sh --check` for quick checks or `bash tests/run.sh` for the full offline Docker suite. Measure startup with `zshtime` and inspect functions with `zshprof`.
 
-[Build and test](docs/maintainers.md) · [Benchmark method](docs/performance-0.5.0.md) · [Release measurements](https://github.com/pktvoid/zsh-pro/releases/download/v0.6.0/performance.txt) · [Components](https://github.com/pktvoid/zsh-pro/blob/v0.6.0/vendor/SOURCES.txt) · [Roadmap](https://github.com/pktvoid/zsh-pro/blob/main/ROADMAP.md)
+[Build and test](docs/maintainers.md) · [Benchmark method](docs/performance-0.5.0.md) · [Release measurements](https://github.com/pktvoid/zsh-pro/releases/download/v0.6.1/performance.txt) · [Components](https://github.com/pktvoid/zsh-pro/blob/v0.6.1/vendor/SOURCES.txt) · [Roadmap](https://github.com/pktvoid/zsh-pro/blob/main/ROADMAP.md)

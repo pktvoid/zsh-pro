@@ -11,6 +11,7 @@ for n in 1 2; do
   # The quoted test value is intentionally synthetic. Never read real history.
   { printf '%s\n' "echo shared-test-$n" "export QA_TOKEN='fixture-value-$n'" \
       'echo fixture-short --password=x' 'echo fixture-short --token=xy' \
+      'echo fixture-short curl -su qa:pw' 'echo fixture-short -H "Authorization: Basic cWE6Zml4dHVyZQ=="' \
       'echo fixture-short --API-KEY="abc"' "echo fixture-short --secret 'abcd'" 'exit'; } |
     ZSH_HISTORY_STRICT=$((n - 1)) zsh -i > "$tmp/session$n" 2>&1 &
   jobs_to_wait[$n]=$!

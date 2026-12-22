@@ -238,6 +238,12 @@ if _zpro_dump_path; then
       () {
         local tmp="$_zpro_dump.$$.zwc"
         zcompile -R "$tmp" "$_zpro_dump" && command mv -f -- "$tmp" "$_zpro_dump.zwc"
+        # Every package that touches a completion directory changes the key.
+        # Keep one previous cache for a rolled back profile or another fpath.
+        local -a stale
+        stale=("$ZSH_CACHE"/compdump-[0-9a-f](#c64)(N.om))
+        stale=("${(@)stale:#$_zpro_dump}")
+        shift 1 stale && (( $#stale )) && command rm -f -- "$stale[@]" "${(@)^stale}.zwc"
       } 2>/dev/null || :
     fi
   } always {
@@ -378,7 +384,9 @@ bindkey '^[[1;5A' up-line-or-history
 # Alt+S — дописать sudo в начало строки (или в предыдущую команду, если строка пустая)
 sudo-toggle() {
   [[ -z $BUFFER ]] && zle up-history
-  if [[ $BUFFER == sudo\ * ]]; then BUFFER="${BUFFER#sudo }"; CURSOR=$(( CURSOR - 5 ))
+  # Shortening BUFFER already moves a cursor that was at its end, so read it first.
+  local -i pos=$CURSOR
+  if [[ $BUFFER == sudo\ * ]]; then BUFFER="${BUFFER#sudo }"; CURSOR=$(( pos > 5 ? pos - 5 : 0 ))
   else BUFFER="sudo $BUFFER"; CURSOR=$(( CURSOR + 5 )); fi
 }
 zle -N sudo-toggle; bindkey '^[s' sudo-toggle; bindkey '\e\e' sudo-toggle   # Alt+S или двойной Esc
@@ -451,7 +459,7 @@ elif command -v batcat >/dev/null; then alias cat='batcat --paging=never --style
 
 alias grep='grep --color=auto'  egrep='grep -E --color=auto'
 alias df='df -hT'  du='du -h'  free='free -h'
-alias ip='ip -c'  diff='diff --color=auto'
+alias ip='ip -c=auto'  diff='diff --color=auto'
 alias cp='cp -iv'  mv='mv -iv'  mkdir='mkdir -pv'
 alias h='history 1'  hg='history 1 | grep -i'
 alias c='clear'  q='exit'
@@ -492,7 +500,7 @@ _please_preexec() {
 preexec_functions+=(_please_preexec)
 please() {
   [[ -n $_PREV_CMD ]] || { _zpro_print "please: ещё нет предыдущей команды" "please: no previous command"; return 1; }
-  print -z -- "sudo $_PREV_CMD"
+  print -rz -- "sudo $_PREV_CMD"
 }
 
 # Пакеты
@@ -515,8 +523,12 @@ up() {
 }
 bak() {
   (( $# == 1 )) && [[ -e $1 || -L $1 ]] || return 2
-  local dir
-  dir=$(mktemp -d -- "$1.bak-XXXXXXXX") || return 1
+  # Put the copy beside the directory, also for names such as dir/ and "."
+  local src=$1 dir
+  while [[ $src == ?*/ ]]; do src=${src%/}; done
+  [[ ${src:t} == (.|..) ]] && src=${src:a}
+  [[ $src != / ]] || return 2
+  dir=$(mktemp -d -- "$src.bak-XXXXXXXX") || return 1
   cp -a -- "$1" "$dir/" && print -r -- "$dir"
 }
 serve() {
@@ -546,7 +558,13 @@ _zpro_web_text() {
   curl -fgsSL --max-time 15 --proto '=https' --proto-redir '=https' -- "$1" | LC_ALL=C tr -d '\000-\010\013-\037\177'
 }
 cheat() { _zpro_web_text "https://cheat.sh/$1"; }
-weather() { _zpro_web_text "https://wttr.in/$1?lang=ru&format=3"; }
+weather() {
+  emulate -L zsh
+  setopt extendedglob nomultibyte             # кодируем байты, а не символы
+  local place="$*" MATCH MBEGIN MEND
+  place=${${place// /+}//(#m)[^A-Za-z0-9._\~:@,+\/-]/%${(l:2::0:)$(( [##16] #MATCH ))}}
+  _zpro_web_text "https://wttr.in/$place?lang=ru&format=3"
+}
 
 extract() (
   emulate -L zsh
@@ -657,7 +675,7 @@ ZSH_SNIPPETS=(
   top_mem        "ps --sort=-%mem -eo user,pid,ppid,state,comm | head -n 6"
   zombies        "ps -eo user,pid,ppid,state,comm | awk '\$4==\"Z\"'"
   disk_top20     "du -xh / 2>/dev/null | sort -rh | head -n 20"
-  disk_over80    "df -h | awk '\$5+0>=80 {print \$6, \$5}'"
+  disk_over80    "command df -hP | awk '\$5+0>=80 {print \$6, \$5}'"
   big_files      "find . -type f -size +100M -exec ls -lh {} + 2>/dev/null"
   port_who       "sudo lsof -i :PORT"
   ports_listen   "sudo ss -tulpn"

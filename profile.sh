@@ -174,7 +174,7 @@ profile_action() (
   (cd "$stage" && "${checksum[@]}" .preset zshrc starship.toml tmux.conf pro/*.zsh pro/helpers/*.zsh > .managed.sha256)
   printf '%s\n' "${stage##*/}" > "$stage/.generation"
   if [[ $old =~ ^release\.[[:alnum:]]+$ && -d $base/$old ]] &&
-     diff -qr -x .generation "$base/$old" "$stage" >/dev/null; then
+     diff -qr -x .generation -x .payload.sha256 "$base/$old" "$stage" >/dev/null; then
     rm -rf -- "$stage"; stage="$base/$old"
   fi
   for entry in "$stage"/zshrc "$stage"/pro/*.zsh "$stage"/pro/helpers/*.zsh; do "$ZSH_BIN" -n "$entry" || die "Синтаксис: $entry" "Syntax error: $entry"; done
@@ -254,6 +254,10 @@ profile_action() (
     switch_to "${stage##*/}"
   fi
   recover
+  # zupdate compares this copy with the installed package. Write it last, so an
+  # interrupted installation still counts as an older profile.
+  if [[ -f $HERE/PAYLOAD.sha256 ]]; then cp -- "$HERE/PAYLOAD.sha256" "$stage/.payload.sha256"
+  else rm -f -- "$stage/.payload.sha256"; fi
   stage=""
   if [[ -n $requested_lang || -n $setup_preferences ]]; then
     pending=$(mktemp "$base/.language.XXXXXXXX")
